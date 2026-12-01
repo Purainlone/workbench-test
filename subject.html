@@ -49,6 +49,7 @@ th { background:#eef6f0; color:#24503a; }
 .hwlv button.on.z { background:#2f6fd0; }
 .hwlv button.on.r { background:#dc2626; }
 .hwlv button.on.x { background:#dc2626; }   /* 超时未交 */
+.hwlv button.on.u { background:#6b7280; }   /* vT306 未交 */
 .hwtable { margin-top:0; font-size:12.5px; border-collapse:separate; border-spacing:0; }
 .hwtable th, .hwtable td { border:none; border-right:1px solid #e8f1eb; border-bottom:1px solid #e8f1eb; padding:6px 9px; text-align:center; white-space:nowrap; }
 .hwtable thead th { background:#eef6f0; color:#24503a; cursor:pointer; user-select:none; position:sticky; top:0; z-index:2; font-weight:600; }
@@ -63,6 +64,7 @@ th { background:#eef6f0; color:#24503a; }
 .hwtable tbody td.z { background:#cfe6fb; color:#1d5fbf; font-weight:600; }
 .hwtable tbody td.r { background:#dc2626; color:#fff; font-weight:600; }
 .hwtable tbody td.x { background:#dc2626; color:#fff; font-weight:700; }   /* 超时未交 = 红底白叉 */
+.hwtable tbody td.u { background:#e5e7eb; color:#4b5563; font-weight:600; }   /* vT306 未交 = 灰底 */
 .hwtable tbody tr:hover td:not(.name) { filter:brightness(.96); }
 .hwtable thead th .delx { float:right; margin:-2px 0 0 8px; color:#c0392b; cursor:pointer; font-weight:700; opacity:.5; font-size:12px; }
 .hwtable thead th .delx:hover { opacity:1; }
@@ -193,8 +195,9 @@ code { background:#eef6f0; border-radius:5px; padding:1px 6px; font-size:12px; }
           <button data-lv="良" onclick="pickLv('良')">良 +1</button>
           <button data-lv="中" onclick="pickLv('中')">中 0</button>
           <button data-lv="差" onclick="pickLv('差')">差 −1</button>
-          <button data-lv="超时未交" onclick="pickLv('超时未交')">超时 −2</button>
-        </span>
+  <button data-lv="超时未交" onclick="pickLv('超时未交')">超时 −2</button>
+  <button data-lv="未交" onclick="pickLv('未交')">未交 0</button>
+</span>
         <span class="sub" style="margin-left:8px" id="hwTip">浏览模式：点击表格不会改动。进入登记后：点格子＝记为选中等级，先换等级再点格子可修改。</span>
       </div>
       <!-- 每次作业的 优/良/中/差 分布 + 待登记（横向滚动） -->
@@ -349,7 +352,8 @@ function hwStu() { return (STU || []).filter(function (s) { return !SUBJ_HW_EXCL
 /* 未交统计再过一遍同一份名单（防御：将来两份名单若分开配置也不会漏）。 */
 var SUBJ_STAT_EXCLUDE = { '方浩轩': 1, '柯骏豪': 1 };
 function hwStatStu() { return hwStu().filter(function (s) { return !SUBJ_STAT_EXCLUDE[s.name]; }); }
-var LV_SCORE = { '优': 2, '良': 1, '中': 0, '差': -1, '超时未交': -2 };
+var LV_SCORE = { '优': 2, '良': 1, '中': 0, '差': -1, '超时未交': -2, '未交': 0 };   /* vT306 + 未交（0 分） */
+function lvIsUndone(v) { return String(v || '').trim() === '未交'; }   /* vT306 未交判据 */
 var dirtyHw = {}, flushTimer = null, curLv = '优';
 /* vT5 表格视图状态 */
 var editMode = false, sortKey = '', sortDir = 0, COLS = [];
@@ -641,7 +645,7 @@ function renderHwTable() {
     var cells = COLS.map(function (c) {
       var lv = maps[c.key][s.name] || '';
       if (lv) { var v = LV_SCORE[lv] || 0; sum += v; clsSum += v; }
-      var cellCls = lv ? ({'优':'g','良':'y','中':'z','差':'r','超时未交':'x'}[lv] || '') : 'empty';
+      var cellCls = lv ? ({'优':'g','良':'y','中':'z','差':'r','超时未交':'x','未交':'u'}[lv] || '') : 'empty';
       var mark = lv === '超时未交' ? '✕' : (lv || '·');
       return '<td class="' + cellCls + '" data-n="' + esc(s.name) + '" data-k="' + esc(c.key) + '" onclick="tapCell(this)">' + esc(mark) + '</td>';
     }).join('');
@@ -654,9 +658,10 @@ function renderHwTable() {
   /* 统计：以最新一列为准（分母只算参与未交统计的学生；方浩轩/柯骏豪仍可在网格登记） */
   var last = COLS[COLS.length - 1];
   var lm = maps[last.key];
-  var doneN = hwStatStu().filter(function (s) { return lm[s.name] }).length;
+  /* vT306 未交判据：无登记 或 登记为「未交」都算未交；超时未交单列 */
+  var doneN = hwStatStu().filter(function (s) { return lm[s.name] && lm[s.name] !== '超时未交' && !lvIsUndone(lm[s.name]) }).length;
   var overN = hwStatStu().filter(function (s) { return lm[s.name] === '超时未交' }).length;
-  var miss = hwStatStu().filter(function (s) { return !lm[s.name] }).map(function (s) { return s.name });
+  var miss = hwStatStu().filter(function (s) { return !lm[s.name] || lvIsUndone(lm[s.name]) }).map(function (s) { return s.name });
   $('hwStat').innerHTML = '最新列「' + esc(last.item) + '」已登记 <b>' + doneN + '</b> / ' + hwStatStu().length + ' 人' +
     (overN ? ' · <span style="color:#dc2626">超时未交 ' + overN + ' 人</span>' : '') +
     (miss.length ? ' · 未交：<span style="color:#a04a32">' + esc(miss.join('、')) + '</span>' : ' · 全部交齐 🎉') +
@@ -674,10 +679,11 @@ function renderHwCards() {
     hwStu().forEach(function (s) {
       var lv = m[s.name];
       if (!lv) return;
+      if (lvIsUndone(lv)) return;   /* vT306 未交不算已交，计入下方未交 */
       done++;
       if (lv === '优') you++; else if (lv === '良') liang++; else if (lv === '中') zhong++; else if (lv === '差') cha++; else if (lv === '超时未交') over++;
     });
-    var und = hwStatStu().filter(function (s) { return !m[s.name] }).length;
+    var und = hwStatStu().filter(function (s) { return !m[s.name] || lvIsUndone(m[s.name]) }).length;
     return '<div class="hwcard' + (i === COLS.length - 1 ? ' on' : '') + '">' +
       '<div class="hwc-name">' + esc(c.item) + '</div>' +
       '<div class="hwc-date">' + esc(String(c.date).slice(5)) + '</div>' +
@@ -1219,7 +1225,9 @@ function renderSpkSel() {
 function undoneOf(it) {
   var done = {};
   HW.forEach(function (r) {
-    if (r && r.item === it.item && String(r.date).slice(0, 10) === it.date && r.name) done[r.name] = 1;
+    /* vT306 登记为「未交」或「超时未交」不算已交 */
+    if (r && r.item === it.item && String(r.date).slice(0, 10) === it.date && r.name &&
+        r.level !== '超时未交' && !lvIsUndone(r.level)) done[r.name] = 1;
   });
   return hwStatStu().filter(function (s) { return !done[s.name] }).map(function (s) { return s.name });   /* vT97 未交统计排除的人不进未交名单 */
 }
