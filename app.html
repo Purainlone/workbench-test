@@ -1515,18 +1515,19 @@ table.paper td.l{text-align:left;font-weight:600}
 
     <section data-page-node-id="7tJZLkyTdv9VUP0QZ0xUQK" class="section" id="s-seat">
     <h2 data-page-node-id="zk1BtSKnM2hbNZONyIOZ58"><!--pnid:6LCwNw7Z6wbL4eAqAxGMg3-->座位表</h2>
-    <div data-page-node-id="7uGsIzpZAhOOQH4VBSWH9K" class="sub"><!--pnid:ErMpTTLxDIBZuBU4Z11sVH-->小组活动座位表 · 8 组 × 6 座轮转（48 人）+ 第 7 排固定座位 · <span id="seatStat">48 人轮转</span> · 组长红底 · 副组长蓝底 · 金色描边为固定座位</div>
+    <div data-page-node-id="7uGsIzpZAhOOQH4VBSWH9K" class="sub"><!--pnid:ErMpTTLxDIBZuBU4Z11sVH--><span id="actSysSub">小组活动座位表 · 8 组 × 6 座轮转（48 人）+ 第 7 排固定座位 · 组长红底 · 副组长蓝底 · 金色描边为固定座位</span> · <span id="seatStat">48 人轮转</span></div>
     <!-- vT123 只保留小组活动座位表（周轮转座位表已移除） -->
     <div id="actWrap">
 <div class="gpset" id="actBar">
+        <button class="btn2" id="actSysBtn" onclick="actSysToggle()" title="切换 6 人制（8组×6）/ 4 人制（12组×4）">👥 当前：6 人制 · 8 组×6 人（点切 4 人制）</button>
         <button class="btn2 primary" id="actModeBtn" onclick="actSetMode(ACT_MODE==='ordered'?'random':'ordered')">📚 长期·有序轮转</button>
         <button class="btn2" onclick="actOrderInit()" title="把当前这张座位表定为长期档第 1 次">📌 设为第 1 次</button>
         <span class="sctip" id="actModeTip"></span>
         <button class="btn2 primary" onclick="actShuffle()">🎲 随机组队（新一次活动）</button>
-        <button class="btn2 primary" onclick="actOrderedRotate()" title="按 24 周正交排班表全员换组">🔀 有序轮转（正交排班·全员换组）</button>
-        <button class="btn2" onclick="actRotatePreview()" title="查看下一次轮转的 8 组名单与轮休名单">📅 轮转预览</button>
-        <button class="btn2" onclick="actRotateAudit()" title="核对 8 周内任意两人最多同组 1 次">🔍 8 周查重</button>
-        <button class="btn2" onclick="actOrthoRestart()" title="按正交表从第 1 周重新排一次，进入完整 24 周周期（可撤回）">⟳ 从第 1 周重排</button>
+        <button class="btn2 primary" id="actOrdBtn" onclick="actOrderedRotate()" title="按 24 周正交排班表全员换组">🔀 有序轮转（正交排班·全员换组）</button>
+        <button class="btn2" id="actPvBtn" onclick="actRotatePreview()" title="查看下一次轮转的 8 组名单与轮休名单">📅 轮转预览</button>
+        <button class="btn2" id="actAuBtn" onclick="actRotateAudit()" title="核对 8 周内任意两人最多同组 1 次">🔍 8 周查重</button>
+        <button class="btn2" id="actRsBtn" onclick="actOrthoRestart()" title="按正交表从第 1 周重新排一次，进入完整 24 周周期（可撤回）">⟳ 从第 1 周重排</button>
         <button class="btn2 primary" onclick="actRotateGroup()">🔄 全班换区（组名跟区域不变）</button>
         <button class="btn2 primary" onclick="actRotateMember()">🔁 组内换座（组长不动）</button>
         <button class="btn2" id="actManualBtn" onclick="actManualToggle()">✋ 手动调座位</button>
@@ -11642,14 +11643,14 @@ var ACT_KEY='seat_act_v1';
 /* ===== 2.6.52 长期（有序轮转）/ 临时（随机组队）双存档 ===== */
 var ACT_ORDER_KEY='seat_order_v1';   /* 长期档：有序轮转独立存储 */
 var ACT_MODE='ordered';              /* ordered=长期有序 / random=临时随机 */
-function actStoreKey(){ return ACT_MODE==='ordered'?ACT_ORDER_KEY:ACT_KEY; }
+function actStoreKey(){ if(typeof ACT_SYS!=='undefined'&&ACT_SYS==='g4')return ACT_MODE==='ordered'?'seat_order4_v1':'seat_act4_v1'; return ACT_MODE==='ordered'?ACT_ORDER_KEY:ACT_KEY; }
 function actModeLoad(){ try{ACT_MODE=(localStorage.getItem('seat_mode')==='random')?'random':'ordered'}catch(e){ACT_MODE='ordered'} }
 function actModeUI(){
   try{
     var b=document.getElementById('actModeBtn');
     if(b)b.textContent=ACT_MODE==='ordered'?'📚 长期·有序轮转':'🎲 临时·随机组队';
     var t=document.getElementById('actModeTip');
-    if(t){var _ai=actRotIdx(ACT.actNo||1);t.textContent=ACT_MODE==='ordered'?('长期档：正交排班 8 周一循环 · 3 套表共 24 周'+(ACT.actNo>0?('（第 '+ACT.actNo+' 次 · 第 '+(_ai.cycle+1)+' 套第 '+(_ai.week+1)+' 周）'):'（先点「📌 设为第 1 次」）')):'临时档：随机组队，不写入长期档';}
+    if(t){var _g4=(typeof ACT_SYS!=='undefined'&&ACT_SYS==='g4'),_ww=_g4?12:8,_ai=_g4?act4RotIdx(ACT.actNo||1):actRotIdx(ACT.actNo||1);t.textContent=ACT_MODE==='ordered'?('长期档：'+(_g4?'4 人制 12 组':'6 人制 8 组')+' · '+_ww+' 周一循环 · 3 套表共 '+(_ww*3)+' 周'+(ACT.actNo>0?('（第 '+ACT.actNo+' 次 · 第 '+(_ai.cycle+1)+' 套第 '+(_ai.week+1)+' 周）'):'（先点「📌 设为第 1 次」）')):'临时档：随机组队，不写入长期档';}
   }catch(e){}
 }
 /* 名库：L1 组长库 8 / L2 副组长库 12 / MA 较强 12 / MB 较弱 16 */
@@ -11687,6 +11688,11 @@ function actSetMode(m,silent){
 }
 /* 以当前这张座位表作为长期档「第 1 次」 */
 function actOrderInit(){
+  if(ACT_SYS==='g4'){
+    if(!confirm('4 人制：把当前座位定为第 1 周，之后每点「有序轮转」进入下一周？'))return;
+    ACT_MODE='ordered';try{localStorage.setItem('seat_mode','ordered')}catch(e){}
+    return act4ApplyOrtho(1);
+  }
   if(!confirm('把当前这张座位表设为「长期·有序轮转」的第 1 次？\n之后每点一次「有序轮转」就往下一周走。'))return;
   actPools();   /* 2.6.53 顺手自愈分层（MA/MB 残缺会被钦定名册补回），下面 actSave 会把修复后的分层一起落盘 */
   actRebuildRoles();   /* 2.6.53 先按「岗位跟人走」重算显示角色：每组去重到 1 组长 + 1 副组长，
@@ -11714,7 +11720,7 @@ var ACT_FIXED_NAMES={'柯骏豪':'1-7','陈峻德':'4-7','方浩轩':'7-7'};   /
    柯骏豪1-7→前排块d5；陈钰康4-7→d6；方浩轩7-7→d8。 */
 /* 2.6.39 组号按图示重排后，固定 3 人归入所在区域对应的组：
    柯骏豪 1-7→列1-2排4-7=第八组；陈钰康 4-7→列3-4排4-7=第六组；方浩轩 7-7→列7-8排4-7=第二组 */
-var ACT_FIXED_GROUP={'柯骏豪':8,'陈钰康':6,'方浩轩':2};
+var ACT_FIXED_GROUP={'柯骏豪':8,'陈峻德':6,'方浩轩':2};   /* vT307 纠正旧档笔误：固定第6组是陈峻德（ACT_FIXED_NAMES 4-7），非陈钰康（陈钰康为 4 人制 MA 流动成员） */
 function fixedGroupOf(nm){ return ACT_FIXED_GROUP[nm]||0; }
 /* 2.6.51 固定名单持久化恢复：手动身份互换后柯骏豪/陈钰康/方浩轩可能变普通、别的同学变固定 */
 function applyFixedMap(m){
@@ -11724,6 +11730,11 @@ function applyFixedMap(m){
     ACT_FIXED_NAMES[nm]=(m[nm]&&m[nm].s)||'';
     ACT_FIXED_GROUP[nm]=(m[nm]&&m[nm].g)||0;
   });
+  /* vT307 旧档笔误纠正：老档可能把「陈钰康」当固定座 6 组、而 ACT_FIXED_NAMES 里其实是陈峻德(4-7)。
+     陈钰康是流动成员（4 人制 MA 库），固定第 6 组应为陈峻德；载入时归一，避免固定座显示「第 0 组」。 */
+  if(ACT_FIXED_NAMES['陈峻德']&&ACT_FIXED_GROUP['陈钰康']===6&&!ACT_FIXED_GROUP['陈峻德']){
+    delete ACT_FIXED_GROUP['陈钰康'];ACT_FIXED_GROUP['陈峻德']=6;
+  }
 }
 /* 2.6.19 六个职位与排位一一对应：排1=组长、排2=副组长(监督员)、排3=记录员、排4=质疑员、排5=展示员1、排6=展示员2
    组内轮转（mturn）= 职位轮换，每个学生轮流体验所有岗位。
@@ -11757,7 +11768,7 @@ function actLoad(){
   actHealRoles();       /* 2.6.41 自愈：缺组长/副组长的组从岗位库自动补齐 */
   if(__migrated){ACT.actNo=1;ACT.seq={};try{actSave()}catch(e){}}
   ACT_SAVED=actSnap(); ACT_DIRTY=false;   /* 2.6.47 载入即作为已保存基线 */
-  actModeUI();
+  actModeUI();actSysUI();
 }
 /* vT117 陈发霖取消副组长（一次性）：
    ① 老档 ACT.pr 里他是「副组长」，岗位跟人走 → 降为「成员」；
@@ -11850,6 +11861,7 @@ function actEnsurePr(){
 /* 由 pr 重建某组 roles；组长必须坐第2排左（3 号座）、副组长固定第3排右（6 号座），
    不在则与目标位互换（人数守恒） */
 function actRebuildRoles(){
+  if(ACT_SYS==='g4')return act4RebuildRoles();
   actEnsurePr();
   /* 2.6.54 组长/副组长基准座随对调态镜像：常态 组长座2·副组长座5；对调态 组长座5·副组长座2 */
   var leadSeat=ACT.leadSwap?5:2, depSeat=ACT.leadSwap?2:5;
@@ -11932,6 +11944,7 @@ function actSyncRolesLight(){
    （人钉原座不动，只改岗位；补齐后 actRebuildRoles 自动把组长归中排）。
    库里没有可用的人就留给「缺员提醒」让老师手动设。 */
 function actHealRoles(){
+  if(ACT_SYS==='g4')return act4HealRoles();
   /* 2.6.41 只在"全班岗位总数不足"时才补（真丢了人）；
      总数够 8 只是分布不均（手动跨组调座造成）→ 不动，职位跟人走。 */
   var cntZ=0,cntF=0;
@@ -12140,6 +12153,7 @@ var ACT_PRESET_PAIRS=[['胡婉芸','刘霖霖'],['邓睿瑾','邓睿瑜'],['沈�
    块内 6 座位置=职位：位置1/2=排1（记录员/质疑员·A 类）、位置3/4=排2（组长C位/副组长·L1 固定搭档）、位置5/6=排3（展示员·B 类）。
    显示块位 d 上的组 = ((d-1-gturn) mod 8)+1（🔄 小组轮转 = 整块换区）。 */
 function actRender(){
+  if(ACT_SYS==='g4')return act4Render();
   /* 2.6.28 去掉渲染前的 actLoad()：actSave 都在渲染前完成，再读一遍 localStorage
      会把内存状态用存储覆盖（别人/别的逻辑刚改的数据会被冲掉），冗余且有隐患 */
   var grid=document.getElementById('actGrid');
@@ -12241,6 +12255,321 @@ function actRoster48(L){
   return ordered(ACT_PRESET.L1,L.L1).concat(ordered(ACT_PRESET.L2,L.L2))
     .concat(ordered(ACT_PRESET.MA,L.MA)).concat(ordered(ACT_PRESET.MB,L.MB));
 }
+/* ===== vT307 4 人制（12 组 × 4 人）小组活动座位 =====
+   老师需求：新增 4 人小组模式（每组 1 组长 + 1 副组长 + 2 组员），与 6 人制并存、随时切换。
+   排班表 SEAT_ROT4_V1 由 tools/gen_seat_rotation4_v1.py 生成（表已冻结，勿手改）：
+     [套(3)][周(12)][组(12)][席(4)]，席序 = [组长, 副组长, 较强, 较弱]，
+     编号 0-11 L1 组长库 · 12-23 L2 副组长库 · 24-35 MA 较强 · 36-47 MB 较弱。
+   硬性质：每周每组恰好四类各 1；每人 12 周走遍 12 组（组长库每人 12 周各当一周组长）；
+     同类两人永不同组；跨类任意两人 12 周同组 ≤ 2 次（分布 {0次336 / 1次1920 / 2次336}）。
+   制度开关 ACT_SYS：'g6'=6 人制（原有代码一字不动）；'g4'=4 人制（独立档 seat_order4_v1）。
+   存储键 seat_sys_v1 随云端 locals 同步（已入 CLOUD_LOCALS_KEYS），四端跟手。 */
+var SEAT_ROT4_V1=[[[[1,18,32,41],[2,19,33,42],[3,20,34,43],[4,21,35,44],[5,22,24,45],[6,23,25,46],[7,12,26,47],[8,13,27,36],[9,14,28,37],[10,15,29,38],[11,16,30,39],[0,17,31,40]],[[11,19,33,47],[0,20,34,36],[1,21,35,37],[2,22,24,38],[3,23,25,39],[4,12,26,40],[5,13,27,41],[6,14,28,42],[7,15,29,43],[8,16,30,44],[9,17,31,45],[10,18,32,46]],[[3,16,35,40],[4,17,24,41],[5,18,25,42],[6,19,26,43],[7,20,27,44],[8,21,28,45],[9,22,29,46],[10,23,30,47],[11,12,31,36],[0,13,32,37],[1,14,33,38],[2,15,34,39]],[[6,12,29,45],[7,13,30,46],[8,14,31,47],[9,15,32,36],[10,16,33,37],[11,17,34,38],[0,18,35,39],[1,19,24,40],[2,20,25,41],[3,21,26,42],[4,22,27,43],[5,23,28,44]],[[0,15,27,44],[1,16,28,45],[2,17,29,46],[3,18,30,47],[4,19,31,36],[5,20,32,37],[6,21,33,38],[7,22,34,39],[8,23,35,40],[9,12,24,41],[10,13,25,42],[11,14,26,43]],[[2,13,30,38],[3,14,31,39],[4,15,32,40],[5,16,33,41],[6,17,34,42],[7,18,35,43],[8,19,24,44],[9,20,25,45],[10,21,26,46],[11,22,27,47],[0,23,28,36],[1,12,29,37]],[[8,22,25,37],[9,23,26,38],[10,12,27,39],[11,13,28,40],[0,14,29,41],[1,15,30,42],[2,16,31,43],[3,17,32,44],[4,18,33,45],[5,19,34,46],[6,20,35,47],[7,21,24,36]],[[7,23,31,42],[8,12,32,43],[9,13,33,44],[10,14,34,45],[11,15,35,46],[0,16,24,47],[1,17,25,36],[2,18,26,37],[3,19,27,38],[4,20,28,39],[5,21,29,40],[6,22,30,41]],[[9,21,34,36],[10,22,35,37],[11,23,24,38],[0,12,25,39],[1,13,26,40],[2,14,27,41],[3,15,28,42],[4,16,29,43],[5,17,30,44],[6,18,31,45],[7,19,32,46],[8,20,33,47]],[[10,17,28,43],[11,18,29,44],[0,19,30,45],[1,20,31,46],[2,21,32,47],[3,22,33,36],[4,23,34,37],[5,12,35,38],[6,13,24,39],[7,14,25,40],[8,15,26,41],[9,16,27,42]],[[4,14,24,46],[5,15,25,47],[6,16,26,36],[7,17,27,37],[8,18,28,38],[9,19,29,39],[10,20,30,40],[11,21,31,41],[0,22,32,42],[1,23,33,43],[2,12,34,44],[3,13,35,45]],[[5,20,26,39],[6,21,27,40],[7,22,28,41],[8,23,29,42],[9,12,30,43],[10,13,31,44],[11,14,32,45],[0,15,33,46],[1,16,34,47],[2,17,35,36],[3,18,24,37],[4,19,25,38]]],[[[8,14,27,47],[9,15,28,36],[10,16,29,37],[11,17,30,38],[0,18,31,39],[1,19,32,40],[2,20,33,41],[3,21,34,42],[4,22,35,43],[5,23,24,44],[6,12,25,45],[7,13,26,46]],[[10,12,24,37],[11,13,25,38],[0,14,26,39],[1,15,27,40],[2,16,28,41],[3,17,29,42],[4,18,30,43],[5,19,31,44],[6,20,32,45],[7,21,33,46],[8,22,34,47],[9,23,35,36]],[[3,20,26,43],[4,21,27,44],[5,22,28,45],[6,23,29,46],[7,12,30,47],[8,13,31,36],[9,14,32,37],[10,15,33,38],[11,16,34,39],[0,17,35,40],[1,18,24,41],[2,19,25,42]],[[1,23,25,44],[2,12,26,45],[3,13,27,46],[4,14,28,47],[5,15,29,36],[6,16,30,37],[7,17,31,38],[8,18,32,39],[9,19,33,40],[10,20,34,41],[11,21,35,42],[0,22,24,43]],[[4,13,33,42],[5,14,34,43],[6,15,35,44],[7,16,24,45],[8,17,25,46],[9,18,26,47],[10,19,27,36],[11,20,28,37],[0,21,29,38],[1,22,30,39],[2,23,31,40],[3,12,32,41]],[[9,21,30,45],[10,22,31,46],[11,23,32,47],[0,12,33,36],[1,13,34,37],[2,14,35,38],[3,15,24,39],[4,16,25,40],[5,17,26,41],[6,18,27,42],[7,19,28,43],[8,20,29,44]],[[11,15,31,41],[0,16,32,42],[1,17,33,43],[2,18,34,44],[3,19,35,45],[4,20,24,46],[5,21,25,47],[6,22,26,36],[7,23,27,37],[8,12,28,38],[9,13,29,39],[10,14,30,40]],[[5,18,35,40],[6,19,24,41],[7,20,25,42],[8,21,26,43],[9,22,27,44],[10,23,28,45],[11,12,29,46],[0,13,30,47],[1,14,31,36],[2,15,32,37],[3,16,33,38],[4,17,34,39]],[[2,22,29,38],[3,23,30,39],[4,12,31,40],[5,13,32,41],[6,14,33,42],[7,15,34,43],[8,16,35,44],[9,17,24,45],[10,18,25,46],[11,19,26,47],[0,20,27,36],[1,21,28,37]],[[7,16,32,36],[8,17,33,37],[9,18,34,38],[10,19,35,39],[11,20,24,40],[0,21,25,41],[1,22,26,42],[2,23,27,43],[3,12,28,44],[4,13,29,45],[5,14,30,46],[6,15,31,47]],[[0,19,34,46],[1,20,35,47],[2,21,24,36],[3,22,25,37],[4,23,26,38],[5,12,27,39],[6,13,28,40],[7,14,29,41],[8,15,30,42],[9,16,31,43],[10,17,32,44],[11,18,33,45]],[[6,17,28,39],[7,18,29,40],[8,19,30,41],[9,20,31,42],[10,21,32,43],[11,22,33,44],[0,23,34,45],[1,12,35,46],[2,13,24,47],[3,14,25,36],[4,15,26,37],[5,16,27,38]]],[[[11,18,24,39],[0,19,25,40],[1,20,26,41],[2,21,27,42],[3,22,28,43],[4,23,29,44],[5,12,30,45],[6,13,31,46],[7,14,32,47],[8,15,33,36],[9,16,34,37],[10,17,35,38]],[[9,14,33,45],[10,15,34,46],[11,16,35,47],[0,17,24,36],[1,18,25,37],[2,19,26,38],[3,20,27,39],[4,21,28,40],[5,22,29,41],[6,23,30,42],[7,12,31,43],[8,13,32,44]],[[1,22,35,36],[2,23,24,37],[3,12,25,38],[4,13,26,39],[5,14,27,40],[6,15,28,41],[7,16,29,42],[8,17,30,43],[9,18,31,44],[10,19,32,45],[11,20,33,46],[0,21,34,47]],[[2,16,32,43],[3,17,33,44],[4,18,34,45],[5,19,35,46],[6,20,24,47],[7,21,25,36],[8,22,26,37],[9,23,27,38],[10,12,28,39],[11,13,29,40],[0,14,30,41],[1,15,31,42]],[[0,20,31,38],[1,21,32,39],[2,22,33,40],[3,23,34,41],[4,12,35,42],[5,13,24,43],[6,14,25,44],[7,15,26,45],[8,16,27,46],[9,17,28,47],[10,18,29,36],[11,19,30,37]],[[3,13,25,42],[4,14,26,43],[5,15,27,44],[6,16,28,45],[7,17,29,46],[8,18,30,47],[9,19,31,36],[10,20,32,37],[11,21,33,38],[0,22,34,39],[1,23,35,40],[2,12,24,41]],[[5,23,28,37],[6,12,29,38],[7,13,30,39],[8,14,31,40],[9,15,32,41],[10,16,33,42],[11,17,34,43],[0,18,35,44],[1,19,24,45],[2,20,25,46],[3,21,26,47],[4,22,27,36]],[[4,12,30,46],[5,13,31,47],[6,14,32,36],[7,15,33,37],[8,16,34,38],[9,17,35,39],[10,18,24,40],[11,19,25,41],[0,20,26,42],[1,21,27,43],[2,22,28,44],[3,23,29,45]],[[8,21,29,41],[9,22,30,42],[10,23,31,43],[11,12,32,44],[0,13,33,45],[1,14,34,46],[2,15,35,47],[3,16,24,36],[4,17,25,37],[5,18,26,38],[6,19,27,39],[7,20,28,40]],[[7,19,34,44],[8,20,35,45],[9,21,24,46],[10,22,25,47],[11,23,26,36],[0,12,27,37],[1,13,28,38],[2,14,29,39],[3,15,30,40],[4,16,31,41],[5,17,32,42],[6,18,33,43]],[[6,17,26,40],[7,18,27,41],[8,19,28,42],[9,20,29,43],[10,21,30,44],[11,22,31,45],[0,23,32,46],[1,12,33,47],[2,13,34,36],[3,14,35,37],[4,15,24,38],[5,16,25,39]],[[10,15,27,47],[11,16,28,36],[0,17,29,37],[1,18,30,38],[2,19,31,39],[3,20,32,40],[4,21,33,41],[5,22,34,42],[6,23,35,43],[7,12,24,44],[8,13,25,45],[9,14,26,46]]]];;
+var ACT_SYS=(function(){try{return localStorage.getItem('seat_sys_v1')==='g4'?'g4':'g6'}catch(e){return 'g6'}})();
+function actSysG(){ return ACT_SYS==='g4'?12:8; }        /* 组数 */
+function actSysS(){ return ACT_SYS==='g4'?4:6; }         /* 组内席位 */
+/* 12 组的屏幕排布（4 列 × 3 行块）：上两排=教室后排（12·10·8·6·4·2），下排=前排（11·9·7·5·3·1），延续 6 人制的蛇形风格 */
+var ACT_GRID_ORDER4=[12,10,8,6,4,2,11,9,7,5,3,1];
+function actSysOrder(){ return ACT_SYS==='g4'?ACT_GRID_ORDER4:ACT_GRID_ORDER; }
+/* 4 人制钦定名库（老师 2026-12-01 拍板的 24 人正副组长 + 24 组员按定稿方案每组两人分强弱） */
+var ACT_PRESET4={
+  L1:['胡婉芸','朱妍菲','卓雨菲','刘熙瞳','阴宇航','杨佑之','甄俊泓','林可欣','沈妙珂','邓睿瑾','邓睿瑜','陈发霖'],
+  L2:['谢思羽','吕沛岑','陈嬿如','黄思茹','牛子悦','黄紫琦','刘睿萱','陈安然','刘霖霖','廖海雯','吴泽锴','张芷铭'],
+  MA:['蔡卓铖','陈思睿','汤静琪','廖峻乐','黄铎鸿','蒋子霆','林南臻','刘润','陈钰康','周子源','陈孜铧','黄梓轩'],
+  MB:['郑思彤','管萱萱','王铎玮','吴熙然','巫钦文','徐曼桦','郑竣玮','曾琬茵','严一马','王程纬','倪车晓宇','谢瑾汐']
+};
+function act4RotIdx(n){var i=(n||1)-1;return {cycle:Math.floor(i/12)%3,week:i%12}}
+function act4Roster48(L){
+  L=L||actPools();
+  function cmp(a,b){return a<b?-1:(a>b?1:0)}
+  function ordered(pre,cur){
+    var base=[],rest=[];
+    pre.forEach(function(n){if(cur.indexOf(n)>=0)base.push(n)});
+    cur.forEach(function(n){if(pre.indexOf(n)<0)rest.push(n)});
+    rest.sort(cmp);
+    return base.concat(rest);
+  }
+  return ordered(ACT_PRESET4.L1,L.L1).concat(ordered(ACT_PRESET4.L2,L.L2))
+    .concat(ordered(ACT_PRESET4.MA,L.MA)).concat(ordered(ACT_PRESET4.MB,L.MB));
+}
+function act4RotRoster(){
+  var L=actPools();
+  if(L.L1.length!==12||L.L2.length!==12||L.MA.length!==12||L.MB.length!==12)return null;
+  var r=act4Roster48(L);
+  return r.length===48?r:null;
+}
+function act4RotGroups(cycle,week,roster){
+  var tbl=SEAT_ROT4_V1[cycle][week],out=[];
+  for(var g=0;g<12;g++){
+    var ids=tbl[g];
+    out.push({g:g+1,leader:roster[ids[0]],dep:roster[ids[1]],m:[roster[ids[2]],roster[ids[3]]]});
+  }
+  return out;
+}
+/* 4 人制落座：组长=席2（排2左）、副组长=席3（排2右）、2 组员=席0/1（排1）；leadSwap 对调组长/副组长座位 */
+function act4ApplyOrtho(next){
+  if(ACT_MODE!=='ordered')actSetMode('ordered',true);
+  var roster=act4RotRoster();
+  if(!roster){toastMsg('⚠️ 4 人制名库人数不对（需 组长 12 / 副组长 12 / 较强 12 / 较弱 12），先到「🧬 能力分层」核对');return false}
+  ACT.freeSeat=false;
+  actManualReset();actPush();
+  var ix=act4RotIdx(next),cycle=ix.cycle,week=ix.week;
+  var tbl=SEAT_ROT4_V1[cycle][week];
+  var leadSwap=(next)%2===0;
+  var leadSeat=leadSwap?3:2,depSeat=leadSwap?2:3;
+  for(var g2=1;g2<=12;g2++){
+    var ids=tbl[g2-1];
+    var leader=roster[ids[0]],dep=roster[ids[1]];
+    var seats=[roster[ids[2]],roster[ids[3]],null,null];
+    seats[leadSeat]=leader;seats[depSeat]=dep;
+    ACT.members[String(g2)]=seats;
+    ACT.pr[leader]='组长';ACT.pr[dep]='副组长';
+    seats.forEach(function(nm){if(nm&&nm!==leader&&nm!==dep)ACT.pr[nm]='成员'});
+    ACT.seq[String(g2)]={leader:leader,dep:dep,m1:seats[0],m2:seats[1]};
+    seats.forEach(function(nm,idx){if(nm)ACT.order[nm]=idx+1});
+  }
+  var total=0,seen={},dupN=[];
+  for(var gv=1;gv<=12;gv++){(ACT.members[String(gv)]||[]).forEach(function(n){if(n){total++;if(seen[n])dupN.push(n);seen[n]=1}})}
+  if(total!==48||dupN.length){
+    actUndo();
+    toastMsg('⚠️ 轮转结果异常（'+total+' 人，重复 '+dupN.length+'）：已回滚，请检查「🧬 能力分层」人数');
+    return false;
+  }
+  ACT.actNo=next;
+  ACT.leadSwap=leadSwap;
+  actRebuildRoles();
+  actTouch();actRender();
+  toastMsg((next===1?'⟳ 已按 4 人制排班表第 1 周重排':'🔀 第 '+next+' 次 4 人制轮转')
+    +'（第 '+(cycle+1)+' 套 · 第 '+(week+1)+'/12 周）：全员换组 · 12 周内任意两人最多同组 2 次');
+  return true;
+}
+/* 4 人制轮转预览：12 组名单（无轮休——四类 12 人全覆盖） */
+function act4RotatePreview(){
+  var roster=act4RotRoster();
+  if(!roster){toastMsg('⚠️ 名库人数不对（组长 12 / 副组长 12 / 较强 12 / 较弱 12），先到「🧬 能力分层」核对');return}
+  var no=(ACT.actNo||1)+1,ix=act4RotIdx(no);
+  var html='<h3>📅 第 '+no+' 次 4 人制轮转预览</h3>'
+    +'<div style="font-size:12px;line-height:1.8;color:var(--muted);margin-bottom:8px">'
+    +'第 '+(ix.cycle+1)+' 套表 · 第 '+(ix.week+1)+'/12 周（12 周一循环，3 套表轮换共 36 周）<br>'
+    +'每人 12 周走遍全部 12 组 · 任意两人最多同组 2 次</div>';
+  act4RotGroups(ix.cycle,ix.week,roster).forEach(function(r){
+    html+='<div style="padding:5px 8px;border-bottom:1px solid rgba(128,128,128,.16);font-size:12px;line-height:1.75">'
+      +'<b>第 '+r.g+' 组</b>　<span style="color:#c81e1e">'+esc(r.leader)+' 组长</span> · '
+      +'<span style="color:#1d4ed8">'+esc(r.dep)+' 副组长</span> · '
+      +esc(r.m[0])+' / '+esc(r.m[1])+'</div>';
+  });
+  html+='<div style="margin-top:10px;font-size:12px;color:var(--muted)">点「🔀 有序轮转」即按此表落座。</div>'
+    +'<div style="text-align:right;margin-top:12px"><button class="btn2" onclick="actRotateAudit()">🔍 12 周查重</button> '
+    +'<button class="btn2" onclick="actMenuClose()">关闭</button></div>';
+  document.getElementById('actMenuBody').innerHTML=html;
+  ACT_MENU_NM=null;ACT_MENU_GNO=0;ACT_MENU_ANCHOR=null;ACT_MENU_KIND='centered';
+  actMenuPopover();
+}
+/* 4 人制 12 周查重报告 */
+function act4RotateAudit(){
+  var cy=act4RotIdx(ACT.actNo||1).cycle,pc={},gc=[];
+  for(var i=0;i<48;i++)gc.push({});
+  for(var w=0;w<12;w++){
+    var tbl=SEAT_ROT4_V1[cy][w];
+    for(var g=0;g<12;g++){
+      var ids=tbl[g];
+      for(var a=0;a<4;a++)for(var b=a+1;b<4;b++){
+        var x=Math.min(ids[a],ids[b]),y=Math.max(ids[a],ids[b]),k=x+'_'+y;
+        pc[k]=(pc[k]||0)+1;
+      }
+      ids.forEach(function(id){gc[id][g]=1});
+    }
+  }
+  var maxPair=0,dup=0;
+  Object.keys(pc).forEach(function(k){var v=pc[k];if(v>maxPair)maxPair=v;if(v>1)dup++});
+  var notFull=gc.filter(function(o){return Object.keys(o).length<12}).length;
+  var html='<h3>🔍 第 '+(cy+1)+' 套表 · 12 周查重报告</h3>'
+    +'<div style="font-size:13px;line-height:2">'
+    +'<div>每人 12 周走遍组数：<b>'+(48-notFull)+' / 48 人走遍 12 组</b></div>'
+    +'<div>任意两人 12 周内最多同组：<b>'+maxPair+' 次</b>（最优量级 ≤2）</div>'
+    +'<div>同组超过 1 次的人对：<b>'+dup+' 对</b></div>'
+    +'<div>每组人数：恒 4 人（1 组长 + 1 副组长 + 较强 + 较弱）</div></div>'
+    +'<div style="text-align:right;margin-top:12px"><button class="btn2" onclick="actRotatePreview()">📅 看预览</button> '
+    +'<button class="btn2" onclick="actMenuClose()">关闭</button></div>';
+  document.getElementById('actMenuBody').innerHTML=html;
+  ACT_MENU_NM=null;ACT_MENU_GNO=0;ACT_MENU_ANCHOR=null;ACT_MENU_KIND='centered';
+  actMenuPopover();
+}
+/* 制度切换：'g4' → 按钦定名库重置分层（layers）+ 清当前座位档；'g6' → 恢复 6 人制默认分层 */
+function actSetSys(sys,silent){
+  sys=(sys==='g4')?'g4':'g6';
+  if(sys===ACT_SYS){if(!silent)toastMsg('当前已是 '+(sys==='g4'?'4 人制':'6 人制'));return}
+  ACT_SYS=sys;
+  try{localStorage.setItem('seat_sys_v1',sys)}catch(e){}
+  if(sys==='g4'){
+    /* 4 人制分层：以钦定名库为准全量重置（老师可在「🧬 能力分层」微调，但四库各须 12 人） */
+    ACT.layers={};
+    ['L1','L2','MA','MB'].forEach(function(k){(ACT_PRESET4[k]||[]).forEach(function(nm){ACT.layers[nm]=k})});
+    ACT.members={};ACT.roles={};ACT.seq={};ACT.order={};ACT.actNo=0;ACT.leadSwap=false;
+    if(!silent)toastMsg('✅ 已切换到 4 人制（12 组）：分层已按新名库重置，请点「🔀 有序轮转」排第 1 周');
+  }else{
+    try{actDefaultLayers(true)}catch(e){}
+    ACT.members={};ACT.roles={};ACT.seq={};ACT.order={};ACT.actNo=0;ACT.leadSwap=false;
+    if(!silent)toastMsg('✅ 已切换回 6 人制（8 组）：分层已恢复默认，请点「🔀 有序轮转」重新排座');
+  }
+  try{actEnsurePr()}catch(e){}
+  actSave();actRender();actSysUI();
+  try{wbMarkLocalDirty&&wbMarkLocalDirty()}catch(e){}
+}
+/* 制度切换按钮：6 人制(8组×6座) ⇄ 4 人制(12组×4座)；带确认，防误触清档 */
+function actSysToggle(){
+  var to=ACT_SYS==='g4'?'g6':'g4';
+  var nm=to==='g4'?'4 人制（12 组 × 4 人，1 组长 + 1 副组长 + 2 组员）':'6 人制（8 组 × 6 人）';
+  if(!confirm('切换到'+nm+'？\n\n切换会清空当前活动座位档并恢复该制度的默认分层，需要重新点「有序轮转」排座。'))return;
+  actSetSys(to);
+}
+/* 制度标签 UI：把所有写死 8/6 的入口文案按 ACT_SYS 动态刷新 */
+function actSysUI(){
+  try{
+    var b=document.getElementById('actSysBtn');
+    if(b){b.textContent=ACT_SYS==='g4'?'👥 当前：4 人制 · 12 组×4 人（点切 6 人制）':'👥 当前：6 人制 · 8 组×6 人（点切 4 人制）';b.classList.toggle('on',ACT_SYS==='g4')}
+    var sb=document.getElementById('seatStat');
+    if(sb)sb.textContent=ACT_SYS==='g4'?'48 人轮转 · 12 组×4':'48 人轮转 · 8 组×6';
+    var st=document.getElementById('actSysSub');
+    if(st)st.textContent='小组活动座位表 · '+(ACT_SYS==='g4'?'12 组 × 4 座轮转（48 人）':'8 组 × 6 座轮转（48 人）')+' + 第 7 排固定座位 · 组长红底 · 副组长蓝底 · 金色描边为固定座位';
+    var or=document.getElementById('actOrdBtn');
+    if(or)or.title=ACT_SYS==='g4'?'按 36 周 4 人制排班表全员换组':'按 24 周正交排班表全员换组';
+    var pv=document.getElementById('actPvBtn');
+    if(pv)pv.title=ACT_SYS==='g4'?'查看下一次 4 人制 12 组名单':'查看下一次轮转的 8 组名单与轮休名单';
+    var au=document.getElementById('actAuBtn');
+    if(au)au.textContent=ACT_SYS==='g4'?'🔍 12 周查重':'🔍 8 周查重';
+    var rs=document.getElementById('actRsBtn');
+    if(rs)rs.title=ACT_SYS==='g4'?'按 4 人制排班表从第 1 周重新排一次，进入完整 36 周周期（可撤回）':'按正交表从第 1 周重新排一次，进入完整 24 周周期（可撤回）';
+  }catch(e){}
+}
+
+/* ===== vT307 g4 渲染/角色（与 6 人制共用外壳，独立实现） ===== */
+/* 4 人制角色下发：组长/副组长基准座 下标2(排2左)/下标3(排2右)，对调态互换；每块只标 1 组长 1 副组长，岗位跟人走 */
+function act4RebuildRoles(){
+  actEnsurePr();
+  var leadSeat=ACT.leadSwap?3:2, depSeat=ACT.leadSwap?2:3;
+  for(var g=1;g<=12;g++){
+    var m=ACT.members[String(g)];
+    if(!Array.isArray(m))continue;
+    var rArr=m.map(function(nm){ return nm?(ACT.pr[nm]||'成员'):'成员' });
+    [['组长',leadSeat],['副组长',depSeat]].forEach(function(rk){
+      var idxs=[];rArr.forEach(function(x,ix){ if(x===rk[0])idxs.push(ix) });
+      if(idxs.length>1){ var keep=(idxs.indexOf(rk[1])>=0)?rk[1]:idxs[0]; idxs.forEach(function(ix){ if(ix!==keep)rArr[ix]='成员' }); }
+    });
+    ACT.roles[String(g)]=rArr;
+  }
+}
+/* 4 人制缺岗自愈：12 组长 / 12 副组长齐全才不动；缺则从本组 L1/L2 层补 */
+function act4HealRoles(){
+  var cntZ=0,cntF=0;
+  for(var k in ACT.pr){ if(ACT.pr[k]==='组长')cntZ++; if(ACT.pr[k]==='副组长')cntF++ }
+  var missZ=cntZ<12,missF=cntF<12;
+  if(!missZ&&!missF)return;
+  var healed=0;
+  function heal(g,key,layerKey){
+    var m=ACT.members[String(g)]||[];
+    for(var i=0;i<m.length;i++){ var nm=m[i]; if(nm&&ACT.pr[nm]==='成员'&&ACT.layers[nm]===layerKey){ ACT.pr[nm]=key;healed++;return } }
+  }
+  for(var g2=1;g2<=12;g2++){
+    var m2=ACT.members[String(g2)]||[],hasZ=false,hasF=false;
+    m2.forEach(function(n){ if(n&&ACT.pr[n]==='组长')hasZ=true; if(n&&ACT.pr[n]==='副组长')hasF=true });
+    if(missZ&&!hasZ)heal(g2,'组长','L1');
+    if(missF&&!hasF)heal(g2,'副组长','L2');
+  }
+  if(healed){ act4RebuildRoles();actTouch(); setTimeout(function(){try{toastMsg('🛡 已自动补回 '+healed+' 人（组长/副组长）')}catch(e){}},600); }
+}
+/* 4 人制渲染：12 块（4 列 × 3 行，用 ACT_GRID_ORDER4 蛇形），每块 4 座 [较强0,较弱1,组长2,副组长3] */
+function act4Render(){
+  var grid=document.getElementById('actGrid'); if(!grid)return;
+  var gs2=groupScores(),pt=stuPoints();
+  var html='';
+  for(var gi=0;gi<12;gi++){
+    var gno=ACT_GRID_ORDER4[gi];
+    var mem=ACT.members[String(gno)]||[];
+    var gscore=gs2[String(gno)]||0;
+    html+='<div class="actblk"><div class="actblk-hd" onclick="actGroupMenu('+gno+',this)">第 '+gno+' 组<span>组分 '+(gscore>0?'+':'')+gscore+' · 点±</span></div><div class="actblk-grid">';
+    var posOrder=[2,3,0,1];   /* 上排 组长(2)/副组长(3)，下排 较强(0)/较弱(1) */
+    var rolesG=ACT.roles[String(gno)]||[];
+    for(var pi=0;pi<4;pi++){
+      var pos=posOrder[pi];
+      var nm=mem[pos]||null;
+      var role2=rolesG[pos]||'';
+      if(!nm||nm.indexOf('__空')===0){html+='<div class="actseat empty">空位</div>';continue}
+      var tot=stuTotal(pt,nm);
+      var isCap=(role2==='组长'), isVice=(String(role2).indexOf('副组长')===0);
+      var selCls=(ACT_MANUAL&&ACT_SEL&&ACT_SEL.nm===nm)?' sel':'';
+      var cls='actseat'+(isCap?' cap':(isVice?' vice':''))+selCls+(ACT_MANUAL?' manual':'');
+      var ptCls=tot>0?' pos':(tot<0?' neg':'');
+      var roleColor=isCap?'color:#c81e1e;font-weight:800':(isVice?'color:#1d4ed8;font-weight:700':'color:var(--muted)');
+      var seatOnclick=ACT_MANUAL?('actManualClick(\''+nm+'\','+gno+')'):('actMenu(\''+nm+'\','+gno+',this)');
+      html+='<div class="'+cls+'" onclick="'+seatOnclick+'"><div class="nm">'+nm+'</div><div style="font-size:11.5px;'+roleColor+';margin-top:1px">'+role2+'</div><div class="pt'+ptCls+'">'+(tot>0?'+':'')+tot+'</div></div>';
+    }
+    html+='</div></div>';
+  }
+  grid.innerHTML=html;
+  grid.className='actgrid2'+(ACT.flip?' actflip':'');
+  /* 固定座第 7 排：4 人制下固定同学仍渲染，归组按 ACT_FIXED_GROUP（组号 1-12 有效） */
+  var fr=document.getElementById('actFixedRow');
+  if(fr){
+    var fh='<div class="actfixedrow">';
+    var fixByCol={};
+    Object.keys(ACT_FIXED_NAMES).forEach(function(f){fixByCol[ACT_FIXED_NAMES[f]]=f});
+    for(var c2=1;c2<=8;c2++){
+      var key=c2+'-7',hit=fixByCol[key]||null;
+      var fg=fixedGroupOf(hit);
+      fh+=hit?('<div class="actfixed" onclick="'+(ACT_MANUAL?('actManualClick(\''+hit+'\','+fg+')'):('actMenu(\''+hit+'\','+fg+',this)'))+'" style="cursor:pointer"><div class="nm">📌 '+hit+'</div><div class="lb">第 '+fg+' 组成员 · 固定</div></div>'):'<div class="actfixed ghost"></div>';
+    }
+    fr.innerHTML=fh+'</div>';
+    var frw=fr.firstChild; if(frw)frw.className='actfixedrow'+(ACT.flip?' actflip':'');
+  }
+  var missZ=[],missF=[];
+  for(var gk=1;gk<=12;gk++){
+    var mk=ACT.members[String(gk)]||[],z=0,f=0;
+    mk.forEach(function(n){ if(n&&ACT.pr[n]==='组长')z++; if(n&&ACT.pr[n]==='副组长')f++ });
+    if(!z)missZ.push(gk);
+    if(!f)missF.push(gk);
+  }
+  var warn='';
+  if(missZ.length||missF.length){
+    warn='<div style="margin-top:6px;padding:7px 10px;border:1px solid #f3d6d6;background:#fdf3f3;border-radius:9px;color:#b91c1c;font-weight:700">⚠️ 缺员提醒：'
+      +(missZ.length?'缺组长的组：第 '+missZ.join('、')+' 组；':'')
+      +(missF.length?'缺副组长的组：第 '+missF.join('、')+' 组；':'')
+      +'<span style="font-weight:400">点该组学生 →「调整岗位」补齐，或点「🔀 有序轮转」按 4 人制排班表重排</span></div>';
+  }
+  var note=document.getElementById('actNote');
+  if(note)note.innerHTML='📌 <b>第 '+(ACT.actNo||0)+' 次小组活动</b> · <b>4 人制 · 12 组 × 4 座</b>（每组 1 组长 + 1 副组长 + 较强 + 较弱）· 组名=固定区域（上两排 12·10·8·6·4·2，下排 11·9·7·5·3·1）· <b style="background:#fdeaea;color:#c81e1e;padding:0 5px;border-radius:5px">红底=组长</b>（每块上排左）<b style="background:#e8f0fe;color:#1d4ed8;padding:0 5px;border-radius:5px;margin-left:4px">蓝底=副组长</b>（每块上排右）<br>🔀 有序轮转=按 12 组 4 人制排班表全员换组 · 每人 12 周走遍 12 组 · 任意两人最多同组 2 次 · 点学生/组头直接加减分。'+warn;
+}
+/* 4 人制随机组队（备用）：12 组，每组 1 组长 + 1 副组长 + 1 较强 + 1 较弱，各库 12 人正好分完 */
+function act4Shuffle(){
+  actSetMode('random',true);
+  actManualReset();ACT.freeSeat=false;
+  actPush();
+  var L=actPools();
+  if(L.L1.length!==12||L.L2.length!==12||L.MA.length!==12||L.MB.length!==12){
+    toastMsg('⚠️ 4 人制名库需 组长 12 / 副组长 12 / 较强 12 / 较弱 12（当前 '+L.L1.length+'/'+L.L2.length+'/'+L.MA.length+'/'+L.MB.length+'），先到「🧬 能力分层」调整');return;
+  }
+  var pt=stuPoints();
+  function shuf(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t}return a}
+  function byScore(a){ return a.slice().sort(function(x,y){
+    var sx=(pt.hw[x]||0)+(pt.ga[x]||0)+(pt.rw[x]||0)+(Math.random()-0.5)*3;
+    var sy=(pt.hw[y]||0)+(pt.ga[y]||0)+(pt.rw[y]||0)+(Math.random()-0.5)*3;
+    return sy-sx; }) }
+  ACT.actNo=(ACT.actNo||0)+1;
+  var zs=byScore(L.L1),fjs=byScore(L.L2),ms=byScore(L.MA),ws=byScore(L.MB);
+  ACT.leadSwap=false;
+  for(var g=1;g<=12;g++){
+    var leader=zs[g-1],dep=fjs[g-1],m1=ms[g-1],m2=ws[g-1];
+    var seats=[m1,m2,leader,dep];
+    ACT.members[String(g)]=seats;
+    seats.forEach(function(nm){ if(nm)ACT.pr[nm]=(nm===leader?'组长':(nm===dep?'副组长':'成员')) });
+    ACT.seq[String(g)]={leader:leader,dep:dep,m1:m1,m2:m2};
+    seats.forEach(function(nm,idx){ if(nm)ACT.order[nm]=idx+1 });
+  }
+  act4RebuildRoles();
+  actTouch();actRender();
+  toastMsg('🎲 4 人制第 '+ACT.actNo+' 次随机组队：12 组长 + 12 副组长就位');
+}
+
 function actRotIdx(n){var i=(n||1)-1;return {cycle:Math.floor(i/8)%3,week:i%8}}
 function actRotRoster(){
   var L=actPools();
@@ -12259,6 +12588,7 @@ function actRotGroups(cycle,week,roster){
 }
 /* vT73 下一次轮转预览：8 组名单 + 本轮轮休的 4 名副组长库同学 */
 function actRotatePreview(){
+  if(ACT_SYS==='g4')return act4RotatePreview();
   var roster=actRotRoster();
   if(!roster){toastMsg('⚠️ 名库人数不对（组长 8 / 副组长 12 / 较强 12 / 较弱 16），先到「🧬 能力分层」核对');return}
   var no=(ACT.actNo||1)+1,ix=actRotIdx(no),tbl=SEAT_ROT_V73[ix.cycle][ix.week];
@@ -12284,6 +12614,7 @@ function actRotatePreview(){
 }
 /* vT73 8 周查重报告：不重复搭档 / 走遍组数，老师可自行验收 */
 function actRotateAudit(){
+  if(ACT_SYS==='g4')return act4RotateAudit();
   var cy=actRotIdx(ACT.actNo||1).cycle,pc={},gc=[];
   for(var i=0;i<48;i++)gc.push({});
   for(var w=0;w<8;w++){
@@ -12414,11 +12745,16 @@ function actApplyOrtho(next){
 }
 function actOrderedRotate(){
   if(ACT_MODE!=='ordered')actSetMode('ordered',true);
+  if(ACT_SYS==='g4')return act4ApplyOrtho((ACT.actNo||0)+1);   /* 4 人制：无需先设第 1 次，第 1 次即排班表第 1 周 */
   if(!ACT.actNo||ACT.actNo<1){toastMsg('⚠️ 长期档还没有第 1 次：请先点「📌 设为第 1 次」');return}
   return actApplyOrtho((ACT.actNo||1)+1);
 }
 /* vT73 一键从正交表第 1 周重新起档：换规则后可直接进入完整 24 周周期 */
 function actOrthoRestart(){
+  if(ACT_SYS==='g4'){
+    if(!confirm('按 4 人制排班表从第 1 周重新排一次（12 组 × 4 人）？\n当前这张小组活动座位表会被覆盖（可点「↩️ 撤回」还原）。'))return;
+    return act4ApplyOrtho(1);
+  }
   if(!confirm('按正交排班表从第 1 周重新排一次？\n当前这张小组活动座位表会被覆盖（可点「↩️ 撤回」还原）。'))return;
   return actApplyOrtho(1);
 }
@@ -12598,6 +12934,7 @@ function actDefaultLayers(force){
 }
 
 function actShuffle(){
+  if(ACT_SYS==='g4')return act4Shuffle();
   actSetMode('random',true);   /* 2.6.52 随机组队写入临时档，不动长期档 */
   actManualReset();ACT.freeSeat=false;   /* 2.6.49 系统重排座位，解除手动布局锁 */
   actPush();actDefaultLayers(false);
@@ -20851,7 +21188,7 @@ function syncCollectLocal() {
 var CLOUD_LOCALS_VER = 1;
 var CLOUD_LOCALS_AT = 'wb_cloud_locals_at';
 var CLOUD_LOCALS_KEYS = ['seat_base_v1','seat_base_week','seat_data_v1','seat_fixed_v1','seat_mode',
-  'seat_week','seat_week_anchor','seat_act_v1','seat_order_v1','rc_titles_v1','wb_now_week',
+  'seat_week','seat_week_anchor','seat_act_v1','seat_order_v1','seat_order4_v1','seat_act4_v1','seat_sys_v1','rc_titles_v1','wb_now_week',
   'wb_stu_sort_v1','wb_stu_sort_dir_v1','eb_star_v1','eb_notes_v1',
   'wb_hw_undone_exclude_v1',
   /* ===== vT252 补齐「只在本机」的业务配置 =====
@@ -20974,13 +21311,17 @@ function cloudApplyLocals(o){
        否则「打开座位表空白」——云端曾存过空座次，每次同步靠整包 __at 时间戳 LWW 把本机座次冲掉 */
     /* vT39 座次键保护（seat_data_v1 / seat_base_v1 / seat_base_week / seat_order_v1 / seat_act_v1）：
        云端空或比本机更残缺时，不覆盖本机已保存的座次，否则「打开座位表空白 / 座次被冲掉」。 */
-    if(k === 'seat_data_v1' || k === 'seat_base_v1' || k === 'seat_base_week' || k === 'seat_order_v1' || k === 'seat_act_v1'){
+    if(k === 'seat_data_v1' || k === 'seat_base_v1' || k === 'seat_base_week' || k === 'seat_order_v1' || k === 'seat_act_v1' || k === 'seat_order4_v1' || k === 'seat_act4_v1'){
       try{
         var _best = seatBest(kv[k], localStorage.getItem(k), k);
         if(_best !== kv[k]){ seatTouched = true; continue; } /* 本机更完整 → 跳过云端这份 */
       }catch(_e){ seatTouched = true; continue; }
     }
     try{ localStorage.setItem(k, kv[k]); n++ }catch(e){}
+    /* vT307 制度开关跟手：别的端切了 4/6 人制，本机 ACT_SYS 同步刷新（actLoad/actRender 随后按新制渲染） */
+    if(k === 'seat_sys_v1'){
+      try{ ACT_SYS = (kv[k]==='g4')?'g4':'g6' }catch(e){}
+    }
     if(k.indexOf('seat') === 0 || k === 'wb_now_week') seatTouched = true;
   }
   try{
@@ -22888,9 +23229,9 @@ try {
    WB_MY_VER 只管显示，两者不要混用，否则自动刷新会再次失效。
    ★ vT275 起恢复维护：WB_VER_TAG 必须跟着每次发版 +1（与 WB_MY_VER 的 vTnnn 数字保持一致），
      它长期停在 v257 时，云端 releaseVer 也永远是 v257 → 旧标签页自检从不触发、形同虚设。 */
-var WB_VER_TAG = 'v306';
-var WB_MY_VER = '优化版 vT306 · 作业新增未交等级';
-var WB_BUILD_DATE = '12-01', WB_BUILD_NO = '2.6.292';
+var WB_VER_TAG = 'v307';
+var WB_MY_VER = '优化版 vT307 · 小组新增 4 人制';
+var WB_BUILD_DATE = '12-01', WB_BUILD_NO = '2.6.293';
 try{wbPaintVer()}catch(_){}   /* 2.6.60 解析到此处即刷新标题栏版本号 */
 function wbVerPutInline() { return WB_MY_VER; }   /* 发布标记：写回时挂在 doc 顶层 */
 function wbPaintVer(){
