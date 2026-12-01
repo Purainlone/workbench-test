@@ -1095,6 +1095,7 @@ table.sct td .del:hover{color:#c2410c}
 .hwlv button.on.z{background:#2f6fd0}
 .hwlv button.on.p{background:#7c3aed}   /* vT154 补交 */
 .hwlv button.on.x{background:#dc2626}   /* 超时未交 */
+.hwlv button.on.u{background:#6b7280}   /* vT306 未交（0 分，灰色） */
 table.hw{border-collapse:separate;border-spacing:0;font-size:13px;width:100%}
 table.hw th,table.hw td{border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:0;text-align:center}
 table.hw th{background:#eaf5ef;font-weight:600;padding:8px 6px;position:sticky;top:0;z-index:3;white-space:nowrap;min-width:74px}
@@ -1110,7 +1111,7 @@ table.hw td.spacer,table.hw th.spacer{border-right:0;border-bottom:1px solid var
 table.hw td.nm{position:sticky;left:0;z-index:2;background:#fff;text-align:left;padding:0 10px;white-space:nowrap;width:112px;min-width:112px;max-width:112px;overflow:hidden;text-overflow:ellipsis}
 table.hw tbody tr:nth-child(even) td.nm{background:#fafcfb}
 table.hw td.cell{height:38px;cursor:pointer;position:relative;background:#fff}
-table.hw td.cell:not(.g):not(.y):not(.r):not(.z):not(.p):not(.x):after{content:"";position:absolute;inset:7px;border:1px dashed #d5e5dd;border-radius:5px}
+table.hw td.cell:not(.g):not(.y):not(.r):not(.z):not(.p):not(.x):not(.u):after{content:"";position:absolute;inset:7px;border:1px dashed #d5e5dd;border-radius:5px}
 table.hw td.cell:hover{box-shadow:inset 0 0 0 1px #a9d9bf}
 table.hw td.cell .mk{font-size:11px;letter-spacing:-.5px;font-weight:800;line-height:1;display:block;color:#fff}   /* vT146 两字等级名 */
 table.hw td.cell.g{background:#1a9c5b}
@@ -1122,6 +1123,8 @@ table.hw td.cell.r{background:#dc2626}
 table.hw td.cell.p{background:#7c3aed}   /* vT154 补交 = 紫底白字（与欠佳红区分） */
 table.hw td.cell.x{background:#dc2626}   /* 超时未交 = 红底白叉 */
 table.hw td.cell.x .mk{color:#fff}
+table.hw td.cell.u{background:#e5e7eb}   /* vT306 未交 = 灰底深灰字（0 分，与超时未交红底区分） */
+table.hw td.cell.u .mk{color:#4b5563}
 table.hw td.cell.busy{opacity:.5;cursor:progress}
 table.hw td.sum{background:#f7fbf9;font-weight:700;color:var(--primary);width:56px}
 /* 浏览模式：作业格子只读，不响应点击，避免翻名单时误涂 */
@@ -2014,9 +2017,10 @@ table.paper td.l{text-align:left;font-weight:600}
         <button data-lv="良" onclick="hwSetLv('良')">不错 +1</button>
         <button data-lv="中" onclick="hwSetLv('中')">合格 0</button>
         <button data-lv="差" onclick="hwSetLv('差')">欠佳 −1</button>
-        <button data-lv="补" onclick="hwSetLv('补')">补交 −1</button>
-        <button data-lv="超时未交" onclick="hwSetLv('超时未交')">超时 −2</button>
-      </div>
+  <button data-lv="补" onclick="hwSetLv('补')">补交 −1</button>
+  <button data-lv="超时未交" onclick="hwSetLv('超时未交')">超时 −2</button>
+  <button data-lv="未交" onclick="hwSetLv('未交')">未交 0</button>
+</div>
       <select id="hwSubj" title="这一列作业的科目：语文 / 道德与法治 / 班务（班务用于班级任务）" style="font-size:12px;font-weight:700;color:#2d5a45;background:#e8f4ee;border:1px solid #c9e2d3;border-radius:8px;padding:8px 10px;flex-shrink:0;font-family:inherit;cursor:pointer">
         <option value="语文">语文</option>
         <option value="道德与法治">道德与法治</option>
@@ -2201,9 +2205,10 @@ table.paper td.l{text-align:left;font-weight:600}
           <button data-lv="良" type="button" onclick="scnSetLv('良')">不错 +1</button>
           <button data-lv="中" type="button" onclick="scnSetLv('中')">合格 0</button>
           <button data-lv="差" type="button" onclick="scnSetLv('差')">欠佳 −1</button>
-          <button data-lv="补" type="button" onclick="scnSetLv('补')">补交 −1</button>
-          <button data-lv="超时未交" type="button" onclick="scnSetLv('超时未交')">超时 −2</button>
-        </div>
+  <button data-lv="补" type="button" onclick="scnSetLv('补')">补交 −1</button>
+  <button data-lv="超时未交" type="button" onclick="scnSetLv('超时未交')">超时 −2</button>
+  <button data-lv="未交" type="button" onclick="scnSetLv('未交')">未交 0</button>
+</div>
         <span class="sctip">整个班都交齐的作业，选一个等级扫一遍就行；个别不一样的分开扫</span>
       </div>
       <div class="scnrow">
@@ -15275,14 +15280,16 @@ function rcClearAll(){
 var HW_DB='fCfl0cuMIVzFDi0iDuAEv2';
 var GA_DB='6WdxjXnbbwiitPJTmlS55m';
 var ST_DB='2mthbbHsJeABzmnerNt6sK';
-var HW_SCORE={'优':2,'良':1,'中':0,'差':-1,'补':-1,'超时未交':-2};   /* 2.6.35 四级赋分 + 超时未交；vT154 + 补交（与欠佳同为 −1） */
-var HW_CLS={'优':'g','良':'y','中':'z','差':'r','补':'p','超时未交':'x'};
-var HW_MARK={'优':'优秀','良':'不错','中':'合格','差':'欠佳','补':'补交','超时未交':'✕'};
+var HW_SCORE={'优':2,'良':1,'中':0,'差':-1,'补':-1,'超时未交':-2,'未交':0};   /* 2.6.35 四级赋分 + 超时未交；vT154 + 补交（与欠佳同为 −1）；vT306 + 未交（0 分，与超时未交并列，均算未交作业） */
+var HW_CLS={'优':'g','良':'y','中':'z','差':'r','补':'p','超时未交':'x','未交':'u'};
+var HW_MARK={'优':'优秀','良':'不错','中':'合格','差':'欠佳','补':'补交','超时未交':'✕','未交':'未交'};
 /* vT146 作业等级改名：界面统一叫 优秀 / 不错 / 合格 / 欠佳，
    但数据表「等级」是飞书单选字段，历史记录与积分/统计都以 优良中差 为键，
    所以只做「显示名映射 + 新词输入归一化」，绝不改存储值。 */
-var HW_LV_NAME={'优':'优秀','良':'不错','中':'合格','差':'欠佳','补':'补交','超时未交':'超时未交'};
+var HW_LV_NAME={'优':'优秀','良':'不错','中':'合格','差':'欠佳','补':'补交','超时未交':'超时未交','未交':'未交'};
 var HW_LV_ALIAS={'优秀':'优','不错':'良','合格':'中','欠佳':'差','补交':'补'};
+/* vT306 未交判据：无登记记录 = 未交；登记等级为「未交」也 = 未交；「超时未交」仍单列 */
+function hwIsUndoneLv(lv){var k=hwLvNorm(lv);return k==='未交';}
 function hwLvNorm(v){var t=String(v==null?'':v).trim();return HW_LV_ALIAS[t]||t;}
 function hwLvName(v){var k=hwLvNorm(v);return HW_LV_NAME[k]||k||'';}
 var HW_LV_FIELD_ID='';          /* 飞书「等级」单选字段 id（读 schema 后填） */
@@ -16032,7 +16039,7 @@ function hwLoadLvSchema(onDone){
     if(onDone)onDone();
   });
 }
-/* 把「超时未交」选项补到飞书「等级」单选字段（幂等，失败不打断正常登记） */
+/* 把「超时未交」「未交」选项补到飞书「等级」单选字段（幂等，失败不打断正常登记） */
 var HW_LV_TRIES=0;   /* vT24 修复：读不到字段结构时最多重试 3 次（间隔 3 秒）。
    以前回调失败→立刻重试→再失败→再重试，零间隔无限循环把主线程打满，
    页面直接「无响应」（2026-11-01 线上卡死事故根因） */
@@ -16044,14 +16051,15 @@ function hwSyncLvCloud(){
     setTimeout(function(){hwLoadLvSchema(function(){hwSyncLvCloud()})},3000);   /* 带间隔的有限重试 */
     return;
   }
-  if(HW_LV_SCHEMA.indexOf('超时未交')>=0)return;   /* 云端已存在，跳过 */
-  var opts=HW_LV_SCHEMA.concat(['超时未交']);
+  var need=['超时未交','未交'].filter(function(t){return HW_LV_SCHEMA.indexOf(t)<0});
+  if(!need.length)return;   /* 云端已存在，跳过 */
+  var opts=HW_LV_SCHEMA.concat(need);
   db.updateField({
     databaseId:HW_DB,fieldId:HW_LV_FIELD_ID,
     property:{name:'等级',config:{select:{options:opts.map(function(t){return {text:t}})}}}
   }).then(function(){
     HW_LV_SCHEMA=opts.slice();   /* 水位更新，避免重复提交 */
-    console.log('[作业] 已把「超时未交」加入飞书等级选项');
+    console.log('[作业] 已把「'+need.join('、')+'」加入飞书等级选项');
   }).catch(function(e){
     console.error('[作业] 同步「超时未交」选项到云端失败',e);
   });
@@ -16628,12 +16636,14 @@ function hwRenderStat(stu,m,items){
     host.appendChild(_wk);
   }catch(_we){}
   (items||HW_ITEMS).forEach(function(it){
-    var c={'优':0,'良':0,'中':0,'差':0,'补':0,'超时未交':0};
+    var c={'优':0,'良':0,'中':0,'差':0,'补':0,'超时未交':0,'未交':0};
     stu.forEach(function(s){
       var rec=m[hwKey(s.姓名,it)];
       var lv=rec?fval(rec,'等级'):'';
       lv=hwLvNorm(lv);if(lv&&c[lv]!=null)c[lv]++;   /* vT146 兼容新词 */
     });
+    /* vT306 未交 = 无登记 或 登记为「未交」（两者合并显示）；超时未交仍单列。
+       未交人数 = 总数 − 所有"已交"档位（未交档位不算已交，故不在减数里）。 */
     var undone=stu.length-c['优']-c['良']-c['中']-c['差']-c['补']-c['超时未交'];
     var card=el('div','pill b');
     card.style.fontWeight='400';
@@ -16653,7 +16663,7 @@ function hwRenderStat(stu,m,items){
       card.appendChild(el('b','x',c['超时未交']));
       card.appendChild(document.createTextNode(' 超时'));
     }
-    if(undone)card.appendChild(document.createTextNode(' · 待登记 '+undone));
+    if(undone)card.appendChild(document.createTextNode(' · 未交 '+undone));   /* vT306 原「待登记」改「未交」：含无登记 + 登记为未交 */
     host.appendChild(card);
   });
 }
@@ -19604,7 +19614,7 @@ function hwItemTooOld(it){
   return !!d&&d<hwUndoneCutoff();
 }
 /* 计算未交：返回 {week:[...],past:[...],weekN,pastN,total,exN}
-   每项 = {name,date,und:[未交学生姓名...]}；"未交"= 该作业无等级记录 */
+   每项 = {name,date,und:[未交学生姓名...]}；vT306「未交」= 无等级记录 或 登记等级为「未交」；「超时未交」仍单列 */
 function hmHwUndone(){
   var stuAll=stuRoster();
   /* vT100 作业登记与未交统计共用同一份排除名单（默认方浩轩/柯骏豪，可在名单设置里调） */
@@ -19620,7 +19630,7 @@ function hmHwUndone(){
     stu.forEach(function(s){
       var r=m[hwKey(s.姓名,it)];
       var lv=r?fval(r,'等级'):'';
-      if(!lv)und.push(s.姓名);
+      if(!lv||hwIsUndoneLv(lv))und.push(s.姓名);
       else if(lv==='超时未交')over.push(s.姓名);
     });
     var d=it.date?new Date(it.date+'T00:00:00'):null;
@@ -22878,9 +22888,9 @@ try {
    WB_MY_VER 只管显示，两者不要混用，否则自动刷新会再次失效。
    ★ vT275 起恢复维护：WB_VER_TAG 必须跟着每次发版 +1（与 WB_MY_VER 的 vTnnn 数字保持一致），
      它长期停在 v257 时，云端 releaseVer 也永远是 v257 → 旧标签页自检从不触发、形同虚设。 */
-var WB_VER_TAG = 'v305';
-var WB_MY_VER = '优化版 vT305 · 作业登记同步修复';
-var WB_BUILD_DATE = '12-01', WB_BUILD_NO = '2.6.291';
+var WB_VER_TAG = 'v306';
+var WB_MY_VER = '优化版 vT306 · 作业新增未交等级';
+var WB_BUILD_DATE = '12-01', WB_BUILD_NO = '2.6.292';
 try{wbPaintVer()}catch(_){}   /* 2.6.60 解析到此处即刷新标题栏版本号 */
 function wbVerPutInline() { return WB_MY_VER; }   /* 发布标记：写回时挂在 doc 顶层 */
 function wbPaintVer(){
@@ -31082,7 +31092,13 @@ function cwInit(){
     var box = $('tcSpkText'); if (!box) return;
     if (!item) { box.value = '（还没有作业列，先在「作业」里建一次作业）'; return }
     var done = {};
-    tcHwRows().forEach(function (r) { if (r.item === item && r.date === date && r.name) done[r.name] = 1 });
+    /* vT306 登记为「未交」不算已交；超时未交也不算已交（与首页未交卡一致） */
+    tcHwRows().forEach(function (r) {
+      if (r.item === item && r.date === date && r.name) {
+        var lv = r.level || r['等级'] || '';
+        if (lv !== '超时未交' && !hwIsUndoneLv(lv)) done[r.name] = 1;
+      }
+    });
     var all = tcStuRows().map(function (s) { return s.name }).filter(function (n) { return !hwNotCounted(n) });   /* vT97 播报未交排除未交统计名单 */
     var undone = all.filter(function (n) { return !done[n] });
     var maxN = Number(val('tcSpkMax')) || 0;
@@ -39193,7 +39209,7 @@ function cwInit(){
       '输出格式：{"say":"给老师看的一句话","actions":[动作…]}。没有明确要求就 actions 为空，并在 say 里追问。',
       '动作类型：',
       '1 发通知/叫人 {"type":"notice","text":"通知内容","student":"要叫的学生姓名(叫人时填)","arrive":"now 或 YYYY-MM-DD HH:MM","prio":"普通|紧急","tts":true}',
-      '2 登记作业 {"type":"homework","item":"作业名，可省略代表最近一列","level":"优秀|不错|合格|欠佳|补交|超时未交","scope":"all|missing|students","students":["姓名"],"exclude":["姓名"]}',
+      '2 登记作业 {"type":"homework","item":"作业名，可省略代表最近一列","level":"优秀|不错|合格|欠佳|补交|超时未交|未交","scope":"all|missing|students","students":["姓名"],"exclude":["姓名"]}',
       '   作业列不存在时系统会自动新建这一列再登记，不用先问老师、也不需要额外参数；登记前确认卡上会注明。',
       '   scope=all 表示全班没登记的补登记；exclude 里的同学会被取消登记（用于全部登记后排除没交的人）。',
       '   作业列名会模糊匹配（老师说「第四单元作文上交情况」也能匹配到「第四单元作文」列）；拿不准就输出最接近的名字。',
@@ -39291,7 +39307,7 @@ function cwInit(){
     }
     if (typeof dbReady !== 'undefined' && !dbReady) return { ok: false, msg: '数据表还没连上，稍后再试' };
     var level = hwLvNorm(mustStr(a.level || '优'));   /* vT146 说「优秀」也能识别，落库仍是 优 */
-    if (!HW_SCORE || !(level in HW_SCORE)) return { ok: false, msg: '等级只能是 优秀 / 不错 / 合格 / 欠佳 / 补交 / 超时未交' };
+    if (!HW_SCORE || !(level in HW_SCORE)) return { ok: false, msg: '等级只能是 优秀 / 不错 / 合格 / 欠佳 / 补交 / 超时未交 / 未交' };
     HW_LV = level;
     try { if (typeof hwSetLv === 'function') hwSetLv(level); } catch (e) {}
     HW_MODE = true;
