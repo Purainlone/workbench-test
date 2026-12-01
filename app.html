@@ -16080,6 +16080,7 @@ function hwMarkAllOverdue(){
     }}).then(function(r){
       if(r&&r.id)HW_ROWS.push({id:r.id,'日期':it.date,'作业名称':it.name,'学生姓名':s.姓名,'等级':'超时未交','分值':-2});
       hwSubjSet(it.name,it.date,it.subject||'语文');   /* 记住本列科目，工作台主页据此过滤 */
+      hwStampWebWrite(s.姓名,it,'超时未交',-2,'');   /* vT305 */
     });
   })).then(function(){
     renderHW();renderStu();setTimeout(function(){try{renderHome()}catch(e){}},0);
@@ -16149,6 +16150,7 @@ function hwBatchRun(item,plan,okMsg){
       HW_ROWS.push({id:r.id,'日期':item.date,'作业名称':item.name,'学生姓名':x.name,'等级':HW_LV,'分值':HW_SCORE[HW_LV]});
       hwSubjSet(item.name,item.date,item.subject||'语文');
       hwTomDropRec(x.name,item.name,item.date);
+      hwStampWebWrite(x.name,item,HW_LV,HW_SCORE[HW_LV],'');   /* vT305 */
     });
   });
   Promise.all(jobs).then(function(){
@@ -16373,6 +16375,23 @@ function hwDeleteColumn(name,date){
     db.deleteRecord({databaseId:HW_DB,recordId:ids[i]}).then(function(){i++;step()},function(){fail++;i++;step()});
   })();
 }
+/* ===== vT305 作业同步根治：网页写入盖真实时间戳 =====
+   网页端 addRecord/updateRecord 写入飞书表的记录不带 ts；出站打包 mpFromDeskBuild
+   用 mtStampAuto('hw|姓名|作业|日期')，首次见到且无记忆时按 2.6.12 设计返回 ts=1（极旧）。
+   这条 ts=1 的记录推上云端后，其它端 LWW 合并（inTs > 记忆时间）判定为旧数据、
+   拒绝采用 → 表现就是「网页补登了，办公室网页/小程序仍显示未登记」；
+   小程序写入自带毫秒 ts 所以一直正常。
+   修复：写入成功后，用与出站完全相同的键 + 内容指纹，提前盖真实时间并同步指纹快照，
+   使出站 mtStampAuto 走「没变→沿用」分支拿到这个真实时间（不破坏 2.6.12 的别端优先逻辑）。 */
+function hwStampWebWrite(name, item, lv, score, remark){
+  try{
+    var d = hwDateOnly(item.date) || ymd(new Date());
+    var k = 'hw|' + String(name||'') + '|' + String(item.name||'') + '|' + String(d).slice(0,10);
+    var fp = String(lv||'') + '/' + String(score||0) + '/' + String(remark||'');
+    mtSet(k, Date.now());
+    var o = mtSnapLoad(); o[k] = fp; mtSnapSave(o);
+  }catch(e){}
+}
 function hwToggleCell(td,name,item){
   if(!HW_MODE){toastMsg('👀 现在是浏览模式，先点「✍️ 开始登记」才能涂色');return}
   var k=hwKey(name,item);
@@ -16401,6 +16420,7 @@ function hwToggleCell(td,name,item){
         HW_ROWS.forEach(function(x){if(recId(x)===rid){x['等级']=HW_LV;x['分值']=HW_SCORE[HW_LV]}});
         /* vT52：重新登记 → 撤掉之前的「取消」墓碑，否则这条会被墓碑当成已删除 */
         hwTomDropRec(name,item.name,item.date);
+        hwStampWebWrite(name,item,HW_LV,HW_SCORE[HW_LV],'');   /* vT305：网页改等级盖真实时间，出站不再 ts=1 */
       },function(err){throw err});
   }else{
     task=db.addRecord({databaseId:'fCfl0cuMIVzFDi0iDuAEv2',properties:{
@@ -16416,6 +16436,7 @@ function hwToggleCell(td,name,item){
       hwSubjSet(item.name,item.date,item.subject||'语文');   /* 记住本列科目，工作台主页据此过滤 */
       /* vT52：新建登记 → 撤掉之前的「取消」墓碑（「登记→取消→再登记」要能活回来） */
       hwTomDropRec(name,item.name,item.date);
+      hwStampWebWrite(name,item,HW_LV,HW_SCORE[HW_LV],'');   /* vT305：网页补登盖真实时间，出站不再 ts=1 */
     },function(err){throw err});
   }
   task.then(function(){
@@ -16951,7 +16972,7 @@ function scnWriteOne(name,item,lv){
     var rid=recId(had);
     return db.updateRecord({databaseId:HW_DB,recordId:rid,
       properties:{'等级':{select:lv},'分值':{number:HW_SCORE[lv]},'备注':{text:'扫码登记'}}})
-      .then(function(){HW_ROWS.forEach(function(x){if(recId(x)===rid){x['等级']=lv;x['分值']=HW_SCORE[lv]}});if(typeof ptwSchedule==='function')ptwSchedule();});
+      .then(function(){HW_ROWS.forEach(function(x){if(recId(x)===rid){x['等级']=lv;x['分值']=HW_SCORE[lv]}});hwStampWebWrite(name,item,lv,HW_SCORE[lv],'扫码登记');if(typeof ptwSchedule==='function')ptwSchedule();});
   }
   return db.addRecord({databaseId:HW_DB,properties:{
     '日期':{date:hwDateOnly(item.date)||ymd(new Date())},
@@ -16964,6 +16985,7 @@ function scnWriteOne(name,item,lv){
     if(!(r&&r.id))throw new Error('addRecord 未返回 id');
     HW_ROWS.push({id:r.id,'日期':item.date,'作业名称':item.name,'学生姓名':name,'等级':lv,'分值':HW_SCORE[lv],'备注':'扫码登记'});
     hwSubjSet(item.name,item.date,item.subject||'语文');   /* 记住本列科目，工作台主页据此过滤 */
+    hwStampWebWrite(name,item,lv,HW_SCORE[lv],'扫码登记');   /* vT305 */
     if(typeof ptwSchedule==='function')ptwSchedule();
   });
 }
@@ -19193,7 +19215,12 @@ function stuUndoClear(){
   (snap.hw||[]).forEach(function(r){
     if(!r._id||!r.properties)return;
     chain=chain.then(function(){
-      return db.addRecord({databaseId:'fCfl0cuMIVzFDi0iDuAEv2',properties:r.properties}).catch(function(){errs++});
+      return db.addRecord({databaseId:'fCfl0cuMIVzFDi0iDuAEv2',properties:r.properties}).then(function(){
+        try{
+          var p=r.properties;
+          hwStampWebWrite(dv(p,'学生姓名'),{name:dv(p,'作业名称'),date:dv(p,'日期')},dv(p,'等级'),dv(p,'分值'),dv(p,'备注'));
+        }catch(_se){}
+      }).catch(function(){errs++});
     });
   });
   (snap.ga||[]).forEach(function(r){
@@ -22851,9 +22878,9 @@ try {
    WB_MY_VER 只管显示，两者不要混用，否则自动刷新会再次失效。
    ★ vT275 起恢复维护：WB_VER_TAG 必须跟着每次发版 +1（与 WB_MY_VER 的 vTnnn 数字保持一致），
      它长期停在 v257 时，云端 releaseVer 也永远是 v257 → 旧标签页自检从不触发、形同虚设。 */
-var WB_VER_TAG = 'v304';
-var WB_MY_VER = '优化版 vT304 · 期末看板加入本学期考试';
-var WB_BUILD_DATE = '11-27', WB_BUILD_NO = '2.6.290';
+var WB_VER_TAG = 'v305';
+var WB_MY_VER = '优化版 vT305 · 作业登记同步修复';
+var WB_BUILD_DATE = '12-01', WB_BUILD_NO = '2.6.291';
 try{wbPaintVer()}catch(_){}   /* 2.6.60 解析到此处即刷新标题栏版本号 */
 function wbVerPutInline() { return WB_MY_VER; }   /* 发布标记：写回时挂在 doc 顶层 */
 function wbPaintVer(){
