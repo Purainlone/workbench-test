@@ -267,9 +267,9 @@ table.tt tr.tt-split td,table.tt tr.tt-split th{border-top:3px solid #c9d9ea}
 .seatgrid{display:grid;grid-template-columns:repeat(8,1fr);gap:8px}
 /* ---------- 2.6.18 小组活动座位表 ---------- */
 .actgrid2{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;min-width:900px}
-/* vT309 4 人制 12 组：6 列 × 2 行，与 6 人制同样「从右往左、从前往后」组号逻辑；
-   顺序表 ACT_GRID_ORDER4 本按 6 列设计，此前沿用 4 列被挤成 3 行而错位。 */
-.actgrid4{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;min-width:1100px}
+/* vT310 4 人制 12 组：4 列 × 3 行，与教室实际座位格局（3 行 × 4 列）一致；
+   顺序表 ACT_GRID_ORDER4 按 4 列设计，延续「从右往左、从前往后」组号逻辑。 */
+.actgrid4{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;min-width:900px}
 .actblk{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#fff}
 .actblk-hd{background:linear-gradient(135deg,var(--primary),var(--primary2));color:#fff;text-align:center;padding:7px 4px;cursor:pointer;font-size:12.5px;font-weight:700}
 .actblk-hd span{font-weight:400;font-size:11px;opacity:.85;margin-left:4px}
@@ -12282,8 +12282,10 @@ var SEAT_ROT4_V1=[[[[1,18,32,41],[2,19,33,42],[3,20,34,43],[4,21,35,44],[5,22,24
 var ACT_SYS=(function(){try{return localStorage.getItem('seat_sys_v1')==='g4'?'g4':'g6'}catch(e){return 'g6'}})();
 function actSysG(){ return ACT_SYS==='g4'?12:8; }        /* 组数 */
 function actSysS(){ return ACT_SYS==='g4'?4:6; }         /* 组内席位 */
-/* 12 组的屏幕排布（4 列 × 3 行块）：上两排=教室后排（12·10·8·6·4·2），下排=前排（11·9·7·5·3·1），延续 6 人制的蛇形风格 */
-var ACT_GRID_ORDER4=[12,10,8,6,4,2,11,9,7,5,3,1];
+/* 12 组的屏幕排布（4 列 × 3 行块，vT310 与教室 3 行×4 列格局一致）：
+   DOM 行1=教室后排（12·11·10·9）、行2=中排（8·7·6·5）、行3=前排（4·3·2·1）；
+   延续 6 人制「从右往左降序、从前往后组号递增」逻辑（flip 后学生视角前排组号最小）。 */
+var ACT_GRID_ORDER4=[12,11,10,9,8,7,6,5,4,3,2,1];
 function actSysOrder(){ return ACT_SYS==='g4'?ACT_GRID_ORDER4:ACT_GRID_ORDER; }
 /* 4 人制钦定名库（老师 2026-12-01 拍板的 24 人正副组长 + 24 组员按定稿方案每组两人分强弱） */
 var ACT_PRESET4={
@@ -12320,7 +12322,8 @@ function act4RotGroups(cycle,week,roster){
   }
   return out;
 }
-/* 4 人制落座：组长=席2（排2左）、副组长=席3（排2右）、2 组员=席0/1（排1）；leadSwap 对调组长/副组长座位 */
+/* 4 人制落座（vT310 正副组长对角）：2×2 座 = 上排[席2,席3] 下排[席0,席1]；
+   组长坐上排（席2 或席3），副组长坐其对角（席1 或席0），两组员填余下两席；leadSwap 交替两条对角线。 */
 function act4ApplyOrtho(next){
   if(ACT_MODE!=='ordered')actSetMode('ordered',true);
   var roster=act4RotRoster();
@@ -12330,16 +12333,20 @@ function act4ApplyOrtho(next){
   var ix=act4RotIdx(next),cycle=ix.cycle,week=ix.week;
   var tbl=SEAT_ROT4_V1[cycle][week];
   var leadSwap=(next)%2===0;
-  var leadSeat=leadSwap?3:2,depSeat=leadSwap?2:3;
+  /* 对角：lead 在席2(上左)时 dep 在席1(下右)；lead 在席3(上右)时 dep 在席0(下左) */
+  var leadSeat=leadSwap?3:2,depSeat=leadSwap?0:1;
   for(var g2=1;g2<=12;g2++){
     var ids=tbl[g2-1];
     var leader=roster[ids[0]],dep=roster[ids[1]];
-    var seats=[roster[ids[2]],roster[ids[3]],null,null];
+    var seats=[null,null,null,null];
     seats[leadSeat]=leader;seats[depSeat]=dep;
+    /* 余下两席放较强/较弱组员（原席序 ids[2]/ids[3]） */
+    var memSeats=[0,1,2,3].filter(function(s){return !seats[s]});
+    seats[memSeats[0]]=roster[ids[2]];seats[memSeats[1]]=roster[ids[3]];
     ACT.members[String(g2)]=seats;
     ACT.pr[leader]='组长';ACT.pr[dep]='副组长';
     seats.forEach(function(nm){if(nm&&nm!==leader&&nm!==dep)ACT.pr[nm]='成员'});
-    ACT.seq[String(g2)]={leader:leader,dep:dep,m1:seats[0],m2:seats[1]};
+    ACT.seq[String(g2)]={leader:leader,dep:dep,m1:seats[memSeats[0]],m2:seats[memSeats[1]]};
     seats.forEach(function(nm,idx){if(nm)ACT.order[nm]=idx+1});
   }
   var total=0,seen={},dupN=[];
@@ -12472,10 +12479,10 @@ function actSysUI(){
 }
 
 /* ===== vT307 g4 渲染/角色（与 6 人制共用外壳，独立实现） ===== */
-/* 4 人制角色下发：组长/副组长基准座 下标2(排2左)/下标3(排2右)，对调态互换；每块只标 1 组长 1 副组长，岗位跟人走 */
+/* 4 人制角色下发（vT310 对角）：组长基准座 下标2/3（上排），副组长坐其对角 下标1/0（下排）；每块只标 1 组长 1 副组长，岗位跟人走 */
 function act4RebuildRoles(){
   actEnsurePr();
-  var leadSeat=ACT.leadSwap?3:2, depSeat=ACT.leadSwap?2:3;
+  var leadSeat=ACT.leadSwap?3:2, depSeat=ACT.leadSwap?0:1;
   for(var g=1;g<=12;g++){
     var m=ACT.members[String(g)];
     if(!Array.isArray(m))continue;
@@ -12506,7 +12513,7 @@ function act4HealRoles(){
   }
   if(healed){ act4RebuildRoles();actTouch(); setTimeout(function(){try{toastMsg('🛡 已自动补回 '+healed+' 人（组长/副组长）')}catch(e){}},600); }
 }
-/* 4 人制渲染：12 块（4 列 × 3 行，用 ACT_GRID_ORDER4 蛇形），每块 4 座 [较强0,较弱1,组长2,副组长3] */
+/* 4 人制渲染：12 块（4 列 × 3 行，用 ACT_GRID_ORDER4），每块 4 座按 posOrder 上排[2,3]/下排[0,1]；组长席2或3、副组长坐对角（vT310） */
 function act4Render(){
   var grid=document.getElementById('actGrid'); if(!grid)return;
   var gs2=groupScores(),pt=stuPoints();
@@ -12516,7 +12523,7 @@ function act4Render(){
     var mem=ACT.members[String(gno)]||[];
     var gscore=gs2[String(gno)]||0;
     html+='<div class="actblk"><div class="actblk-hd" onclick="actGroupMenu('+gno+',this)">第 '+gno+' 组<span>组分 '+(gscore>0?'+':'')+gscore+' · 点±</span></div><div class="actblk-grid">';
-    var posOrder=[2,3,0,1];   /* 上排 组长(2)/副组长(3)，下排 较强(0)/较弱(1) */
+    var posOrder=[2,3,0,1];   /* 上排 席2/席3，下排 席0/席1；组长在上排、副组长在对角下排（vT310） */
     var rolesG=ACT.roles[String(gno)]||[];
     for(var pi=0;pi<4;pi++){
       var pos=posOrder[pi];
@@ -23299,9 +23306,9 @@ try {
    WB_MY_VER 只管显示，两者不要混用，否则自动刷新会再次失效。
    ★ vT275 起恢复维护：WB_VER_TAG 必须跟着每次发版 +1（与 WB_MY_VER 的 vTnnn 数字保持一致），
      它长期停在 v257 时，云端 releaseVer 也永远是 v257 → 旧标签页自检从不触发、形同虚设。 */
-var WB_VER_TAG = 'v309';
-var WB_MY_VER = '优化版 vT309 · 4人制独立分层+组号6列排布';
-var WB_BUILD_DATE = '12-01', WB_BUILD_NO = '2.6.295';
+var WB_VER_TAG = 'v310';
+var WB_MY_VER = '优化版 vT310 · 4人制3×4教室格局+正副组长对角';
+var WB_BUILD_DATE = '12-01', WB_BUILD_NO = '2.6.296';
 try{wbPaintVer()}catch(_){}   /* 2.6.60 解析到此处即刷新标题栏版本号 */
 function wbVerPutInline() { return WB_MY_VER; }   /* 发布标记：写回时挂在 doc 顶层 */
 function wbPaintVer(){
