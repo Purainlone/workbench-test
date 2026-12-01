@@ -11758,14 +11758,23 @@ function actLoad(){
   }catch(e){}
   try{
     var __key=actStoreKey(), o=JSON.parse(localStorage.getItem(__key)||'{}');
-    if(!o||!o.members||!Object.keys(o.members).length){var __alt=(__key===ACT_ORDER_KEY)?ACT_KEY:ACT_ORDER_KEY,__ar=localStorage.getItem(__alt);if(__ar){try{var __ao=JSON.parse(__ar);if(__ao&&__ao.members&&Object.keys(__ao.members).length)o=__ao}catch(e){}}}
+    /* vT308 两制独立：g4 空档只在 g4 的两档间互为备选，绝不回落读 g6 的 seat_order_v1/act_v1（否则切到 4 人制会串进 6 人座次） */
+    if(!o||!o.members||!Object.keys(o.members).length){
+      var __alt=ACT_SYS==='g4'?((__key==='seat_order4_v1')?'seat_act4_v1':'seat_order4_v1'):((__key===ACT_ORDER_KEY)?ACT_KEY:ACT_ORDER_KEY);
+      var __ar=localStorage.getItem(__alt);
+      if(__ar){try{var __ao=JSON.parse(__ar);if(__ao&&__ao.members&&Object.keys(__ao.members).length)o=__ao}catch(e){}}
+    }
     if(o&&typeof o==='object'){ACT.gturn=o.gturn|0;ACT.mturn=o.mturn|0;ACT.order=o.order||{};ACT.members=o.members||{};ACT.roles=o.roles||{};ACT.layers=o.layers||{};ACT.seq=o.seq||{};ACT.pr=o.pr||{};ACT.gridVer=o.gridVer|0;ACT.actNo=o.actNo|0;ACT.flip=!!o.flip;ACT.leadSwap=!!o.leadSwap;ACT.freeSeat=!!o.freeSeat;if(o.fixedMap)applyFixedMap(o.fixedMap)}
   }catch(e){}
-  actMigrateGrid();     /* 2.6.39 组号换序：只迁一次 */
-  actMigrateRolesV117();/* vT117 陈发霖取消副组长：清掉老档里他身上的「副组长」岗位 */
-  actMigrateDeputyV126();/* vT126 第2组副组长改廖海雯：老档岗位与分层一次性对齐 */
-  actRebuildRoles();    /* 2.6.40 修历史错位：按人绑表重排角色，组长回到中排 */
-  actHealRoles();       /* 2.6.41 自愈：缺组长/副组长的组从岗位库自动补齐 */
+  /* vT308：以下 6 人制历史迁移内置 i<8 / 8-组角色口径，绝不能跑在 4 人制档上（会把 12 组数据改坏）；
+     g4 的角色重排/自愈由 actRebuildRoles/actHealRoles 顶部按 ACT_SYS 分派到 act4* 版本。 */
+  if(ACT_SYS!=='g4'){
+    actMigrateGrid();     /* 2.6.39 组号换序：只迁一次 */
+    actMigrateRolesV117();/* vT117 陈发霖取消副组长：清掉老档里他身上的「副组长」岗位 */
+    actMigrateDeputyV126();/* vT126 第2组副组长改廖海雯：老档岗位与分层一次性对齐 */
+  }
+  actRebuildRoles();    /* 2.6.40 修历史错位：按人绑表重排角色，组长回到中排（g4 自动分派） */
+  actHealRoles();       /* 2.6.41 自愈：缺组长/副组长的组从岗位库自动补齐（g4 自动分派） */
   if(__migrated){ACT.actNo=1;ACT.seq={};try{actSave()}catch(e){}}
   ACT_SAVED=actSnap(); ACT_DIRTY=false;   /* 2.6.47 载入即作为已保存基线 */
   actModeUI();actSysUI();
@@ -12396,31 +12405,43 @@ function act4RotateAudit(){
   actMenuPopover();
 }
 /* 制度切换：'g4' → 按钦定名库重置分层（layers）+ 清当前座位档；'g6' → 恢复 6 人制默认分层 */
+/* vT308：两制真正独立——切换只切「当前显示哪套」，绝不覆盖或清空任何一制的档。
+   做法：① 先把当前制度内存态存回它自己的键；② 换 ACT_SYS；③ 从目标制度自己的键恢复
+   （目标制若之前排过座就原样恢复，没排过才按该制默认分层初始化空座次）。 */
 function actSetSys(sys,silent){
   sys=(sys==='g4')?'g4':'g6';
   if(sys===ACT_SYS){if(!silent)toastMsg('当前已是 '+(sys==='g4'?'4 人制':'6 人制'));return}
+  try{actSave()}catch(e){}                    /* ① 保存当前制现场到它自己的键 */
   ACT_SYS=sys;
   try{localStorage.setItem('seat_sys_v1',sys)}catch(e){}
-  if(sys==='g4'){
-    /* 4 人制分层：以钦定名库为准全量重置（老师可在「🧬 能力分层」微调，但四库各须 12 人） */
-    ACT.layers={};
-    ['L1','L2','MA','MB'].forEach(function(k){(ACT_PRESET4[k]||[]).forEach(function(nm){ACT.layers[nm]=k})});
-    ACT.members={};ACT.roles={};ACT.seq={};ACT.order={};ACT.actNo=0;ACT.leadSwap=false;
-    if(!silent)toastMsg('✅ 已切换到 4 人制（12 组）：分层已按新名库重置，请点「🔀 有序轮转」排第 1 周');
-  }else{
-    try{actDefaultLayers(true)}catch(e){}
-    ACT.members={};ACT.roles={};ACT.seq={};ACT.order={};ACT.actNo=0;ACT.leadSwap=false;
-    if(!silent)toastMsg('✅ 已切换回 6 人制（8 组）：分层已恢复默认，请点「🔀 有序轮转」重新排座');
+  var hadSeat=false;
+  try{
+    var __o=JSON.parse(localStorage.getItem(actStoreKey())||'{}');
+    hadSeat=!!(__o&&__o.members&&Object.keys(__o.members).length);
+  }catch(e){}
+  actLoad();                                  /* ② 从目标制自己的键恢复（含分层/座次/actNo）；g4 自动跳过 6 人制迁移 */
+  if(!hadSeat){
+    /* 目标制从没排过座：初始化该制默认分层，座次留空，等老师点轮转 */
+    if(sys==='g4'){
+      ACT.layers={};
+      ['L1','L2','MA','MB'].forEach(function(k){(ACT_PRESET4[k]||[]).forEach(function(nm){ACT.layers[nm]=k})});
+    }else{
+      try{actDefaultLayers(true)}catch(e){}
+    }
+    ACT.leadSwap=false;
+    try{actEnsurePr()}catch(e){}
+    try{actSave()}catch(e){}
   }
-  try{actEnsurePr()}catch(e){}
-  actSave();actRender();actSysUI();
+  actRender();actSysUI();
   try{wbMarkLocalDirty&&wbMarkLocalDirty()}catch(e){}
+  if(!silent)toastMsg('✅ 已切到 '+(sys==='g4'?'4 人制（12 组）':'6 人制（8 组）')
+    +(hadSeat?'，已恢复该制上次的座次档':'；该制尚未排座，点「🔀 有序轮转」排第 1 周'));
 }
-/* 制度切换按钮：6 人制(8组×6座) ⇄ 4 人制(12组×4座)；带确认，防误触清档 */
+/* 制度切换按钮：6 人制(8组×6座) ⇄ 4 人制(12组×4座)。两制档位各自独立，切换互不覆盖。 */
 function actSysToggle(){
   var to=ACT_SYS==='g4'?'g6':'g4';
   var nm=to==='g4'?'4 人制（12 组 × 4 人，1 组长 + 1 副组长 + 2 组员）':'6 人制（8 组 × 6 人）';
-  if(!confirm('切换到'+nm+'？\n\n切换会清空当前活动座位档并恢复该制度的默认分层，需要重新点「有序轮转」排座。'))return;
+  if(!confirm('切换到'+nm+'？\n\n两种制度的座位档各自独立保存、互不影响：切换后会自动恢复该制度上次排好的座次（若该制还没排过，则需点「有序轮转」排一次）。'))return;
   actSetSys(to);
 }
 /* 制度标签 UI：把所有写死 8/6 的入口文案按 ACT_SYS 动态刷新 */
@@ -23229,9 +23250,9 @@ try {
    WB_MY_VER 只管显示，两者不要混用，否则自动刷新会再次失效。
    ★ vT275 起恢复维护：WB_VER_TAG 必须跟着每次发版 +1（与 WB_MY_VER 的 vTnnn 数字保持一致），
      它长期停在 v257 时，云端 releaseVer 也永远是 v257 → 旧标签页自检从不触发、形同虚设。 */
-var WB_VER_TAG = 'v307';
-var WB_MY_VER = '优化版 vT307 · 小组新增 4 人制';
-var WB_BUILD_DATE = '12-01', WB_BUILD_NO = '2.6.293';
+var WB_VER_TAG = 'v308';
+var WB_MY_VER = '优化版 vT308 · 两制座位档独立互不覆盖';
+var WB_BUILD_DATE = '12-01', WB_BUILD_NO = '2.6.294';
 try{wbPaintVer()}catch(_){}   /* 2.6.60 解析到此处即刷新标题栏版本号 */
 function wbVerPutInline() { return WB_MY_VER; }   /* 发布标记：写回时挂在 doc 顶层 */
 function wbPaintVer(){
