@@ -2456,6 +2456,16 @@ table.paper td.l{text-align:left;font-weight:600}
       </div>
       <div class="sub" style="margin-top:6px">定时通知到点由教室端展示播报，教师端关机也不影响；发送后 10~20 秒内教室端可见（接入实时通道后约 3 秒）。</div>
     </div>
+    <!-- vT313 教室播报快捷指令：留堂提醒 / 未交作业播报 -->
+    <div class="card" style="border-color:#f0b98a;background:#fffaf4">
+      <h3>🔊 教室播报快捷指令</h3>
+      <div class="sub" style="margin-bottom:10px">一键让教室桌面<b>弹窗 + 自然人声播报</b>，无需输入内容。留堂名单取今天登记的学生；未交作业名单按本周自动汇总。</div>
+      <div style="display:flex;gap:12px;flex-wrap:wrap">
+        <button class="btn2" onclick="quickBroadcast('留堂提醒')" style="border-color:#e59a55;color:#b3591a">⏰ 留堂提醒</button>
+        <button class="btn2" onclick="quickBroadcast('未交作业播报')" style="border-color:#d98b73;color:#b23a20">📒 未交作业播报</button>
+      </div>
+      <div class="sub" style="margin-top:8px">另外，教室桌面每天 <b>8:10</b> 与 <b>16:30</b> 会自动弹窗播报未交作业提醒（无需手动点）。</div>
+    </div>
     <div class="card">
       <h3>🕘 最近通知（30 条）</h3>
       <div id="noticeHistory"></div>
@@ -23317,9 +23327,9 @@ try {
    WB_MY_VER 只管显示，两者不要混用，否则自动刷新会再次失效。
    ★ vT275 起恢复维护：WB_VER_TAG 必须跟着每次发版 +1（与 WB_MY_VER 的 vTnnn 数字保持一致），
      它长期停在 v257 时，云端 releaseVer 也永远是 v257 → 旧标签页自检从不触发、形同虚设。 */
-var WB_VER_TAG = 'v312';
-var WB_MY_VER = '优化版 vT312 · 4人制固定座归属组按制度分离';
-var WB_BUILD_DATE = '12-02', WB_BUILD_NO = '2.6.298';
+var WB_VER_TAG = 'v313';
+var WB_MY_VER = '优化版 vT313 · 教室自然人声播报+留堂/未交作业提醒';
+var WB_BUILD_DATE = '12-02', WB_BUILD_NO = '2.6.299';
 try{wbPaintVer()}catch(_){}   /* 2.6.60 解析到此处即刷新标题栏版本号 */
 function wbVerPutInline() { return WB_MY_VER; }   /* 发布标记：写回时挂在 doc 顶层 */
 function wbPaintVer(){
@@ -28453,6 +28463,24 @@ function cwInit(){
     if ((document.getElementById('noticeCallExtra'))) document.getElementById('noticeCallExtra').value = '';
     noticeRenderHistory(); ntChanged();
     toastMsg(now ? '📤 已发送，教室端约 2~5 秒内显示' + (rec['是否播报'] ? '并播报' : '') : '🕒 定时通知已排入，到点教室端自动展示');
+  };
+  /* vT313 教室播报快捷指令：发一条特殊类型通知，教室端识别后弹对应窗口+播报，不读文本内容 */
+  window.quickBroadcast = function (type) {
+    var label = type === '留堂提醒' ? '留堂提醒' : '未交作业播报';
+    var now = nowStr();
+    var rec = {
+      id: 'n' + Date.now() + Math.floor(Math.random() * 9000 + 1000),
+      '类型': type,
+      '内容': '【' + label + '】请教室端弹窗并语音播报',
+      '目标姓名': '', '来源端': 'teacher', '发布时间': now,
+      '到达时间': now, '到达时间戳': Date.now(),
+      '过期时间': dstr(new Date(Date.now() + 3600000)) + ' ' + now.slice(11),
+      '是否播报': true, '优先级': '紧急', '状态': '已发布',
+      ts: Date.now(), updatedAt: new Date().toISOString(), updatedBy: 'teacher'
+    };
+    ntUpsert('s-notice', rec);
+    noticeRenderHistory(); ntChanged();
+    toastMsg('📤 已发送「' + label + '」，教室端约 2~5 秒内弹窗播报');
   };
   window.noticeRevoke = function (id) {
     var rec = ntGet('s-notice', id); if (!rec) return;
