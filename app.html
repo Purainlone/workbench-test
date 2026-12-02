@@ -16719,6 +16719,13 @@ function hwAddItem(){
    表现就是"删完又从云端恢复"。列级键 |col|作业名|日期 与小程序 2.6.40 对齐；
    记录级键 姓名|作业名|日期 与两端业务键（recBizKey / 小程序 _hwKey）对齐。 */
 function hwTomAddKey(k){
+  if(!k)return;
+  /* vT314 根因修复：vT295b 起「出站墓碑」只带云端已有的 + 本次会话新建的
+     （wbSessTombsList()）。本函数以前只写本机缓存 tomSave()，没登记会话墓碑，
+     于是网页点「取消登记」写出的 hw 墓碑永远不上云 —— 网页本地已生效（显示未交），
+     教室桌面拉不到墓碑仍看到旧登记（显示已交），两处名单对不上。
+     与通用 tomAdd() 保持同一套动作：先登记会话墓碑，再落本机清单。 */
+  try{if(typeof wbSessTombsAdd==='function')wbSessTombsAdd('hw',k)}catch(_se){}
   try{
     var a=(typeof tomLoad==='function')?tomLoad():[];
     for(var i=0;i<a.length;i++){if(a[i].t==='hw'&&a[i].k===k){a[i].at=Date.now();if(typeof tomSave==='function')tomSave(a);return}}
@@ -23327,9 +23334,9 @@ try {
    WB_MY_VER 只管显示，两者不要混用，否则自动刷新会再次失效。
    ★ vT275 起恢复维护：WB_VER_TAG 必须跟着每次发版 +1（与 WB_MY_VER 的 vTnnn 数字保持一致），
      它长期停在 v257 时，云端 releaseVer 也永远是 v257 → 旧标签页自检从不触发、形同虚设。 */
-var WB_VER_TAG = 'v313';
-var WB_MY_VER = '优化版 vT313 · 教室自然人声播报+留堂/未交作业提醒';
-var WB_BUILD_DATE = '12-02', WB_BUILD_NO = '2.6.299';
+var WB_VER_TAG = 'v314';
+var WB_MY_VER = '优化版 vT314 · 取消登记同步+小组积分分组对齐';
+var WB_BUILD_DATE = '12-02', WB_BUILD_NO = '2.6.300';
 try{wbPaintVer()}catch(_){}   /* 2.6.60 解析到此处即刷新标题栏版本号 */
 function wbVerPutInline() { return WB_MY_VER; }   /* 发布标记：写回时挂在 doc 顶层 */
 function wbPaintVer(){
@@ -24855,6 +24862,20 @@ function syncCycleCore(manual) {
             var kk = (x.t || 'score') + '|' + x.k;
             if (!_dmOut[kk]) _dmOut[kk] = x;
           });
+          /* vT314 一次性迁移：vT295b 把出站墓碑改成「云端已有 + 本次会话新建」后，
+             更早版本点「取消登记」只写了本机缓存、没进会话列表，这批 hw 墓碑
+             从此永远上不了云 —— 网页已取消，教室桌面仍看到旧登记（显示已交）。
+             首次同步把本机历史 hw 墓碑补推一次：云端已有的按键去重，
+             已作废的由下方 wbTombInvalidated 统一剔除；墓碑只杀更旧记录，安全。 */
+          try {
+            if (!localStorage.getItem('wb_hw_tomb_migrated_v1')) {
+              (typeof tomLoad === 'function' ? tomLoad() : []).forEach(function (x) {
+                if (!x || x.t !== 'hw' || !x.k) return;
+                var kk = 'hw|' + x.k;
+                if (!_dmOut[kk]) { _dmOut[kk] = x; WB_HW_TOMB_MIGRATING = true }
+              });
+            }
+          } catch (_mig) {}
           out.deletes = Object.keys(_dmOut).map(function (k) { return _dmOut[k] });
         } catch (_dmO) {}
         /* vT2 教室端新表：本机 wb_nt_v1 与远端逐表 LWW 合并后纳入写回 */
@@ -24962,6 +24983,9 @@ function syncCycleCore(manual) {
         var _dtSnap = wbDirtyTablesLoad();
         return giteePut(out, res.empty ? '' : res.sha).then(function (r2) {
         GITEE_RETRY = 0;
+        /* vT314：确认这一轮真的推成功了，才给「历史 hw 墓碑补推」落完成标记；
+           若被同步闸门跳过，下轮继续补推，绝不会出现「标记写了却没推上去」。 */
+        try { if (WB_HW_TOMB_MIGRATING) localStorage.setItem('wb_hw_tomb_migrated_v1', '1') } catch (_mg2) {}
         wbSnapSave(out); wbSetRev(out.rev);
         try { wbDirtyTableSettle(_dtSnap) } catch (_dts) {}
         /* vT254：刚推上去的这份就是云端现状 → 顺手刷新「云端缓存」，
@@ -25166,6 +25190,7 @@ var GITEE_DEBOUNCE = null;
    同时把两次推送最小间隔从 3 秒压到 1.2 秒：连续登记几十条作业时仍会合并
    （一次整份 PUT 约 2.5s，天然限速），但最后一次改动后 0.9 秒必触发写回。 */
 var GITEE_LAST_PUSH = 0, GITEE_MIN_GAP = 1200, WB_LOCAL_DIRTY = false, GITEE_PENDING = false;
+var WB_HW_TOMB_MIGRATING = false;   /* vT314 本轮是否补推了历史 hw 墓碑（推送成功后才落完成标记） */
 function syncScheduleSoon() {
   if (!mpSyncSettings().gAuto) return;
   WB_LOCAL_DIRTY = true;                       /* vT172：本机确有改动，写回时必须带上 */
