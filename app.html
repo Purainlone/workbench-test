@@ -11725,7 +11725,16 @@ var ACT_FIXED_NAMES={'柯骏豪':'1-7','陈峻德':'4-7','方浩轩':'7-7'};   /
    柯骏豪1-7→前排块d5；陈钰康4-7→d6；方浩轩7-7→d8。 */
 /* 2.6.39 组号按图示重排后，固定 3 人归入所在区域对应的组：
    柯骏豪 1-7→列1-2排4-7=第八组；陈钰康 4-7→列3-4排4-7=第六组；方浩轩 7-7→列7-8排4-7=第二组 */
-var ACT_FIXED_GROUP={'柯骏豪':8,'陈峻德':6,'方浩轩':2};   /* vT307 纠正旧档笔误：固定第6组是陈峻德（ACT_FIXED_NAMES 4-7），非陈钰康（陈钰康为 4 人制 MA 流动成员） */
+var ACT_FIXED_GROUP={'柯骏豪':8,'陈峻德':6,'方浩轩':2};   /* 6 人制默认归属（8 组制）；vT307 纠正旧档笔误：固定第6组是陈峻德（ACT_FIXED_NAMES 4-7），非陈钰康 */
+/* vT312 固定座归属组按制度分离：4 人制 12 组下老师拍板 方浩轩→3 / 陈峻德→9 / 柯俊豪(=柯骏豪)→12；
+   6 人制维持 柯骏豪8 / 陈峻德6 / 方浩轩2。物理座位 ACT_FIXED_NAMES 两制相同，只有归属组随制度变。 */
+var ACT_FIXED_GROUP_G4={'柯骏豪':12,'陈峻德':9,'方浩轩':3};
+var ACT_FIXED_GROUP_G6={'柯骏豪':8,'陈峻德':6,'方浩轩':2};
+/* 按当前制度校准固定座归属组（载入/切制/上云应用后调用）；只改这 3 人的 g，物理座位不动 */
+function actFixedGroupBySys(){
+  var want=(ACT_SYS==='g4')?ACT_FIXED_GROUP_G4:ACT_FIXED_GROUP_G6;
+  Object.keys(want).forEach(function(nm){ if(ACT_FIXED_NAMES[nm]) ACT_FIXED_GROUP[nm]=want[nm] });
+}
 function fixedGroupOf(nm){ return ACT_FIXED_GROUP[nm]||0; }
 /* 2.6.51 固定名单持久化恢复：手动身份互换后柯骏豪/陈钰康/方浩轩可能变普通、别的同学变固定 */
 function applyFixedMap(m){
@@ -11778,6 +11787,7 @@ function actLoad(){
     actMigrateRolesV117();/* vT117 陈发霖取消副组长：清掉老档里他身上的「副组长」岗位 */
     actMigrateDeputyV126();/* vT126 第2组副组长改廖海雯：老档岗位与分层一次性对齐 */
   }
+  actFixedGroupBySys(); /* vT312 固定座归属组按制度校准（g4: 方浩轩3/陈峻德9/柯骏豪12；g6: 原样） */
   actRebuildRoles();    /* 2.6.40 修历史错位：按人绑表重排角色，组长回到中排（g4 自动分派） */
   actHealRoles();       /* 2.6.41 自愈：缺组长/副组长的组从岗位库自动补齐（g4 自动分派） */
   if(__migrated){ACT.actNo=1;ACT.seq={};try{actSave()}catch(e){}}
@@ -12446,6 +12456,7 @@ function actSetSys(sys,silent){
     try{actEnsurePr()}catch(e){}
     try{actSave()}catch(e){}
   }
+  actFixedGroupBySys();try{actSave()}catch(e){}  /* vT312：切制后固定座归属组按新制度校准并落盘（供上云/桌面读取 fixedMap.g） */
   actRender();actSysUI();
   try{wbMarkLocalDirty&&wbMarkLocalDirty()}catch(e){}
   if(!silent)toastMsg('✅ 已切到 '+(sys==='g4'?'4 人制（12 组）':'6 人制（8 组）')
@@ -23306,9 +23317,9 @@ try {
    WB_MY_VER 只管显示，两者不要混用，否则自动刷新会再次失效。
    ★ vT275 起恢复维护：WB_VER_TAG 必须跟着每次发版 +1（与 WB_MY_VER 的 vTnnn 数字保持一致），
      它长期停在 v257 时，云端 releaseVer 也永远是 v257 → 旧标签页自检从不触发、形同虚设。 */
-var WB_VER_TAG = 'v311';
-var WB_MY_VER = '优化版 vT311 · 4人制组号按教室手绘版式+对角真随机';
-var WB_BUILD_DATE = '12-02', WB_BUILD_NO = '2.6.297';
+var WB_VER_TAG = 'v312';
+var WB_MY_VER = '优化版 vT312 · 4人制固定座归属组按制度分离';
+var WB_BUILD_DATE = '12-02', WB_BUILD_NO = '2.6.298';
 try{wbPaintVer()}catch(_){}   /* 2.6.60 解析到此处即刷新标题栏版本号 */
 function wbVerPutInline() { return WB_MY_VER; }   /* 发布标记：写回时挂在 doc 顶层 */
 function wbPaintVer(){
