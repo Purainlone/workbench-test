@@ -12282,10 +12282,10 @@ var SEAT_ROT4_V1=[[[[1,18,32,41],[2,19,33,42],[3,20,34,43],[4,21,35,44],[5,22,24
 var ACT_SYS=(function(){try{return localStorage.getItem('seat_sys_v1')==='g4'?'g4':'g6'}catch(e){return 'g6'}})();
 function actSysG(){ return ACT_SYS==='g4'?12:8; }        /* 组数 */
 function actSysS(){ return ACT_SYS==='g4'?4:6; }         /* 组内席位 */
-/* 12 组的屏幕排布（4 列 × 3 行块，vT310 与教室 3 行×4 列格局一致）：
-   DOM 行1=教室后排（12·11·10·9）、行2=中排（8·7·6·5）、行3=前排（4·3·2·1）；
-   延续 6 人制「从右往左降序、从前往后组号递增」逻辑（flip 后学生视角前排组号最小）。 */
-var ACT_GRID_ORDER4=[12,11,10,9,8,7,6,5,4,3,2,1];
+/* 12 组的屏幕排布（4 列 × 3 行块，vT311 按老师手绘版式：列连续、从右往左、从前往后）：
+   DOM 行1=教室后排（12·9·6·3）、行2=中排（11·8·5·2）、行3=前排（10·7·4·1）；
+   即最右列从前到后 1·2·3，往左每列 +3（4·5·6 / 7·8·9 / 10·11·12）。 */
+var ACT_GRID_ORDER4=[12,9,6,3,11,8,5,2,10,7,4,1];
 function actSysOrder(){ return ACT_SYS==='g4'?ACT_GRID_ORDER4:ACT_GRID_ORDER; }
 /* 4 人制钦定名库（老师 2026-12-01 拍板的 24 人正副组长 + 24 组员按定稿方案每组两人分强弱） */
 var ACT_PRESET4={
@@ -12323,7 +12323,7 @@ function act4RotGroups(cycle,week,roster){
   return out;
 }
 /* 4 人制落座（vT310 正副组长对角）：2×2 座 = 上排[席2,席3] 下排[席0,席1]；
-   组长坐上排（席2 或席3），副组长坐其对角（席1 或席0），两组员填余下两席；leadSwap 交替两条对角线。 */
+   组长坐上排（席2 或席3），副组长坐其对角（席1 或席0），两组员填余下两席；vT311 起走哪条对角线**真随机**（不再是按次交替）。 */
 function act4ApplyOrtho(next){
   if(ACT_MODE!=='ordered')actSetMode('ordered',true);
   var roster=act4RotRoster();
@@ -12332,7 +12332,7 @@ function act4ApplyOrtho(next){
   actManualReset();actPush();
   var ix=act4RotIdx(next),cycle=ix.cycle,week=ix.week;
   var tbl=SEAT_ROT4_V1[cycle][week];
-  var leadSwap=(next)%2===0;
+  var leadSwap=Math.random()<0.5;   /* vT311：两条对角线真随机（结果随 ACT.leadSwap 存档，重渲染/撤回重做保持一致） */
   /* 对角：lead 在席2(上左)时 dep 在席1(下右)；lead 在席3(上右)时 dep 在席0(下左) */
   var leadSeat=leadSwap?3:2,depSeat=leadSwap?0:1;
   for(var g2=1;g2<=12;g2++){
@@ -23306,9 +23306,9 @@ try {
    WB_MY_VER 只管显示，两者不要混用，否则自动刷新会再次失效。
    ★ vT275 起恢复维护：WB_VER_TAG 必须跟着每次发版 +1（与 WB_MY_VER 的 vTnnn 数字保持一致），
      它长期停在 v257 时，云端 releaseVer 也永远是 v257 → 旧标签页自检从不触发、形同虚设。 */
-var WB_VER_TAG = 'v310';
-var WB_MY_VER = '优化版 vT310 · 4人制3×4教室格局+正副组长对角';
-var WB_BUILD_DATE = '12-01', WB_BUILD_NO = '2.6.296';
+var WB_VER_TAG = 'v311';
+var WB_MY_VER = '优化版 vT311 · 4人制组号按教室手绘版式+对角真随机';
+var WB_BUILD_DATE = '12-02', WB_BUILD_NO = '2.6.297';
 try{wbPaintVer()}catch(_){}   /* 2.6.60 解析到此处即刷新标题栏版本号 */
 function wbVerPutInline() { return WB_MY_VER; }   /* 发布标记：写回时挂在 doc 顶层 */
 function wbPaintVer(){
