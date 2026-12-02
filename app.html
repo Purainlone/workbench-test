@@ -2461,7 +2461,7 @@ table.paper td.l{text-align:left;font-weight:600}
     <!-- vT313 教室播报快捷指令：留堂提醒 / 未交作业播报 -->
     <div class="card" style="border-color:#f0b98a;background:#fffaf4">
       <h3>🔊 教室播报快捷指令</h3>
-      <div class="sub" style="margin-bottom:10px">一键让教室桌面<b>弹窗 + 自然人声播报</b>，无需输入内容。留堂名单取今天登记的学生；未交作业名单按本周自动汇总；超时未交名单取本周已登记为「超时未交」的同学。</div>
+      <div class="sub" style="margin-bottom:10px">一键让教室桌面<b>弹窗 + 自然人声播报</b>，无需输入内容。留堂名单取今天登记的学生；未交作业名单按本周自动汇总；超时未交名单取<b>近一个月</b>已登记为「超时未交」的同学。</div>
       <div style="display:flex;gap:12px;flex-wrap:wrap">
         <button class="btn2" onclick="quickBroadcast('留堂提醒')" style="border-color:#e59a55;color:#b3591a">⏰ 留堂提醒</button>
         <button class="btn2" onclick="quickBroadcast('未交作业播报')" style="border-color:#d98b73;color:#b23a20">📒 未交作业播报</button>
@@ -23339,9 +23339,9 @@ try {
    WB_MY_VER 只管显示，两者不要混用，否则自动刷新会再次失效。
    ★ vT275 起恢复维护：WB_VER_TAG 必须跟着每次发版 +1（与 WB_MY_VER 的 vTnnn 数字保持一致），
      它长期停在 v257 时，云端 releaseVer 也永远是 v257 → 旧标签页自检从不触发、形同虚设。 */
-var WB_VER_TAG = 'v315';
-var WB_MY_VER = '优化版 vT315 · 作业登记同步+超时未交按选中列+播报';
-var WB_BUILD_DATE = '12-02', WB_BUILD_NO = '2.6.301';
+var WB_VER_TAG = 'v316';
+var WB_MY_VER = '优化版 vT316 · 超时未交播报放宽到近一个月';
+var WB_BUILD_DATE = '12-02', WB_BUILD_NO = '2.6.302';
 try{wbPaintVer()}catch(_){}   /* 2.6.60 解析到此处即刷新标题栏版本号 */
 function wbVerPutInline() { return WB_MY_VER; }   /* 发布标记：写回时挂在 doc 顶层 */
 function wbPaintVer(){
