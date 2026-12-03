@@ -352,7 +352,7 @@ function hwStu() { return (STU || []).filter(function (s) { return !SUBJ_HW_EXCL
 /* 未交统计再过一遍同一份名单（防御：将来两份名单若分开配置也不会漏）。 */
 var SUBJ_STAT_EXCLUDE = { '方浩轩': 1, '柯骏豪': 1 };
 function hwStatStu() { return hwStu().filter(function (s) { return !SUBJ_STAT_EXCLUDE[s.name]; }); }
-var LV_SCORE = { '优': 2, '良': 1, '中': 0, '差': -1, '超时未交': -2, '未交': 0 };   /* vT306 + 未交（0 分） */
+var LV_SCORE = { '优': 2, '良': 1, '中': 0, '差': -1, '超时未交': -2, '未交': 0, '已交': 0, '修改': 0, '重写': 0, '免登记': 0 };   /* vT306 + 未交（0 分）；vT317 + 作文三次登记四档（均 0 分） */
 function lvIsUndone(v) { return String(v || '').trim() === '未交'; }   /* vT306 未交判据 */
 var dirtyHw = {}, flushTimer = null, curLv = '优';
 /* vT5 表格视图状态 */
@@ -645,7 +645,7 @@ function renderHwTable() {
     var cells = COLS.map(function (c) {
       var lv = maps[c.key][s.name] || '';
       if (lv) { var v = LV_SCORE[lv] || 0; sum += v; clsSum += v; }
-      var cellCls = lv ? ({'优':'g','良':'y','中':'z','差':'r','超时未交':'x','未交':'u'}[lv] || '') : 'empty';
+      var cellCls = lv ? ({'优':'g','良':'y','中':'z','差':'r','超时未交':'x','未交':'u','已交':'g','修改':'y','重写':'r','免登记':'u'}[lv] || '') : 'empty';
       var mark = lv === '超时未交' ? '✕' : (lv || '·');
       return '<td class="' + cellCls + '" data-n="' + esc(s.name) + '" data-k="' + esc(c.key) + '" onclick="tapCell(this)">' + esc(mark) + '</td>';
     }).join('');
