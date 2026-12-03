@@ -3353,9 +3353,14 @@ table.paper td.l{text-align:left;font-weight:600}
       /* vT319 家园 / 图鉴点图放大：缩略图就是原图，放大层复用同一组三级镜像候选 */
       #s-pet .pet-photobox, #s-pet .cx-img{cursor:zoom-in}
       #s-pet .pet-photobox:hover img, #s-pet .cx-img:hover img{filter:drop-shadow(0 2px 8px rgba(60,90,70,.35))}
-      .pt-zoom-mask{position:fixed;inset:0;z-index:100001;background:rgba(14,22,18,.86);display:flex;align-items:center;justify-content:center;padding:24px;cursor:zoom-out;animation:ptZmIn .16s ease-out}
-      .pt-zoom-mask img{max-width:min(92vw,980px);max-height:88vh;object-fit:contain;filter:drop-shadow(0 10px 30px rgba(0,0,0,.5));animation:ptZmPop .18s ease-out}
-      .pt-zoom-tip{position:absolute;left:0;right:0;bottom:18px;text-align:center;color:#d9e6dd;font-size:12px;letter-spacing:.5px}
+      .pt-zoom-mask{position:fixed;inset:0;z-index:100001;background:rgba(24,32,27,.30);display:flex;align-items:center;justify-content:center;padding:24px;cursor:zoom-out;animation:ptZmIn .16s ease-out}
+      /* vT322 放大层改与教室桌面 40.1.42 同款素色卡片：淡遮罩 + 居中暖白圆角卡片（不限时长/次数，可手动/Esc 关） */
+      .pt-zoom-card{position:relative;box-sizing:border-box;width:min(430px,86vw);padding:18px 18px 12px;border-radius:24px;text-align:center;background:#fffdf9;box-shadow:0 26px 70px rgba(18,44,30,.30),0 1px 0 rgba(255,255,255,.9) inset;cursor:default;animation:ptZmPop .2s ease-out}
+      .pt-zoom-card img{width:100%;max-height:min(46vh,380px);object-fit:contain}
+      .pt-zoom-cap{margin-top:6px;color:#4b5b53;font-size:16px;font-weight:700;letter-spacing:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+      .pt-zoom-card .pt-zoom-close{position:absolute;right:12px;top:10px;width:34px;height:34px;line-height:34px;text-align:center;border-radius:50%;background:rgba(75,91,83,.10);color:#5c6d63;font-size:16px;cursor:pointer}
+      .pt-zoom-card .pt-zoom-close:hover{background:rgba(75,91,83,.18);color:#3e4d45}
+      .pt-zoom-tip{margin-top:4px;color:#9aa89e;font-size:12px}
       @keyframes ptZmIn{from{opacity:0}to{opacity:1}}
       @keyframes ptZmPop{from{transform:scale(.86);opacity:.4}to{transform:scale(1);opacity:1}}
       /* ---------- vT123 灵宠成长值（喂养累积，攒满免费进化） ---------- */
@@ -23557,9 +23562,9 @@ try {
    WB_MY_VER 只管显示，两者不要混用，否则自动刷新会再次失效。
    ★ vT275 起恢复维护：WB_VER_TAG 必须跟着每次发版 +1（与 WB_MY_VER 的 vTnnn 数字保持一致），
      它长期停在 v257 时，云端 releaseVer 也永远是 v257 → 旧标签页自检从不触发、形同虚设。 */
-var WB_VER_TAG = 'v321';
-var WB_MY_VER = '优化版 vT321 · 灵宠三阶段全量重抠（老师AI品红幕布版）';
-var WB_BUILD_DATE = '12-03', WB_BUILD_NO = '2.6.306';
+var WB_VER_TAG = 'v322';
+var WB_MY_VER = '优化版 vT322 · 家园放大改素色卡片（与桌面同款）';
+var WB_BUILD_DATE = '12-03', WB_BUILD_NO = '2.6.307';
 try{wbPaintVer()}catch(_){}   /* 2.6.60 解析到此处即刷新标题栏版本号 */
 function wbVerPutInline() { return WB_MY_VER; }   /* 发布标记：写回时挂在 doc 顶层 */
 function wbPaintVer(){
@@ -37541,20 +37546,30 @@ function cwInit(){
     } catch (e) {}
     im.style.visibility = 'hidden';
   }
-  /* vT319 家园 / 图鉴点图放大：用同一份候选 URL（含隐藏/典藏 GIF、三级镜像），不另存高清图。 */
+  /* vT319 家园 / 图鉴点图放大：用同一份候选 URL（含隐藏/典藏 GIF、三级镜像），不另存高清图。
+     vT322 改与教室桌面 40.1.42 同款素色卡片（淡遮罩 + 暖白圆角卡片）；按老师要求网页不限时长/次数，只可手动/Esc 关。 */
   var PT_ZOOM_MASK = null;
   function ptPetZoomClose() {
     if (PT_ZOOM_MASK && PT_ZOOM_MASK.parentNode) PT_ZOOM_MASK.parentNode.removeChild(PT_ZOOM_MASK);
     PT_ZOOM_MASK = null;
   }
-  function ptPetZoomShow(srcs, key) {
+  function ptZoomCapOf(ev) {
+    try {
+      var box = ev && ev.currentTarget;
+      var im = box && box.tagName === 'IMG' ? box : (box && box.querySelector ? box.querySelector('img') : null);
+      return im ? (im.getAttribute('alt') || '') : '';
+    } catch (e) { return ''; }
+  }
+  function ptPetZoomShow(srcs, key, cap) {
     ptPetZoomClose();
     if (!srcs || !srcs.length) return;
     var mask = document.createElement('div');
     mask.className = 'pt-zoom-mask';
-    mask.innerHTML = '<img src="' + ptEsc(srcs[0]) + '" alt=""' +
+    mask.innerHTML = '<div class="pt-zoom-card"><span class="pt-zoom-close" title="关闭" onclick="ptPetZoomClose()">✕</span>' +
+      '<img src="' + ptEsc(srcs[0]) + '" alt=""' +
       (key && PT_CX_SRCS[key] ? ' data-cxk="' + ptEsc(key) + '" onerror="ptCodexImgErr(this)"' : '') + '>' +
-      '<div class="pt-zoom-tip">点击空白处或按 Esc 关闭</div>';
+      '<div class="pt-zoom-cap">' + ptEsc(cap || '灵宠') + '</div>' +
+      '<div class="pt-zoom-tip">点击空白处或按 Esc 关闭</div></div>';
     document.body.appendChild(mask);
     PT_ZOOM_MASK = mask;
     mask.onclick = function (e) { if (e.target === mask) ptPetZoomClose(); };
@@ -37562,13 +37577,13 @@ function cwInit(){
   function ptPetZoom(ev, key) {
     if (ev) { ev.preventDefault(); ev.stopPropagation(); }
     var srcs = PT_CX_SRCS[key] || (PT_IMG_MEM[key] ? [PT_IMG_MEM[key]] : []);
-    ptPetZoomShow(srcs, key);
+    ptPetZoomShow(srcs, key, ptZoomCapOf(ev));
   }
   function ptPetZoomPhoto(ev, rel) {
     if (ev) { ev.preventDefault(); ev.stopPropagation(); }
     var src = PT_IMG_MEM[rel] || '';
     if (!src && ev && ev.currentTarget && ev.currentTarget.tagName === 'IMG') src = ev.currentTarget.src || '';
-    if (src) ptPetZoomShow([src], '');
+    if (src) ptPetZoomShow([src], '', ptZoomCapOf(ev) || '手绘灵宠');
   }
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') ptPetZoomClose(); });
   window.ptPetZoom = ptPetZoom;
