@@ -415,7 +415,7 @@
 
   var GITEE = 'https://gitee.com/api/v5';
   var SNAP = 'wb_parent_snap.json';
-  var PA_PAGE_VER = 'v258';   /* vT306：作业新增「未交」等级（0 分），未完成清单把「未交」和未登记都算未交 */
+  var PA_PAGE_VER = 'v259';   /* v259：作文三次登记的新等级（已交/修改/重写/免登记）显示名补齐；未交判据不变 */
   try { window.PA_PAGE_VER = PA_PAGE_VER; } catch (e) {}
   var K_ACCESS = 'wb_pa_access', K_NAME = 'wb_pa_name', K_CODE = 'wb_pa_code', K_PEND = 'wb_pa_pending';
 
@@ -571,7 +571,7 @@
 
   /* vT146 作业等级改名：界面统一 优秀 / 不错 / 合格 / 欠佳；vT154 增加「补交」（−1 分）；
      快照里的数据键仍是 优/良/中/差/补（飞书单选字段、历史记录），只做显示映射。 */
-  var PA_LV_NAME = { '优': '优秀', '良': '不错', '中': '合格', '差': '欠佳', '补': '补交', '超时未交': '超时未交', '未交': '未交' };
+  var PA_LV_NAME = { '优': '优秀', '良': '不错', '中': '合格', '差': '欠佳', '补': '补交', '超时未交': '超时未交', '未交': '未交', '已交': '已交', '修改': '修改', '重写': '重写', '免登记': '免登记' };
   var PA_LV_ALIAS = { '优秀': '优', '不错': '良', '合格': '中', '欠佳': '差', '补交': '补' };
   function paLvIsUndone(v) { return paLvNorm(v) === '未交'; }   /* vT306 未交判据 */
   function paLvNorm(v) { var t = String(v == null ? '' : v).trim(); return PA_LV_ALIAS[t] || t; }
