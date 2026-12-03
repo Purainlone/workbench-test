@@ -1099,6 +1099,10 @@ table.sct td .del:hover{color:#c2410c}
 .hwlv button.on.p{background:#7c3aed}   /* vT154 补交 */
 .hwlv button.on.x{background:#dc2626}   /* 超时未交 */
 .hwlv button.on.u{background:#6b7280}   /* vT306 未交（0 分，灰色） */
+.hwlv button.on.e{background:#1a9c5b}   /* vT317 作文第1次「已交」 */
+.hwlv button.on.m{background:#d9a305}   /* vT317 第2次「修改」 */
+.hwlv button.on.w{background:#dc2626}   /* vT317 第2次「重写」 */
+.hwlv button.on.f{background:#94a3b8}   /* vT317 第3次「免登记」 */
 table.hw{border-collapse:separate;border-spacing:0;font-size:13px;width:100%}
 table.hw th,table.hw td{border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:0;text-align:center}
 table.hw th{background:#eaf5ef;font-weight:600;padding:8px 6px;position:sticky;top:0;z-index:3;white-space:nowrap;min-width:74px}
@@ -1116,7 +1120,7 @@ table.hw td.spacer,table.hw th.spacer{border-right:0;border-bottom:1px solid var
 table.hw td.nm{position:sticky;left:0;z-index:2;background:#fff;text-align:left;padding:0 10px;white-space:nowrap;width:112px;min-width:112px;max-width:112px;overflow:hidden;text-overflow:ellipsis}
 table.hw tbody tr:nth-child(even) td.nm{background:#fafcfb}
 table.hw td.cell{height:38px;cursor:pointer;position:relative;background:#fff}
-table.hw td.cell:not(.g):not(.y):not(.r):not(.z):not(.p):not(.x):not(.u):after{content:"";position:absolute;inset:7px;border:1px dashed #d5e5dd;border-radius:5px}
+table.hw td.cell:not(.g):not(.y):not(.r):not(.z):not(.p):not(.x):not(.u):not(.e):not(.m):not(.w):not(.f):after{content:"";position:absolute;inset:7px;border:1px dashed #d5e5dd;border-radius:5px}
 table.hw td.cell:hover{box-shadow:inset 0 0 0 1px #a9d9bf}
 table.hw td.cell .mk{font-size:11px;letter-spacing:-.5px;font-weight:800;line-height:1;display:block;color:#fff}   /* vT146 两字等级名 */
 table.hw td.cell.g{background:#1a9c5b}
@@ -1130,12 +1134,17 @@ table.hw td.cell.x{background:#dc2626}   /* 超时未交 = 红底白叉 */
 table.hw td.cell.x .mk{color:#fff}
 table.hw td.cell.u{background:#e5e7eb}   /* vT306 未交 = 灰底深灰字（0 分，与超时未交红底区分） */
 table.hw td.cell.u .mk{color:#4b5563}
+table.hw td.cell.e{background:#1a9c5b}   /* vT317 第1次已交 = 绿底 */
+table.hw td.cell.m{background:#f0b429}   /* vT317 修改 = 黄底 */
+table.hw td.cell.w{background:#dc2626}   /* vT317 重写 = 红底 */
+table.hw td.cell.f{background:#eef2f6}   /* vT317 免登记 = 浅灰蓝底，虚线不再显示 */
+table.hw td.cell.f .mk{color:#64748b}
 table.hw td.cell.busy{opacity:.5;cursor:progress}
 table.hw td.sum{background:#f7fbf9;font-weight:700;color:var(--primary);width:56px}
 /* 浏览模式：作业格子只读，不响应点击，避免翻名单时误涂 */
 table.hw.viewonly td.cell{cursor:default}
 table.hw.viewonly td.cell:hover{box-shadow:none}
-table.hw.viewonly td.cell:not(.g):not(.y):not(.r):not(.z):not(.p):not(.x):after{border-color:#eef4f1}
+table.hw.viewonly td.cell:not(.g):not(.y):not(.r):not(.z):not(.p):not(.x):not(.u):not(.e):not(.m):not(.w):not(.f):after{border-color:#eef4f1}
 /* 浏览模式时等级按钮置灰，提示先开始登记 */
 .hwlv.dim{opacity:.45;pointer-events:none}
 .hwstat{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:10px;font-size:12.5px}
@@ -1998,7 +2007,7 @@ table.paper td.l{text-align:left;font-weight:600}
   <!-- ============ 作业登记 ============ -->
   <section class="section" id="s-hw">
     <h2>作业登记 <span style="font-size:13px;font-weight:400;color:#2d8f63;background:#e8f4ee;border-radius:8px;padding:2px 10px;vertical-align:middle">班主任兼语文</span> <span id="hwWeekTip" style="font-size:12px;font-weight:400;color:#6b7f74;background:#f4f7f5;border:1px solid #e3ede7;border-radius:8px;padding:2px 9px;vertical-align:middle;margin-left:6px;letter-spacing:.3px"></span></h2>
-    <div class="sub">布置作业的科目可选 <b>语文 / 道德与法治 / 班务</b>（班务用于布置班级任务） · 先选等级 优秀 / 不错 / 合格 / 欠佳 / 补交，再点格子给学生涂色 · 优秀 +2 分，不错 +1 分，合格 0 分，欠佳 −1 分，补交 −1 分 · 登记实时同步到资料库，积分自动累计到学生管理</div>
+    <div class="sub">布置作业的科目可选 <b>语文 / 道德与法治 / 班务</b>（班务用于布置班级任务） · 先选等级 优秀 / 不错 / 合格 / 欠佳 / 补交，再点格子给学生涂色 · 优秀 +2 分，不错 +1 分，合格 0 分，欠佳 −1 分，补交 −1 分 · 登记实时同步到资料库，积分自动累计到学生管理<br><b style="color:#7a4a12">作文（三次登记）</b>：一次生成三列 —— 第1次「收齐」只记 已交 / 未交；第2次「批改」记 优秀 / 不错 / 修改 / 重写 / 未交；第3次「修改后」记 优秀 / 合格 / 未交，<b>第2次评为优秀的同学自动免登记</b>（第3次显示「免」）。各端未交名单按当前这一列自动汇总。</div>
     <div class="rcmode browse" id="hwMode">
       <span id="hwModeTxt">👀 浏览模式 · 格子只读，不会误改</span>
       <button class="btn2 sm primary" id="hwModeBtn" onclick="toggleHWMode()">✍️ 开始登记</button>
@@ -2011,7 +2020,7 @@ table.paper td.l{text-align:left;font-weight:600}
     <!-- vT86 批量登记 / 反选：先把整列登记成同一等级，再把没交作业的同学点掉 -->
     <div class="gpset" id="hwBatchBar" style="align-items:center">
       <span class="lbl">批量</span>
-      <select id="hwBatchCol" class="search" style="min-width:200px"></select>
+      <select id="hwBatchCol" class="search" style="min-width:200px" onchange="hwLvBar(hwCurStage())"></select>
       <button class="btn2 sm primary" onclick="hwBatchAll()">✅ 全登记（当前等级）</button>
       <button class="btn2 sm" onclick="hwBatchInvert()" title="已登记的取消，未登记的按当前等级登记">⇄ 反选</button>
       <button class="btn2 sm ghost" onclick="hwBatchClear()">🧹 清空本列</button>
@@ -2032,9 +2041,14 @@ table.paper td.l{text-align:left;font-weight:600}
         <option value="道德与法治">道德与法治</option>
         <option value="班务">班务</option>
       </select>
+      <!-- vT317 作文三次登记：一次生成「第1次收齐 / 第2次批改 / 第3次修改后」三列 -->
+      <select id="hwKind" title="普通作业：一次登记；作文：一次生成三次登记的三列" onchange="hwKindChanged()" style="font-size:12px;font-weight:700;color:#7a4a12;background:#fdf3dc;border:1px solid #efd9a8;border-radius:8px;padding:8px 10px;flex-shrink:0;font-family:inherit;cursor:pointer">
+        <option value="normal">普通作业</option>
+        <option value="essay">作文（三次登记）</option>
+      </select>
       <input id="hwName" placeholder="作业名称，如：第一单元听写" style="border:1px solid var(--line);border-radius:9px;padding:8px 11px;font-size:13.5px;font-family:inherit;width:220px">
       <input id="hwDate" type="date" style="border:1px solid var(--line);border-radius:9px;padding:8px 11px;font-size:13.5px;font-family:inherit">
-      <button class="btn2 primary" onclick="hwAddItem()">➕ 新建作业列</button>
+      <button class="btn2 primary" id="hwAddBtn" onclick="hwAddItem()">➕ 新建作业列</button>
       <span class="sctip" id="hwTip"></span>
     </div>
     <div class="chartbox" style="margin:12px 0">
@@ -15718,14 +15732,21 @@ function rcClearAll(){
 var HW_DB='fCfl0cuMIVzFDi0iDuAEv2';
 var GA_DB='6WdxjXnbbwiitPJTmlS55m';
 var ST_DB='2mthbbHsJeABzmnerNt6sK';
-var HW_SCORE={'优':2,'良':1,'中':0,'差':-1,'补':-1,'超时未交':-2,'未交':0};   /* 2.6.35 四级赋分 + 超时未交；vT154 + 补交（与欠佳同为 −1）；vT306 + 未交（0 分，与超时未交并列，均算未交作业） */
-var HW_CLS={'优':'g','良':'y','中':'z','差':'r','补':'p','超时未交':'x','未交':'u'};
-var HW_MARK={'优':'优秀','良':'不错','中':'合格','差':'欠佳','补':'补交','超时未交':'✕','未交':'未交'};
+var HW_SCORE={'优':2,'良':1,'中':0,'差':-1,'补':-1,'超时未交':-2,'未交':0,'已交':0,'修改':0,'重写':0,'免登记':0};   /* 2.6.35 四级赋分 + 超时未交；vT154 + 补交（与欠佳同为 −1）；vT306 + 未交（0 分，与超时未交并列，均算未交作业）；vT317 + 作文三次登记专用 已交/修改/重写/免登记（均 0 分） */
+var HW_CLS={'优':'g','良':'y','中':'z','差':'r','补':'p','超时未交':'x','未交':'u','已交':'e','修改':'m','重写':'w','免登记':'f'};
+var HW_MARK={'优':'优秀','良':'不错','中':'合格','差':'欠佳','补':'补交','超时未交':'✕','未交':'未交','已交':'已交','修改':'修改','重写':'重写','免登记':'免'};
 /* vT146 作业等级改名：界面统一叫 优秀 / 不错 / 合格 / 欠佳，
    但数据表「等级」是飞书单选字段，历史记录与积分/统计都以 优良中差 为键，
    所以只做「显示名映射 + 新词输入归一化」，绝不改存储值。 */
-var HW_LV_NAME={'优':'优秀','良':'不错','中':'合格','差':'欠佳','补':'补交','超时未交':'超时未交','未交':'未交'};
+var HW_LV_NAME={'优':'优秀','良':'不错','中':'合格','差':'欠佳','补':'补交','超时未交':'超时未交','未交':'未交','已交':'已交','修改':'修改','重写':'重写','免登记':'免登记'};
 var HW_LV_ALIAS={'优秀':'优','不错':'良','合格':'中','欠佳':'差','补交':'补'};
+/* vT317 作文三次登记：三个阶段各自只允许一组等级（键 0 = 普通作业）。
+   第1次只查收齐；第2次批改（优秀/不错/修改/重写/未交）；第3次修改后（优秀/合格/未交）。
+   「免登记」不提供给老师手动点，只由「第2次优秀」自动写入第3次列。 */
+var HW_LV_SET={0:['优','良','中','差','补','超时未交','未交'],1:['已交','未交'],2:['优','良','修改','重写','未交'],3:['优','中','未交']};
+var HW_LV_LABEL={'优':'优秀 +2','良':'不错 +1','中':'合格 0','差':'欠佳 −1','补':'补交 −1','超时未交':'超时 −2','未交':'未交 0','已交':'已交 0','修改':'修改 0','重写':'重写 0','免登记':'免登记'};
+/* 算「已交」的档位（未交不计）；作文各阶段三个档位都算已交 */
+var HW_DONE_LV=['优','良','中','差','补','超时未交','已交','修改','重写','免登记'];
 /* vT306 未交判据：无登记记录 = 未交；登记等级为「未交」也 = 未交；「超时未交」仍单列 */
 function hwIsUndoneLv(lv){var k=hwLvNorm(lv);return k==='未交';}
 function hwLvNorm(v){var t=String(v==null?'':v).trim();return HW_LV_ALIAS[t]||t;}
@@ -16444,6 +16465,63 @@ function hwSetLv(lv){
     b.className=on?('on '+HW_CLS[lv]):'';
   });
 }
+/* ===== vT317 作文三次登记 =====
+   列名约定：<作文名>·第1次收齐 / ·第2次批改 / ·第3次修改后。
+   三列是独立的普通作业列（沿用同一张表、同一套同步与墓碑），
+   阶段只由列名后缀识别，不新增云端字段 —— 因此别的端读到这三列时
+   仍然是「有记录且等级不是未交 = 已交」，未交名单天然一致。 */
+var HW_ESSAY_SUF={1:'收齐',2:'批改',3:'修改后'};
+function hwEssayStage(name){
+  var m=/·\s*第\s*([123])\s*次/.exec(String(name==null?'':name));
+  return m?(parseInt(m[1],10)||0):0;
+}
+function hwEssayBase(name){
+  return String(name==null?'':name).replace(/·\s*第\s*[123]\s*次.*$/,'').trim();
+}
+function hwEssayStageName(name,stage){
+  var base=hwEssayBase(name);
+  return base+'·第'+stage+'次'+(HW_ESSAY_SUF[stage]||'');
+}
+/* 当前该显示哪一组等级按钮：以「批量」下拉选中的列（=当前列）为准 */
+function hwCurStage(){
+  var it=null;
+  try{it=hwBatchCurItem()}catch(e){}
+  return it?hwEssayStage(it.name):0;
+}
+/* 按阶段重画等级按钮组；当前选中的等级不在本阶段集合里就落到第一个（第1次=已交） */
+function hwLvBar(stage){
+  var box=document.getElementById('hwLv'); if(!box)return;
+  var set=HW_LV_SET[stage]||HW_LV_SET[0];
+  if(set.indexOf(HW_LV)<0)HW_LV=set[0];
+  if(box.getAttribute('data-stage')!==String(stage)||!box.children.length){
+    box.setAttribute('data-stage',String(stage));
+    box.innerHTML='';
+    set.forEach(function(lv){
+      var b=document.createElement('button');
+      b.type='button';
+      b.setAttribute('data-lv',lv);
+      b.textContent=HW_LV_LABEL[lv]||hwLvName(lv)||lv;
+      b.onclick=function(){hwSetLv(lv)};
+      box.appendChild(b);
+    });
+  }
+  hwSetLv(HW_LV);
+}
+/* 把「当前列」切到某一列：批量下拉同步选中，等级按钮组跟着换。
+   注意 hwBatchCol 的 value 是「可见语文列」里的下标，不是名字，必须按名字反查下标。 */
+function hwFocusItem(item){
+  if(!item)return;
+  var items=[];try{items=hwBatchItems()}catch(e){}
+  var idx=-1;
+  for(var i=0;i<items.length;i++){
+    if(items[i].name===item.name&&hwDateOnly(items[i].date)===hwDateOnly(item.date)){idx=i;break}
+  }
+  var sel=document.getElementById('hwBatchCol');
+  if(sel&&idx>=0)sel.value=String(idx);
+  var st=hwEssayStage(item.name);
+  hwLvBar(st);
+  return st;
+}
 /* 日期一律截成 YYYY-MM-DD。
    数据表里回来的是 2026-10-19T00:00:00Z，手动新建的是 2026-10-19，
    不归一化的话同一次作业会变成两列、扫码也会写到错的那一列。 */
@@ -16489,7 +16567,7 @@ function hwSyncLvCloud(){
     setTimeout(function(){hwLoadLvSchema(function(){hwSyncLvCloud()})},3000);   /* 带间隔的有限重试 */
     return;
   }
-  var need=['超时未交','未交'].filter(function(t){return HW_LV_SCHEMA.indexOf(t)<0});
+  var need=['超时未交','未交','已交','修改','重写','免登记'].filter(function(t){return HW_LV_SCHEMA.indexOf(t)<0});
   if(!need.length)return;   /* 云端已存在，跳过 */
   var opts=HW_LV_SCHEMA.concat(need);
   db.updateField({
@@ -16511,28 +16589,31 @@ function hwMarkAllOverdue(){
   var split=hwAutoSplit(),items=HW_SHOW_AUTO?HW_ITEMS:split.vis;
   if(!items.length){toastMsg('还没有作业列');return}
   var it=hwBatchCurItem()||items[items.length-1];   /* vT315：按批量下拉选中的作业，不再固定最新列 */
+  /* vT317 作文列不扣分：第1次只查收齐，剩下的一律记「未交」0 分，不写「超时未交」−2 */
+  var _est=hwEssayStage(it.name)||0;
+  var markLv=_est?'未交':'超时未交', markScore=_est?0:-2;
   var m=hwMapRows();
   var roster=hwRoster();   /* vT100 登记名单已排除方浩轩/柯骏豪，一键超时未交自然也不会碰他们 */
   var remain=roster.filter(function(s){return !m[hwKey(s.姓名,it)]});
   if(!remain.length){toastMsg('「'+it.name+'」都已登记，没有可标记的');return}
-  if(!confirm('把「'+it.name+'」剩下 '+remain.length+' 名未登记学生记为超时未交（每人扣 2 分）？'))return;
-  toastMsg('⏳ 正在记录超时未交…');
+  if(!confirm(_est?('把「'+it.name+'」剩下 '+remain.length+' 名未登记学生记为「未交」（0 分）？'):('把「'+it.name+'」剩下 '+remain.length+' 名未登记学生记为超时未交（每人扣 2 分）？')))return;
+  toastMsg(_est?'⏳ 正在记录未交…':'⏳ 正在记录超时未交…');
   Promise.all(remain.map(function(s){
     return db.addRecord({databaseId:HW_DB,properties:{
       '日期':{date:hwDateOnly(it.date)||ymd(new Date())},
       '作业名称':{text:it.name},
       '学生姓名':{text:s.姓名},
-      '等级':{select:'超时未交'},
-      '分值':{number:-2},
+      '等级':{select:markLv},
+      '分值':{number:markScore},
       '备注':{text:''}
     }}).then(function(r){
-      if(r&&r.id)HW_ROWS.push({id:r.id,'日期':it.date,'作业名称':it.name,'学生姓名':s.姓名,'等级':'超时未交','分值':-2});
+      if(r&&r.id)HW_ROWS.push({id:r.id,'日期':it.date,'作业名称':it.name,'学生姓名':s.姓名,'等级':markLv,'分值':markScore});
       hwSubjSet(it.name,it.date,it.subject||'语文');   /* 记住本列科目，工作台主页据此过滤 */
-      hwStampWebWrite(s.姓名,it,'超时未交',-2,'');   /* vT305 */
+      hwStampWebWrite(s.姓名,it,markLv,markScore,'');   /* vT305 */
     });
   })).then(function(){
     renderHW();renderStu();setTimeout(function(){try{renderHome()}catch(e){}},0);
-    toastMsg('✅ 已记超时未交 '+remain.length+' 人');
+    toastMsg(_est?('✅ 已记未交 '+remain.length+' 人'):('✅ 已记超时未交 '+remain.length+' 人'));
     try{wbPushNow()}catch(e){}   /* vT210 秒级上云 */
   }).catch(function(err){
     console.error('[作业] 超时未交批量写入失败',err);
@@ -16571,10 +16652,55 @@ function hwBatchFill(){
   var keep=parseInt(cur,10);
   if(isFinite(keep)&&keep>=0&&keep<items.length)sel.value=String(keep);
 }
+/* ===== vT317 作文第2次「优秀」→ 第3次自动「免登记」 =====
+   规则：第3次收上来只改错，第2次已判优秀的不用再交。
+   · 第2次点优秀 → 第3次列该生自动写一条「免登记」（0 分，有记录 = 已交，各端未交名单都不会算他）
+   · 第2次改判非优秀 / 取消 → 撤掉第3次那条免登记（第3次已由老师手工登了别的等级就不动）
+   · 绝不覆盖第3次已有记录，避免老师先登第3次再补改第2次时把结果冲掉 */
+function hwEssayFreeSync(name,item,isExcellent){
+  var st=hwEssayStage(item&&item.name);
+  if(st!==2||!dbReady||!db)return Promise.resolve(false);
+  var n3=hwEssayStageName(item.name,3);
+  if(!n3)return Promise.resolve(false);
+  var it3={name:n3,date:hwDateOnly(item.date)};
+  var m=hwMapRows();
+  var had=m[hwKey(name,it3)];
+  var lv3=had?hwLvNorm(fval(had,'等级')):'';
+  if(isExcellent){
+    if(had)return Promise.resolve(false);   /* 已有记录（免登记或老师手登）都不覆盖 */
+    return db.addRecord({databaseId:HW_DB,properties:{
+      '日期':{date:hwDateOnly(it3.date)||ymd(new Date())},
+      '作业名称':{text:it3.name},
+      '学生姓名':{text:name},
+      '等级':{select:'免登记'},
+      '分值':{number:0},
+      '备注':{text:''}
+    }}).then(function(r){
+      if(!(r&&r.id))return false;
+      HW_ROWS.push({id:r.id,'日期':it3.date,'作业名称':it3.name,'学生姓名':name,'等级':'免登记','分值':0});
+      hwSubjSet(it3.name,it3.date,(item.subject||'语文'));
+      hwTomDropRec(name,it3.name,it3.date);              /* 撤销此前的取消墓碑 */
+      try{hwStampWebWrite(name,it3,'免登记',0,'')}catch(e){}
+      return true;
+    },function(err){console.warn('[作业] 写第3次免登记失败',err);return false});
+  }
+  if(!had||lv3!=='免登记')return Promise.resolve(false);
+  var rid=recId(had);
+  if(!rid)return Promise.resolve(false);
+  hwTomAddRec(name,it3.name,it3.date);                   /* 先写墓碑再删，防下一轮同步复活 */
+  return db.deleteRecord({databaseId:HW_DB,recordId:rid}).then(function(){
+    HW_ROWS=HW_ROWS.filter(function(x){return recId(x)!==rid});
+    return true;
+  },function(err){console.warn('[作业] 撤第3次免登记失败',err);return false});
+}
+
 function hwBatchRun(item,plan,okMsg){
   if(!HW_MODE){toastMsg('👀 现在不是登记模式，先点「✍️ 开始登记」');return}
   if(!dbReady){toastMsg('⚠️ 未连接数据表');return}
   if(!item)return toastMsg('还没有作业列');
+  /* vT317 批量也要守本列的等级集合：第1次列只能是已交/未交 */
+  var bst=hwEssayStage(item.name)||0;
+  if((HW_LV_SET[bst]||[]).indexOf(hwLvNorm(HW_LV))<0){HW_LV=(HW_LV_SET[bst]||['未交'])[0];hwSetLv(HW_LV)}
   if(!plan.length)return toastMsg('没有需要处理的同学');
   if(HW_BATCH_BUSY)return toastMsg('⏳ 上一批还在写入，请稍等');
   HW_BATCH_BUSY=true;
@@ -16584,6 +16710,8 @@ function hwBatchRun(item,plan,okMsg){
       hwTomAddRec(x.name,item.name,item.date);
       return db.deleteRecord({databaseId:'fCfl0cuMIVzFDi0iDuAEv2',recordId:x.rid}).then(function(){
         HW_ROWS=HW_ROWS.filter(function(r){return recId(r)!==x.rid});
+        if(hwEssayStage(item.name)===2)return hwEssayFreeSync(x.name,item,false);   /* vT317 第2次取消 → 撤第3次免登记 */
+        return true;
       });
     }
     return db.addRecord({databaseId:'fCfl0cuMIVzFDi0iDuAEv2',properties:{
@@ -16599,6 +16727,8 @@ function hwBatchRun(item,plan,okMsg){
       hwSubjSet(item.name,item.date,item.subject||'语文');
       hwTomDropRec(x.name,item.name,item.date);
       hwStampWebWrite(x.name,item,HW_LV,HW_SCORE[HW_LV],'');   /* vT305 */
+      if(hwEssayStage(item.name)===2&&hwLvNorm(HW_LV)==='优')return hwEssayFreeSync(x.name,item,true);   /* vT317 批量优秀 → 第3次免登记 */
+      return true;
     });
   });
   Promise.all(jobs).then(function(){
@@ -16624,24 +16754,32 @@ function hwBatchAll(){
 function hwBatchInvert(){
   var it=hwBatchCurItem(); if(!it)return toastMsg('还没有作业列');
   var m=hwMapRows(), stu=hwRoster();
+  var essay3=hwEssayStage(it.name)===3;   /* vT317 第3次的「免登记」是系统自动写的，反选不能把它取消 */
   var plan=stu.map(function(s){
     var rec=m[hwKey(s.姓名,it)];
+    if(rec&&essay3&&hwLvNorm(fval(rec,'等级'))==='免登记')return null;
     return rec?{name:s.姓名,action:'del',rid:recId(rec)}:{name:s.姓名,action:'add'};
-  });
+  }).filter(function(x){return !!x});
   var del=plan.filter(function(x){return x.action==='del'}).length;
-  var add=plan.length-del;
-  if(!del&&!add)return toastMsg('这一列没有学生');
-  if(!confirm('反选「'+it.name+'」：\n· 已登记 '+del+' 人 → 取消登记\n· 未登记 '+add+' 人 → 登记为「'+HW_LV+'」\n\n继续？'))return;
+  var add=plan.filter(function(x){return x.action==='add'}).length;
+  if(!del&&!add)return toastMsg('这一列没有可反选的学生');
+  if(!confirm('反选「'+it.name+'」：\n· 已登记 '+del+' 人 → 取消登记\n· 未登记 '+add+' 人 → 登记为「'+HW_LV+'」\n'+(essay3?'\n（「免登记」的同学不参与反选，保持不动）\n':'')+'\n继续？'))return;
   hwBatchRun(it,plan,'⇄ 反选完成：取消 '+del+' 人、登记 '+add+' 人');
 }
 function hwBatchClear(){
   var it=hwBatchCurItem(); if(!it)return toastMsg('还没有作业列');
   var m=hwMapRows(), stu=hwRoster();
-  var plan=stu.filter(function(s){return !!m[hwKey(s.姓名,it)]}).map(function(s){
+  var essay3=hwEssayStage(it.name)===3;   /* vT317 免登记不进清空 */
+  var plan=stu.filter(function(s){
+    var rec=m[hwKey(s.姓名,it)];
+    if(!rec)return false;
+    if(essay3&&hwLvNorm(fval(rec,'等级'))==='免登记')return false;
+    return true;
+  }).map(function(s){
     return {name:s.姓名,action:'del',rid:recId(m[hwKey(s.姓名,it)])};
   });
-  if(!plan.length)return toastMsg('「'+it.name+'」这一列还没有登记记录');
-  if(!confirm('清空「'+it.name+'」这一列的全部登记（'+plan.length+' 条）？\n积分会随之清零，可用「↩️ 撤回清空」恢复。'))return;
+  if(!plan.length)return toastMsg('「'+it.name+'」这一列还没有可清空的登记记录');
+  if(!confirm('清空「'+it.name+'」这一列的全部登记（'+plan.length+' 条）？\n'+(essay3?'「免登记」的同学会保留。\n':'')+'积分会随之清零，可用「↩️ 撤回清空」恢复。'))return;
   hwBatchRun(it,plan,'🧹 已清空「'+it.name+'」'+plan.length+' 条');
 }
 function hwBuildItems(){
@@ -16712,10 +16850,37 @@ window.aiHwCreate=function(name,date,subject){ return hwCreateItem(name,date,sub
 function hwAddItem(){
   var subjEl=document.getElementById('hwSubj');
   var subj=subjEl?subjEl.value:'语文';
-  var r=hwCreateItem((document.getElementById('hwName').value||''),(document.getElementById('hwDate').value||''),subj);
+  var kindEl=document.getElementById('hwKind');
+  var kind=kindEl?kindEl.value:'normal';
+  var name=document.getElementById('hwName').value||'';
+  var date=document.getElementById('hwDate').value||'';
+  var r=kind==='essay'?hwCreateEssay(name,date,subj):hwCreateItem(name,date,subj);
   if(!r.ok){toastMsg(r.msg);return}
   document.getElementById('hwName').value='';
-  toastMsg(r.msg+'，去拍几本就登记好了');
+  toastMsg(r.msg+(kind==='essay'?'，先做第1次收齐登记':'，去拍几本就登记好了'));
+}
+/* 新建「作文三次登记」：一次生成三列，并把当前列聚焦到第1次收齐 */
+function hwCreateEssay(base,date,subject){
+  base=hwEssayBase(base);
+  if(!base)return {ok:false,msg:'先填作文名称，如：第六单元作文'};
+  var made=[],dup=[];
+  for(var st=1;st<=3;st++){
+    var n=hwEssayStageName(base,st);
+    var r=hwCreateItem(n,date,subject);
+    if(r.ok)made.push(n);else dup.push(n);
+  }
+  if(!made.length)return {ok:false,msg:'这三列已经建过了（'+dup.join(' / ')+'）'};
+  try{hwFocusItem({name:hwEssayStageName(base,1),date:date})}catch(e){}
+  return {ok:true,msg:'已建作文三列：'+made.join(' / '),essay:base,stage1:hwEssayStageName(base,1)};
+}
+/* 切换「普通作业 / 作文」时改输入提示与按钮文案 */
+function hwKindChanged(){
+  var kindEl=document.getElementById('hwKind');
+  var kind=kindEl?kindEl.value:'normal';
+  var nm=document.getElementById('hwName');
+  var btn=document.getElementById('hwAddBtn');
+  if(nm)nm.placeholder=kind==='essay'?'作文名称，如：第六单元作文（自动生成三次登记列）':'作业名称，如：第一单元听写';
+  if(btn)btn.textContent=kind==='essay'?'➕ 新建作文三列':'➕ 新建作业列';
 }
 /* 删除一整列作业（含该列所有学生的登记记录）。仅删本机数据表记录，
    其它端会在下一轮同步按墓碑清掉；科目映射里这一列也一并移除。 */
@@ -16849,10 +17014,23 @@ function hwStampWebWrite(name, item, lv, score, remark){
 }
 function hwToggleCell(td,name,item){
   if(!HW_MODE){toastMsg('👀 现在是浏览模式，先点「✍️ 开始登记」才能涂色');return}
+  /* vT317 作文三次登记：点格子时把「当前列」切到这列，等级按钮跟着换；
+     当前等级不属于本阶段（如拿着一堆普通作业的「欠佳」去点第1次列）就落到本阶段第一档 */
+  var st=hwEssayStage(item.name)||0;
+  if(st){
+    try{hwFocusItem(item)}catch(e){hwLvBar(st)}
+    if((HW_LV_SET[st]||[]).indexOf(hwLvNorm(HW_LV))<0){
+      HW_LV=(HW_LV_SET[st]||['未交'])[0];hwSetLv(HW_LV);
+      toastMsg('作文第'+st+'次只登记「'+HW_LV_SET[st].map(function(x){return hwLvName(x)}).join(' / ')+'」，已切到「'+hwLvName(HW_LV)+'」');
+    }
+  }else if(HW_LV_SET[0].indexOf(hwLvNorm(HW_LV))<0){
+    HW_LV='优';hwSetLv('优');
+  }
   var k=hwKey(name,item);
   var m=hwMapRows();
   var had=m[k];
   var oldLv=had?fval(had,'等级'):'';
+  var isCancel=!!(had&&hwLvNorm(oldLv)===hwLvNorm(HW_LV));   /* vT317：取消动作要和「改判」区分，联动免登记时用 */
   if(HW_BUSY[k])return;
   if(!dbReady){toastMsg('⚠️ 未连接数据表');return}
   HW_BUSY[k]=1;td.classList.add('busy');
@@ -16896,9 +17074,17 @@ function hwToggleCell(td,name,item){
   }
   task.then(function(){
     delete HW_BUSY[k];
-    renderHW();renderStu();
-    setTimeout(function(){try{renderHome()}catch(e){}},0);
-    try{wbPushNow()}catch(e){}   /* vT210 秒级上云：作业登记写完立即推 Gitee + 通知桌面 */
+    var after=function(){
+      renderHW();renderStu();
+      setTimeout(function(){try{renderHome()}catch(e){}},0);
+      try{wbPushNow()}catch(e){}   /* vT210 秒级上云：作业登记写完立即推 Gitee + 通知桌面 */
+    };
+    /* vT317 第2次列：优秀 → 第3次自动写「免登记」；改判非优秀/取消 → 撤掉那条免登记 */
+    if(st===2){
+      hwEssayFreeSync(name,item,!isCancel&&hwLvNorm(HW_LV)==='优').then(after,function(){after()});
+    }else{
+      after();
+    }
   }).catch(function(err){
     console.error('[database] 作业登记写入失败:',err);
     delete HW_BUSY[k];td.classList.remove('busy');
@@ -17058,6 +17244,7 @@ function renderHW(){
   box.appendChild(thead);box.appendChild(tbody);
   hwPaintMode();
   hwBatchFill();
+  try{hwLvBar(hwCurStage())}catch(_lve){}   /* vT317：等级按钮按当前列的阶段切换 */
   hwRenderStat(stu,m,items);
   renderIgnoreBars();
   try{scnPaintItems();scnPaintList()}catch(e){}
@@ -17083,15 +17270,17 @@ function hwRenderStat(stu,m,items){
     host.appendChild(_wk);
   }catch(_we){}
   (items||HW_ITEMS).forEach(function(it){
-    var c={'优':0,'良':0,'中':0,'差':0,'补':0,'超时未交':0,'未交':0};
+    var c={};
     stu.forEach(function(s){
       var rec=m[hwKey(s.姓名,it)];
       var lv=rec?fval(rec,'等级'):'';
-      lv=hwLvNorm(lv);if(lv&&c[lv]!=null)c[lv]++;   /* vT146 兼容新词 */
+      lv=hwLvNorm(lv);if(lv)c[lv]=(c[lv]||0)+1;   /* vT146 兼容新词；vT317 动态累加（新增已交/修改/重写/免登记） */
     });
     /* vT306 未交 = 无登记 或 登记为「未交」（两者合并显示）；超时未交仍单列。
-       未交人数 = 总数 − 所有"已交"档位（未交档位不算已交，故不在减数里）。 */
-    var undone=stu.length-c['优']-c['良']-c['中']-c['差']-c['补']-c['超时未交'];
+       vT317 未交人数 = 总数 − 所有"已交"档位（未交档位不算已交，故不在减数里）。 */
+    var doneN=0;HW_DONE_LV.forEach(function(k){doneN+=(c[k]||0)});
+    var undone=stu.length-doneN;
+    var _st=hwEssayStage(it.name);
     var card=el('div','pill b');
     card.style.fontWeight='400';
     card.appendChild(document.createTextNode(it.name+'　'));
@@ -17101,14 +17290,27 @@ function hwRenderStat(stu,m,items){
       _pwEl.style.cssText='font-size:11px;color:#7c8894;font-weight:400';
       card.appendChild(_pwEl);
     }
-    card.appendChild(el('b',null,c['优']));card.appendChild(document.createTextNode(' 优秀 · '));
-    card.appendChild(el('b',null,c['良']));card.appendChild(document.createTextNode(' 不错 · '));
-    card.appendChild(el('b',null,c['中']));card.appendChild(document.createTextNode(' 合格 · '));
-    card.appendChild(el('b',null,c['差']));card.appendChild(document.createTextNode(' 欠佳 · '));
-    card.appendChild(el('b',null,c['补']));card.appendChild(document.createTextNode(' 补交'));
-    if(c['超时未交']){
-      card.appendChild(el('b','x',c['超时未交']));
-      card.appendChild(document.createTextNode(' 超时'));
+    if(_st===1){
+      card.appendChild(el('b',null,c['已交']||0));card.appendChild(document.createTextNode(' 已交'));
+    }else if(_st===2){
+      card.appendChild(el('b',null,c['优']||0));card.appendChild(document.createTextNode(' 优秀 · '));
+      card.appendChild(el('b',null,c['良']||0));card.appendChild(document.createTextNode(' 不错 · '));
+      card.appendChild(el('b',null,c['修改']||0));card.appendChild(document.createTextNode(' 修改 · '));
+      card.appendChild(el('b',null,c['重写']||0));card.appendChild(document.createTextNode(' 重写'));
+    }else if(_st===3){
+      card.appendChild(el('b',null,c['优']||0));card.appendChild(document.createTextNode(' 优秀 · '));
+      card.appendChild(el('b',null,c['中']||0));card.appendChild(document.createTextNode(' 合格'));
+      if(c['免登记']){card.appendChild(document.createTextNode(' · '));card.appendChild(el('b',null,c['免登记']));card.appendChild(document.createTextNode(' 免登记'))}
+    }else{
+      card.appendChild(el('b',null,c['优']||0));card.appendChild(document.createTextNode(' 优秀 · '));
+      card.appendChild(el('b',null,c['良']||0));card.appendChild(document.createTextNode(' 不错 · '));
+      card.appendChild(el('b',null,c['中']||0));card.appendChild(document.createTextNode(' 合格 · '));
+      card.appendChild(el('b',null,c['差']||0));card.appendChild(document.createTextNode(' 欠佳 · '));
+      card.appendChild(el('b',null,c['补']||0));card.appendChild(document.createTextNode(' 补交'));
+      if(c['超时未交']){
+        card.appendChild(el('b','x',c['超时未交']));
+        card.appendChild(document.createTextNode(' 超时'));
+      }
     }
     if(undone)card.appendChild(document.createTextNode(' · 未交 '+undone));   /* vT306 原「待登记」改「未交」：含无登记 + 登记为未交 */
     host.appendChild(card);
@@ -17394,6 +17596,13 @@ function scnCommit(){
   if(!it){toastMsg('先在「作业登记」里新建一列作业，再回来扫描');return}
   if(!dbReady){toastMsg('⚠️ 数据表还没连上，稍等一下再点');return}
   var lv=SCN_STATE.lv;
+  /* vT317 作文列按阶段收窄等级：第1次只可能是「已交」，拿着「优秀」去扫会被纠成「已交」 */
+  var _sst=hwEssayStage(it.name)||0;
+  if((HW_LV_SET[_sst]||[]).indexOf(hwLvNorm(lv))<0){
+    lv=(HW_LV_SET[_sst]||['未交'])[0];
+    scnSetLv(lv);
+    toastMsg('这一列是作文第'+_sst+'次，扫码等级已切到「'+hwLvName(lv)+'」');
+  }
   var btn=document.getElementById('scnCommitBtn');
   SCN_STATE.busy=true;
   scnStatus('正在写入…');
@@ -17429,7 +17638,7 @@ function scnWriteOne(name,item,lv){
     var rid=recId(had);
     return db.updateRecord({databaseId:HW_DB,recordId:rid,
       properties:{'等级':{select:lv},'分值':{number:HW_SCORE[lv]},'备注':{text:'扫码登记'}}})
-      .then(function(){HW_ROWS.forEach(function(x){if(recId(x)===rid){x['等级']=lv;x['分值']=HW_SCORE[lv]}});hwStampWebWrite(name,item,lv,HW_SCORE[lv],'扫码登记');if(typeof ptwSchedule==='function')ptwSchedule();});
+      .then(function(){HW_ROWS.forEach(function(x){if(recId(x)===rid){x['等级']=lv;x['分值']=HW_SCORE[lv]}});hwStampWebWrite(name,item,lv,HW_SCORE[lv],'扫码登记');if(typeof ptwSchedule==='function')ptwSchedule();return (hwEssayStage(item.name)===2&&hwLvNorm(lv)==='优')?hwEssayFreeSync(name,item,true):true;});
   }
   return db.addRecord({databaseId:HW_DB,properties:{
     '日期':{date:hwDateOnly(item.date)||ymd(new Date())},
@@ -17444,6 +17653,7 @@ function scnWriteOne(name,item,lv){
     hwSubjSet(item.name,item.date,item.subject||'语文');   /* 记住本列科目，工作台主页据此过滤 */
     hwStampWebWrite(name,item,lv,HW_SCORE[lv],'扫码登记');   /* vT305 */
     if(typeof ptwSchedule==='function')ptwSchedule();
+    return (hwEssayStage(item.name)===2&&hwLvNorm(lv)==='优')?hwEssayFreeSync(name,item,true):true;   /* vT317 */
   });
 }
 /* 手机没有摄像头权限时，还能手动输学号补录 */
@@ -23339,9 +23549,9 @@ try {
    WB_MY_VER 只管显示，两者不要混用，否则自动刷新会再次失效。
    ★ vT275 起恢复维护：WB_VER_TAG 必须跟着每次发版 +1（与 WB_MY_VER 的 vTnnn 数字保持一致），
      它长期停在 v257 时，云端 releaseVer 也永远是 v257 → 旧标签页自检从不触发、形同虚设。 */
-var WB_VER_TAG = 'v316';
-var WB_MY_VER = '优化版 vT316 · 超时未交播报放宽到近一个月';
-var WB_BUILD_DATE = '12-02', WB_BUILD_NO = '2.6.302';
+var WB_VER_TAG = 'v317';
+var WB_MY_VER = '优化版 vT317 · 作文三次登记';
+var WB_BUILD_DATE = '12-03', WB_BUILD_NO = '2.6.303';
 try{wbPaintVer()}catch(_){}   /* 2.6.60 解析到此处即刷新标题栏版本号 */
 function wbVerPutInline() { return WB_MY_VER; }   /* 发布标记：写回时挂在 doc 顶层 */
 function wbPaintVer(){
