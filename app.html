@@ -17528,6 +17528,9 @@ function scnCamStop(){
 }
 function scnGrabFrame(v){
   if(!v||!v.videoWidth)return;
+  /* 2.6.309 防积压：上一帧还没解完就跳过这一拍。解码在主线程跑，连续扫 3~4 本后
+     积压的解码把 UI 卡住，老师体感就是「录入几本之后越来越卡」。 */
+  if(SCN_DECODE_BUSY)return;
   var cv=document.getElementById('scnWork')||document.createElement('canvas');
   cv.id='scnWork';
   var W=Math.min(1000,v.videoWidth),H=Math.round(v.videoHeight*W/v.videoWidth);
@@ -17536,7 +17539,9 @@ function scnGrabFrame(v){
   cx.drawImage(v,0,0,W,H);
   var d;
   try{d=cx.getImageData(0,0,W,H)}catch(e){return}
-  scnDecode(d).then(function(codes){
+  SCN_DECODE_BUSY=true;
+  scnDecode(d,true).then(function(codes){
+    SCN_DECODE_BUSY=false;
     if(!codes.length)return;
     var added=0;
     codes.forEach(function(c){
@@ -17545,11 +17550,18 @@ function scnGrabFrame(v){
     });
     if(added){scnPaintList();scnStatus('刚刚加入了 '+added+' 人，继续对下一本')}
     else scnStatus('这几张已经识别过了，换下一本');
-  });
+  },function(){SCN_DECODE_BUSY=false});
 }
-/* 图像解码：先原图，再放大 1.6 倍（远处的小码也能认） */
-function scnDecode(imgData){
-  var opts={tryHarder:true,tryRotate:true,tryDownscale:true,tryInvert:true};
+/* 图像解码：先原图，再放大 1.6 倍（远处的小码也能认）
+   2.6.309 lite=true（摄像头连续扫）：学号贴纸是 QR 码，不需要 tryHarder/tryRotate/tryInvert，
+   也不做 1.6 倍放大重试 —— 轻参数把单帧解码从几百毫秒压到几十毫秒，消除连续扫码卡顿；
+   选照片/传文件模式仍是重参数，保证一次性的识别率。 */
+var SCN_DECODE_BUSY=false;
+var _scnTmpCv=null;
+function scnDecode(imgData,lite){
+  var opts=lite
+    ? {tryHarder:false,tryRotate:false,tryDownscale:true,tryInvert:false}
+    : {tryHarder:true,tryRotate:true,tryDownscale:true,tryInvert:true};
   function pick(rows){
     if(!rows||!rows.length)return [];
     return rows.map(function(r){return r.text||''});
@@ -17557,22 +17569,23 @@ function scnDecode(imgData){
   if(!window.ZXingWASM)return Promise.resolve([]);
   /* vT67 内核按需加载：万一用户刚进扫码页就立刻拍照，等加载完成后自动重试一次 */
   if(!window.__SCN_WASM__) return scnEnsureWasm().then(function(ok){
-    return ok ? scnDecode(imgData) : [];
+    return ok ? scnDecode(imgData,lite) : [];
   });
   return Promise.resolve()
     .then(function(){return ZXingWASM.readBarcodesFromImageData(imgData,opts)})
     .then(function(rows){
       if(rows&&rows.length)return pick(rows);
+      if(lite)return [];   /* 摄像头连续扫：轻参数解不到就等下一帧，不再做放大重试 */
       /* 再试一次放大版：桌面端拍的小图或离得远的码 */
       var cv=document.getElementById('scnWork2')||document.createElement('canvas');
       cv.id='scnWork2';
       var w=Math.round(imgData.width*1.6),h=Math.round(imgData.height*1.6);
       cv.width=w;cv.height=h;
       var cx=cv.getContext('2d',{willReadFrequently:true});
-      var tmp=document.createElement('canvas');
-      tmp.width=imgData.width;tmp.height=imgData.height;
-      tmp.getContext('2d').putImageData(imgData,0,0);
-      cx.drawImage(tmp,0,0,w,h);
+      if(!_scnTmpCv)_scnTmpCv=document.createElement('canvas');   /* 2.6.309 复用，不再每帧新建 */
+      _scnTmpCv.width=imgData.width;_scnTmpCv.height=imgData.height;
+      _scnTmpCv.getContext('2d').putImageData(imgData,0,0);
+      cx.drawImage(_scnTmpCv,0,0,w,h);
       return ZXingWASM.readBarcodesFromImageData(cx.getImageData(0,0,w,h),opts)
         .then(function(r2){return pick(r2)},function(){return []});
     })
@@ -23592,9 +23605,9 @@ try {
    WB_MY_VER 只管显示，两者不要混用，否则自动刷新会再次失效。
    ★ vT275 起恢复维护：WB_VER_TAG 必须跟着每次发版 +1（与 WB_MY_VER 的 vTnnn 数字保持一致），
      它长期停在 v257 时，云端 releaseVer 也永远是 v257 → 旧标签页自检从不触发、形同虚设。 */
-var WB_VER_TAG = 'v325';
-var WB_MY_VER = '优化版 vT325 · 作文登记：跨日期识别同一次作文不重复建列 + 第1次收齐加补交/超时';
-var WB_BUILD_DATE = '12-04', WB_BUILD_NO = '2.6.308';
+var WB_VER_TAG = 'v326';
+var WB_MY_VER = '优化版 vT326 · 扫码录入提速：摄像头连续扫码不再越扫越卡';
+var WB_BUILD_DATE = '12-04', WB_BUILD_NO = '2.6.309';
 try{wbPaintVer()}catch(_){}   /* 2.6.60 解析到此处即刷新标题栏版本号 */
 function wbVerPutInline() { return WB_MY_VER; }   /* 发布标记：写回时挂在 doc 顶层 */
 function wbPaintVer(){
