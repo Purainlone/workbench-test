@@ -62,8 +62,8 @@
 <body>
 <div class="wrap">
   <header>
-    <h1>幼年灵宠 · 动态预览<small>白底不透明 720p · 01 IDLE / 03 INTERACT</small></h1>
-    <p class="lead">改成<b>白底 MP4</b>，不再走透明 Alpha 解码；一次只播一只，播放更稳。<br>宠物卡、家园卡和预览页统一白底，白边与紫边直接融进背景。</p>
+    <h1>幼年灵宠 · 动态预览<small>CDN 540p 白底 · 01 IDLE / 03 INTERACT</small></h1>
+    <p class="lead">改成<b>白底 MP4</b>，不再走透明 Alpha 解码；<b>走 jsDelivr 固定 commit</b>，不用再等 Pages 的 60KB/s。<br>宠物卡、家园卡和预览页统一白底，白边与紫边直接融进背景。</p>
   </header>
 
   <nav class="tabs" id="tabs">
@@ -87,6 +87,7 @@
       <p class="sub" id="sub"></p>
       <div class="bar"><i id="bar"></i></div>
       <div class="state" id="state">常态循环中</div>
+      <div class="state" id="sq" style="font-variant-numeric:tabular-nums;color:#2b7a5b"></div>
       <div class="btns">
         <button class="btn primary" id="again" type="button">重播常态 01</button>
         <button class="btn" id="act2" type="button">互动 03</button>
@@ -95,30 +96,33 @@
     </aside>
   </main>
 
-  <footer>素材路径：Pages <code>petanim/*_white.mp4</code> · 预览 r3 · H.264 720p · 单条约 0.7~1.4MB</footer>
+  <footer>素材：jsDelivr <code>workbench-test@d36d2bf/petanim/*_white.mp4</code> · 预览 r4 · H.264 540p · 单条 0.4~0.9MB</footer>
 </div>
 
 <script>
-  var Q = 'v=128';
+  /* vT335：改走 jsDelivr 固定 commit（Pages 直连 ~60KB/s，1MB 视频要 20 秒）。
+     commit 里有六条 540p 白底 MP4；换素材要连 SHA 一起换。 */
+  var CDN = 'https://testingcf.jsdelivr.net/gh/Purainlone/workbench-test@d36d2bf7f476df1faf3881d2dab26463a59af0fc/';
+  var Q = 'v=129';
   var PETS = {
     '014': {
       name: '白驹', code: '014',
-      idle: 'petanim/gp014_teen_idle_white.mp4?' + Q,
-      act: 'petanim/gp014_teen_act_white.mp4?' + Q,
+      idle: CDN + 'petanim/gp014_teen_idle_white.mp4?' + Q,
+      act: CDN + 'petanim/gp014_teen_act_white.mp4?' + Q,
       sub: '常态 01 · 5.0s &nbsp;|&nbsp; 互动 03 · 5.0s',
       note: '用未去白边的原版素材直接烘白底；白色贴纸边融进背景，不再出现透明版的毛边。'
     },
     '017': {
       name: '九尾狐', code: '017',
-      idle: 'petanim/gp017_teen_idle_white.mp4?' + Q,
-      act: 'petanim/gp017_teen_act_white.mp4?' + Q,
+      idle: CDN + 'petanim/gp017_teen_idle_white.mp4?' + Q,
+      act: CDN + 'petanim/gp017_teen_act_white.mp4?' + Q,
       sub: '常态 01 · 5.0s &nbsp;|&nbsp; 互动 03 · 5.0s',
       note: '白底不透明，原来的白边和紫边直接融进背景；不再靠 Alpha 叠在浅绿底上。'
     },
     '071': {
       name: '鹓雏', code: '071',
-      idle: 'petanim/gp071_teen_idle_white.mp4?' + Q,
-      act: 'petanim/gp071_teen_act_white.mp4?' + Q,
+      idle: CDN + 'petanim/gp071_teen_idle_white.mp4?' + Q,
+      act: CDN + 'petanim/gp071_teen_act_white.mp4?' + Q,
       sub: '常态 01 · 3.5s &nbsp;|&nbsp; 互动 03 · 5.0s',
       note: '常态动作幅度较小，主要看尾羽与云气；互动 03 变化更明显。'
     }
@@ -171,6 +175,17 @@
     if (d) bar.style.width = Math.min(100, vid.currentTime / d * 100) + '%';
   });
   vid.addEventListener('error', function () { state.textContent = '视频加载失败，请刷新'; });
+  /* 实时画质读数：已播秒数 / 解码掉帧 / 源分辨率，方便老师肉眼确认“顺不顺” */
+  var sq = document.getElementById('sq');
+  setInterval(function () {
+    try {
+      var q = vid.getVideoPlaybackQuality ? vid.getVideoPlaybackQuality() : null;
+      var d = vid.duration || 0;
+      sq.textContent = '已播 ' + vid.currentTime.toFixed(1) + 's / ' + d.toFixed(1) + 's'
+        + ' · 分辨率 ' + vid.videoWidth + '×' + vid.videoHeight
+        + (q ? ' · 解码掉帧 ' + q.droppedVideoFrames + '/' + (q.totalVideoFrames || 0) : '');
+    } catch (e) {}
+  }, 500);
   document.getElementById('tabs').addEventListener('click', function (e) {
     var b = e.target.closest ? e.target.closest('.tab') : null;
     if (b) show(b.getAttribute('data-key'));
