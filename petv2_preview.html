@@ -38,7 +38,7 @@
 <body>
 <div class="wrap">
   <h1>第二批统一比例素材 · 预览（双角水印已清）</h1>
-  <div class="sub">8 条（4 只 × 常态+互动）· 720×720 H.264 · 锁 commit <code id="sha">6021f685…</code> · 左上/右下「豆包 AI 生成」已逐帧清除</div>
+  <div class="sub">12 条（4 只 × 3 条）· 720×720 H.264 · 锁 commit <code id="sha">6021f685…</code> · 左上/右下「豆包 AI 生成」已逐帧清除</div>
   <div class="bar">
     <label>画面色调</label>
     <button id="bgWhite" class="on">原色</button>
@@ -51,9 +51,9 @@
   <div class="warn">
     <b>这一批好在哪：</b>12 条全部是<b>统一 720×720 比例</b>（不像上一批高矮不一），底色仍是豆包直出的浅灰奶油底（约 #E6E4E6~#EDEBEC）。
     左上末段 + 右下中段的「豆包 AI 生成」已逐帧清除（白色浮雕与淡粉/青彩色都清掉，不裁头、不留补丁，银霜狼脚下冰晶保留）。
-    每只挑 1 条常态 + 1 条互动，正好合乎幼年态标准。视频按原始比例铺满卡片，无留边分界。
+    每只 3 条全部保留（含微动备选），三个两字名称对应常态/微动/互动。视频按原始比例铺满卡片，无留边分界。
   </div>
-  <div class="foot">点卡片上的两字名称即可在「常态 / 互动」间切换；点别的卡片会先暂停前一条，避免多路解码互抢。预缓存 8 条后备秒切，右侧显示实时分辨率 / 解码帧数。</div>
+  <div class="foot">点卡片上的两字名称即可在同一只的三条间切换；点别的卡片会先暂停前一条，避免多路解码互抢。预缓存 12 条后备秒切，右侧显示实时分辨率 / 解码帧数。</div>
 </div>
 <script>
 var SHA = '6021f6858f80a28384844dd60a16f04d8f6837bd';
@@ -61,27 +61,31 @@ var CDNS = [
   'https://testingcf.jsdelivr.net/gh/Purainlone/workbench-test@' + SHA + '/petv3/',
   'https://cdn.jsdelivr.net/gh/Purainlone/workbench-test@' + SHA + '/petv3/'
 ];
-/* 每只 1 常态 + 1 互动；s=源文件序号。固定 commit 即缓存失效，无 query（query 会偶发 403） */
+/* 每只 3 条（常态 / 微动 / 互动）；s=源文件序号。固定 commit 即缓存失效，无 query（query 会偶发 403） */
 var PETS = [
   { name:'白驹', id:'gp014', items:[
     { f:'s02.mp4', label:'卧云', desc:'常态 · 云上小憩，轻微呼吸、耳朵抖动' },
+    { f:'s03.mp4', label:'踏云', desc:'微动 · 低头转身、独角聚光，原地踏云' },
     { f:'s04.mp4', label:'腾空', desc:'互动 · 立定腾空、双翅全开、独角光柱爆发' }
   ]},
   { name:'九尾狐', id:'gp017', items:[
     { f:'s05.mp4', label:'舒展', desc:'常态 · 九尾轻摆，安静待机' },
+    { f:'s06.mp4', label:'回眸', desc:'微动 · 九尾渐次展开、侧首回眸' },
     { f:'s07.mp4', label:'开屏', desc:'互动 · 九尾大开屏（本批动作幅度最大）' }
   ]},
   { name:'鹓雏', id:'gp071', items:[
     { f:'s08.mp4', label:'理羽', desc:'常态 · 收翅理羽，安静待机' },
+    { f:'s09.mp4', label:'振翼', desc:'微动 · 展翅、彩虹光环流转' },
     { f:'s10.mp4', label:'破空', desc:'互动 · 振翅起飞、旋转拖光' }
   ]},
   { name:'银霜狼', id:'gp060', items:[
     { f:'s12.mp4', label:'静立', desc:'常态 · 立定待机，雪地微光' },
+    { f:'s11.mp4', label:'凝光', desc:'微动 · 雪光渐亮、耳朵轻转' },
     { f:'s01.mp4', label:'纵跃', desc:'互动 · 纵跃扑霜，四脚离地带光环' }
   ]}
 ];
 var players = [];
-/* 后台串行预热：8 条全部 fetch 成 Blob 存内存。切换时从内存读，不再等网络缓冲。
+/* 后台串行预热：12 条全部 fetch 成 Blob 存内存。切换时从内存读，不再等网络缓冲。
    jsDelivr 边缘偶发 403，fetch 失败自动换备用域名重试。 */
 var BLOB = {}, WARM_Q = [], WARM_N = 0, WARM_TOTAL = 0;
 PETS.forEach(function (pet) { pet.items.forEach(function (it) { WARM_Q.push(it.f); WARM_TOTAL++; }); });
