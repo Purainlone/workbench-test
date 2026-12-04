@@ -3193,6 +3193,12 @@ table.paper td.l{text-align:left;font-weight:600}
       #s-pet .pet-photobox img{width:100%;height:100%;object-fit:contain}
       /* vT331：幼年动态试点用 <video> 顶替静态卡面，尺寸/裁切口径与 img 一致 */
       #s-pet .pet-photobox video{width:100%;height:100%;object-fit:contain}
+      /* vT333：幼年互动视频入口。常态循环不动，点「互动」才播第 3 条，播完回常态。 */
+      #s-pet .pt-vact{position:absolute;right:3px;bottom:3px;z-index:6;border:0;border-radius:999px;
+        padding:2px 7px;font-size:10px;line-height:1.5;font-family:inherit;cursor:pointer;
+        color:#1f6f4a;background:rgba(255,255,255,.92);box-shadow:0 1px 5px rgba(24,60,42,.18)}
+      #s-pet .pt-vact.on{color:#fff;background:#0e9f9f;box-shadow:0 0 0 3px rgba(14,159,159,.16)}
+      #s-pet .pt-vact:active{transform:scale(.94)}
       #s-pet .pet-photodeco{position:absolute;inset:0;pointer-events:none}#s-pet .pet-photodeco svg{width:100%;height:100%}
       /* vT67 启灵图鉴 */
       #s-pet .codex-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:10px;margin-top:10px}
@@ -23615,9 +23621,9 @@ try {
    WB_MY_VER 只管显示，两者不要混用，否则自动刷新会再次失效。
    ★ vT275 起恢复维护：WB_VER_TAG 必须跟着每次发版 +1（与 WB_MY_VER 的 vTnnn 数字保持一致），
      它长期停在 v257 时，云端 releaseVer 也永远是 v257 → 旧标签页自检从不触发、形同虚设。 */
-var WB_VER_TAG = 'v332';
-var WB_MY_VER = '优化版 vT332 · 作业「修改」表格青色 + 白驹视频去白边';
-var WB_BUILD_DATE = '12-04', WB_BUILD_NO = '2.6.315';
+var WB_VER_TAG = 'v333';
+var WB_MY_VER = '优化版 vT333 · 三只幼年灵宠常态 + 互动视频上线';
+var WB_BUILD_DATE = '12-04', WB_BUILD_NO = '2.6.316';
 try{wbPaintVer()}catch(_){}   /* 2.6.60 解析到此处即刷新标题栏版本号 */
 function wbVerPutInline() { return WB_MY_VER; }   /* 发布标记：写回时挂在 doc 顶层 */
 function wbPaintVer(){
@@ -34505,12 +34511,16 @@ function cwInit(){
     var key = 'g' + (p.id || rel) + stage;
     PT_CX_SRCS[key] = srcs;
     /* vT330 幼年动态试点：014 白驹 / 017 九尾狐 / 071 鹓雏 已有幼年态透明 webm，
-       列表与详情图原位换成 <video> 循环播放；资源未命中时由 ptTeenAnimErr 回落静态图。 */
-    var av = ptTeenAnimUrl(p, stage);
+       列表与详情图原位换成 <video> 循环播放；资源未命中时由 ptTeenAnimErr 回落静态图。
+       vT333：每只补第 3 条互动视频——常态仍循环，点右下「互动」才播一次，播完自动回常态。 */
+    var av = ptTeenAnimUrl(p, stage, 'idle');
+    var aa = ptTeenAnimUrl(p, stage, 'act');
     if (av) {
+      var actBtn = aa ? '<button class="pt-vact" type="button" title="点一下看互动" onclick="event.stopPropagation();ptTeenAnimAct(this)">✨ 互动</button>' : '';
       return '<div class="pet-photobox" onclick="ptPetZoom(event,\'' + ptEsc(key) + '\')"><video class="pet-photo pet-video" src="' + ptEsc(av) +
-        '" poster="' + ptEsc(srcs[0]) + '" data-fallback="' + ptEsc(srcs[0]) + '" alt="' + ptEsc(p.name || '') +
-        '" autoplay loop muted playsinline onerror="ptTeenAnimErr(this)" style="object-fit:contain"></video></div>';
+        '" data-idle="' + ptEsc(av) + '"' + (aa ? ' data-act="' + ptEsc(aa) + '"' : '') +
+        ' poster="' + ptEsc(srcs[0]) + '" data-fallback="' + ptEsc(srcs[0]) + '" alt="' + ptEsc(p.name || '') +
+        '" autoplay loop muted playsinline onerror="ptTeenAnimErr(this)" onended="ptTeenAnimEnd(this)" style="object-fit:contain"></video>' + actBtn + '</div>';
     }
     return '<div class="pet-photobox" onclick="ptPetZoom(event,\'' + ptEsc(key) + '\')"><img class="pet-photo" src="' + ptEsc(srcs[0]) +
       '" data-cxk="' + ptEsc(key) + '" onerror="ptCodexImgErr(this)" alt="' + ptEsc(p.name || '') + '"></div>';
@@ -37581,21 +37591,59 @@ function cwInit(){
   ];
   /* vT330 灵宠幼年态动态素材试点：只放已完成的 3 只；常态循环在进面板时原位播放。
      文件走 Pages petanim/（ASCII 文件名），不锁 jsDelivr commit，避免 12h 缓存；
-     换素材时改 PT_ANIM_Q 即可。 */
-  var PT_ANIM_Q = 'v=125';   /* vT332 白驹素材去白边后换缓存键 */
+     换素材时改 PT_ANIM_Q 即可。
+     vT333：每只补第 3 条互动视频（01 常态 / 03 互动），点「互动」播放一次后回常态。 */
+  var PT_ANIM_Q = 'v=126';   /* vT333 三只幼年灵宠补互动视频后换缓存键 */
   var PT_TEEN_ANIM = {
-    gp014: 'petanim/gp014_teen_idle.webm',
-    gp017: 'petanim/gp017_teen_idle.webm',
-    gp071: 'petanim/gp071_teen_idle.webm'
+    gp014: { idle: 'petanim/gp014_teen_idle.webm', act: 'petanim/gp014_teen_act.webm' },
+    gp017: { idle: 'petanim/gp017_teen_idle.webm', act: 'petanim/gp017_teen_act.webm' },
+    gp071: { idle: 'petanim/gp071_teen_idle.webm', act: 'petanim/gp071_teen_act.webm' }
   };
-  function ptTeenAnimUrl(p, stage) {
+  function ptTeenAnimUrl(p, stage, kind) {
     if (stage !== 'teen') return '';
     var id = 'gp' + String((p && p.id) || '').slice(-3);
-    var rel = PT_TEEN_ANIM[id];
+    var it = PT_TEEN_ANIM[id];
+    var rel = it && (kind === 'act' ? it.act : it.idle);
     return rel ? PT_CODEX_BASE + rel + '?' + PT_ANIM_Q : '';
+  }
+  function ptTeenAnimBtn(v) {
+    try { return v && v.parentNode && v.parentNode.querySelector ? v.parentNode.querySelector('.pt-vact') : null; }
+    catch (e) { return null; }
+  }
+  function ptTeenAnimAct(btn) {
+    var v = null;
+    try { v = btn && btn.parentNode ? btn.parentNode.querySelector('video.pet-video') : null; } catch (e) {}
+    if (!v || v.getAttribute('data-acton') === '1') return;
+    var act = v.getAttribute('data-act');
+    if (!act) return;
+    try {
+      v.setAttribute('data-acton', '1');
+      v.loop = false;
+      v.src = act;
+      v.load();
+      var pr = v.play();
+      if (pr && pr.catch) pr.catch(function () {});
+      btn.classList.add('on');
+      btn.textContent = '互动中';
+    } catch (e) {}
+  }
+  function ptTeenAnimEnd(v) {
+    if (!v || v.getAttribute('data-acton') !== '1') return;
+    v.setAttribute('data-acton', '');
+    try {
+      v.loop = true;
+      v.src = v.getAttribute('data-idle') || '';
+      v.load();
+      var pr = v.play();
+      if (pr && pr.catch) pr.catch(function () {});
+    } catch (e) {}
+    var btn = ptTeenAnimBtn(v);
+    if (btn) { btn.classList.remove('on'); btn.textContent = '✨ 互动'; }
   }
   function ptTeenAnimErr(v) {
     try {
+      var btn = ptTeenAnimBtn(v);
+      if (btn) btn.remove();
       var img = document.createElement('img');
       img.className = 'pet-photo';
       img.src = v.getAttribute('data-fallback') || '';
@@ -37604,6 +37652,8 @@ function cwInit(){
     } catch (e) {}
   }
   window.ptTeenAnimErr = ptTeenAnimErr;
+  window.ptTeenAnimAct = ptTeenAnimAct;
+  window.ptTeenAnimEnd = ptTeenAnimEnd;
   var PT_CX_SRCS = {};
   /* vT116：jsDelivr @main 分支快照会缓存旧卡面（换图后 12h 不更新），
      故镜像源锁定到含新卡的 commit；换卡面时同步改这里的 SHA 与 PT_CX_Q。
