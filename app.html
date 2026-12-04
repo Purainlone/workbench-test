@@ -15754,9 +15754,9 @@ var HW_MARK={'优':'优秀','良':'不错','中':'合格','差':'欠佳','补':'
 var HW_LV_NAME={'优':'优秀','良':'不错','中':'合格','差':'欠佳','补':'补交','超时未交':'超时未交','未交':'未交','已交':'已交','修改':'修改','重写':'重写','免登记':'免登记'};
 var HW_LV_ALIAS={'优秀':'优','不错':'良','合格':'中','欠佳':'差','补交':'补'};
 /* vT317 作文三次登记：三个阶段各自只允许一组等级（键 0 = 普通作业）。
-   第1次只查收齐；第2次批改（优秀/不错/修改/重写/未交）；第3次修改后（优秀/合格/未交）。
+   第1次收齐（vT325 加 补交−1/超时−2）；第2次批改（优秀/不错/修改/重写/未交）；第3次修改后（优秀/合格/未交）。
    「免登记」不提供给老师手动点，只由「第2次优秀」自动写入第3次列。 */
-var HW_LV_SET={0:['优','良','中','差','补','超时未交','未交'],1:['已交','未交'],2:['优','良','修改','重写','未交'],3:['优','中','未交']};
+var HW_LV_SET={0:['优','良','中','差','补','超时未交','未交'],1:['已交','补','超时未交','未交'],2:['优','良','修改','重写','未交'],3:['优','中','未交']};
 var HW_LV_LABEL={'优':'优秀 +2','良':'不错 +1','中':'合格 0','差':'欠佳 −1','补':'补交 −1','超时未交':'超时 −2','未交':'未交 0','已交':'已交 0','修改':'修改 0','重写':'重写 0','免登记':'免登记'};
 /* 算「已交」的档位（未交不计）；作文各阶段三个档位都算已交 */
 var HW_DONE_LV=['优','良','中','差','补','超时未交','已交','修改','重写','免登记'];
@@ -16602,15 +16602,17 @@ function hwMarkAllOverdue(){
   var split=hwAutoSplit(),items=HW_SHOW_AUTO?HW_ITEMS:split.vis;
   if(!items.length){toastMsg('还没有作业列');return}
   var it=hwBatchCurItem()||items[items.length-1];   /* vT315：按批量下拉选中的作业，不再固定最新列 */
-  /* vT317 作文列不扣分：第1次只查收齐，剩下的一律记「未交」0 分，不写「超时未交」−2 */
+  /* vT317 作文列不扣分 → vT325 调整：第1次收齐加「补交−1/超时−2」两档后，一键余下也跟普通列
+     同口径记「超时未交」−2；第2次批改/第3次修改后仍记「未交」0 分不扣分 */
   var _est=hwEssayStage(it.name)||0;
-  var markLv=_est?'未交':'超时未交', markScore=_est?0:-2;
+  var _soft=(_est===2||_est===3);
+  var markLv=_soft?'未交':'超时未交', markScore=_soft?0:-2;
   var m=hwMapRows();
   var roster=hwRoster();   /* vT100 登记名单已排除方浩轩/柯骏豪，一键超时未交自然也不会碰他们 */
   var remain=roster.filter(function(s){return !m[hwKey(s.姓名,it)]});
   if(!remain.length){toastMsg('「'+it.name+'」都已登记，没有可标记的');return}
-  if(!confirm(_est?('把「'+it.name+'」剩下 '+remain.length+' 名未登记学生记为「未交」（0 分）？'):('把「'+it.name+'」剩下 '+remain.length+' 名未登记学生记为超时未交（每人扣 2 分）？')))return;
-  toastMsg(_est?'⏳ 正在记录未交…':'⏳ 正在记录超时未交…');
+  if(!confirm(_soft?('把「'+it.name+'」剩下 '+remain.length+' 名未登记学生记为「未交」（0 分）？'):('把「'+it.name+'」剩下 '+remain.length+' 名未登记学生记为超时未交（每人扣 2 分）？')))return;
+  toastMsg(_soft?'⏳ 正在记录未交…':'⏳ 正在记录超时未交…');
   Promise.all(remain.map(function(s){
     return db.addRecord({databaseId:HW_DB,properties:{
       '日期':{date:hwDateOnly(it.date)||ymd(new Date())},
@@ -16872,19 +16874,47 @@ function hwAddItem(){
   document.getElementById('hwName').value='';
   toastMsg(r.msg+(kind==='essay'?'，先做第1次收齐登记':'，去拍几本就登记好了'));
 }
-/* 新建「作文三次登记」：一次生成三列，并把当前列聚焦到第1次收齐 */
+/* 新建「作文三次登记」：一次生成三列，并把当前列聚焦到第1次收齐。
+   vT325 跨日期识别同一次作文：同前缀的阶段列（任意日期）都算同一篇——
+   只补缺的列，绝不重复建；三列都在时不再新建，直接聚焦下一个该登记的阶段。 */
 function hwCreateEssay(base,date,subject){
   base=hwEssayBase(base);
   if(!base)return {ok:false,msg:'先填作文名称，如：第六单元作文'};
-  var made=[],dup=[];
+  var exist={};
+  HW_ITEMS.forEach(function(x){
+    var st=hwEssayStage(x.name);
+    if(st&&hwEssayBase(x.name)===base){
+      if(!exist[st]||hwDateOnly(x.date)>hwDateOnly(exist[st].date))exist[st]={name:x.name,date:hwDateOnly(x.date)};
+    }
+  });
+  var made=[],have=[];
   for(var st=1;st<=3;st++){
+    if(exist[st]){have.push(st);continue}
     var n=hwEssayStageName(base,st);
     var r=hwCreateItem(n,date,subject);
-    if(r.ok)made.push(n);else dup.push(n);
+    if(r.ok){made.push(st);exist[st]={name:n,date:hwDateOnly(date)}}
+    else{
+      var found=HW_ITEMS.some(function(x){return x.name===n&&hwDateOnly(x.date)===hwDateOnly(date)});
+      if(found){have.push(st);exist[st]={name:n,date:hwDateOnly(date)}}
+      else return {ok:false,msg:r.msg};
+    }
   }
-  if(!made.length)return {ok:false,msg:'这三列已经建过了（'+dup.join(' / ')+'）'};
-  try{hwFocusItem({name:hwEssayStageName(base,1),date:date})}catch(e){}
-  return {ok:true,msg:'已建作文三列：'+made.join(' / '),essay:base,stage1:hwEssayStageName(base,1)};
+  /* 聚焦：第一个还有未登记学生的阶段列；全部登记完则回最早存在的阶段列 */
+  var m=hwMapRows(),focus=null,anyPend=false;
+  for(var st=1;st<=3;st++){
+    var c=exist[st];if(!c)continue;
+    var pend=hwRoster().some(function(s){return !m[hwKey(s.姓名,c.name)]});
+    if(pend){focus=c;anyPend=true;break}
+  }
+  if(!focus){for(var st=1;st<=3;st++)if(exist[st]){focus=exist[st];break}}
+  try{if(focus)hwFocusItem({name:focus.name,date:focus.date})}catch(e){}
+  var msg;
+  if(!have.length)msg='已建作文三列，先做第1次收齐登记';
+  else if(!made.length)msg=anyPend
+    ?'这是同一次作文（三列已建过），已跳到「'+(focus?focus.name:'')+'」继续登记'
+    :'「'+base+'」三次登记都已完成';
+  else msg='识别到同一次作文（第'+have.join('/')+'次列已建），已补齐第'+made.join('/')+'次列';
+  return {ok:true,msg:msg,essay:base,stage1:hwEssayStageName(base,1)};
 }
 /* 切换「普通作业 / 作文」时改输入提示与按钮文案 */
 function hwKindChanged(){
@@ -23562,9 +23592,9 @@ try {
    WB_MY_VER 只管显示，两者不要混用，否则自动刷新会再次失效。
    ★ vT275 起恢复维护：WB_VER_TAG 必须跟着每次发版 +1（与 WB_MY_VER 的 vTnnn 数字保持一致），
      它长期停在 v257 时，云端 releaseVer 也永远是 v257 → 旧标签页自检从不触发、形同虚设。 */
-var WB_VER_TAG = 'v322';
-var WB_MY_VER = '优化版 vT322 · 家园放大改素色卡片（与桌面同款）';
-var WB_BUILD_DATE = '12-03', WB_BUILD_NO = '2.6.307';
+var WB_VER_TAG = 'v325';
+var WB_MY_VER = '优化版 vT325 · 作文登记：跨日期识别同一次作文不重复建列 + 第1次收齐加补交/超时';
+var WB_BUILD_DATE = '12-04', WB_BUILD_NO = '2.6.308';
 try{wbPaintVer()}catch(_){}   /* 2.6.60 解析到此处即刷新标题栏版本号 */
 function wbVerPutInline() { return WB_MY_VER; }   /* 发布标记：写回时挂在 doc 顶层 */
 function wbPaintVer(){
