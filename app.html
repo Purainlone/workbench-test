@@ -23622,9 +23622,9 @@ try {
    WB_MY_VER 只管显示，两者不要混用，否则自动刷新会再次失效。
    ★ vT275 起恢复维护：WB_VER_TAG 必须跟着每次发版 +1（与 WB_MY_VER 的 vTnnn 数字保持一致），
      它长期停在 v257 时，云端 releaseVer 也永远是 v257 → 旧标签页自检从不触发、形同虚设。 */
-var WB_VER_TAG = 'v335';
-var WB_MY_VER = '优化版 vT335 · 幼年灵宠改 CDN 540p 白底视频，彻底不卡';
-var WB_BUILD_DATE = '12-04', WB_BUILD_NO = '2.6.318';
+var WB_VER_TAG = 'v336';
+var WB_MY_VER = '优化版 vT336 · 幼年灵宠 CDN 加速 + 首帧先出静图，不白屏不卡顿';
+var WB_BUILD_DATE = '12-04', WB_BUILD_NO = '2.6.319';
 try{wbPaintVer()}catch(_){}   /* 2.6.60 解析到此处即刷新标题栏版本号 */
 function wbVerPutInline() { return WB_MY_VER; }   /* 发布标记：写回时挂在 doc 顶层 */
 function wbPaintVer(){
@@ -34522,8 +34522,9 @@ function cwInit(){
       var av2 = ptTeenAnimUrl(p, stage, 'idle', true);
       var aa2 = aa ? ptTeenAnimUrl(p, stage, 'act', true) : '';
       var actBtn = aa ? '<button class="pt-vact" type="button" title="点一下看互动" onclick="event.stopPropagation();ptTeenAnimAct(this)">✨ 互动</button>' : '';
+      /* vT336：poster 用同一张静态图，首帧到位前不出现白块，也不再“空等几秒”。 */
       return '<div class="pet-photobox" onclick="ptPetZoom(event,\'' + ptEsc(key) + '\')"><video class="pet-photo pet-video" src="' + ptEsc(av) +
-        '" data-idle="' + ptEsc(av) + '"' + (aa ? ' data-act="' + ptEsc(aa) + '"' : '') +
+        '" poster="' + ptEsc(srcs[0]) + '" data-idle="' + ptEsc(av) + '"' + (aa ? ' data-act="' + ptEsc(aa) + '"' : '') +
         ' data-cdn="1" data-altidle="' + ptEsc(av2) + '"' + (aa2 ? ' data-altact="' + ptEsc(aa2) + '"' : '') +
         ' data-fallback="' + ptEsc(srcs[0]) + '" alt="' + ptEsc(p.name || '') +
         '" autoplay loop muted playsinline preload="auto" onerror="ptTeenAnimErr(this)" onended="ptTeenAnimEnd(this)" style="object-fit:contain"></video>' + actBtn + '</div>';
