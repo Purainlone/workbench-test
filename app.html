@@ -23612,9 +23612,9 @@ try {
    WB_MY_VER 只管显示，两者不要混用，否则自动刷新会再次失效。
    ★ vT275 起恢复维护：WB_VER_TAG 必须跟着每次发版 +1（与 WB_MY_VER 的 vTnnn 数字保持一致），
      它长期停在 v257 时，云端 releaseVer 也永远是 v257 → 旧标签页自检从不触发、形同虚设。 */
-var WB_VER_TAG = 'v328';
-var WB_MY_VER = '优化版 vT328 · 每周周报口径修正：作文重写不算欠佳';
-var WB_BUILD_DATE = '12-04', WB_BUILD_NO = '2.6.311';
+var WB_VER_TAG = 'v329';
+var WB_MY_VER = '优化版 vT329 · 周报小组以座位表当前分组为准（每周轮转）';
+var WB_BUILD_DATE = '12-04', WB_BUILD_NO = '2.6.312';
 try{wbPaintVer()}catch(_){}   /* 2.6.60 解析到此处即刷新标题栏版本号 */
 function wbVerPutInline() { return WB_MY_VER; }   /* 发布标记：写回时挂在 doc 顶层 */
 function wbPaintVer(){
@@ -39853,12 +39853,44 @@ function cwInit(){
    · 发言：积分流水里课堂参与类加分（座位悬浮球/积极发言/举手/课堂参与/课前展示）；
      课堂扣分单列。
    · 手动奖惩：老师手动登记的奖惩流水（含目标达成加分），竞答/灵宠消费不计入。
-   · 小组：按档案组别分组，人均口径折算小组分。
+   · 小组：以座位表当前分组为准（vT329，老师 12-04 明确：小组每周轮转，档案组别是旧数据）；
+     ACT.members 按当前制度取（g4=12 组 / g6=8 组），固定座 3 人按 fixedGroupOf 归属组并入；
+     座位档无效（不足 10 人）才回退档案组别兜底。人均口径折算小组分。
    · 最佳个人 = 作业无任何欠佳 + 有优良登记 + 本周有课堂发言（10~15 人）；
      「重点鼓励名单」= 欠佳较集中的同学（周报里用鼓励表达，不用「待提升」点名式说法）。
    小程序不下发本模块，仅网页老师端与教室桌面使用。 */
 var WKR_OFF = 0;   /* 0=本周 1=上周 */
 var WKR_NO_HW = ['柯骏豪', '方浩轩'];   /* 不参与作业统计的两位（与未交播报同口径） */
+/* vT329 周报小组来源：座位表当前分组优先。
+   ACT.members 已随 ACT_MODE（长期/临时档）加载，组号即座位表组号；
+   固定座 3 人不在 members 里，按 fixedGroupOf（随制度 g4:3/9/12、g6:8/6/2）并入；
+   座位数据不足 10 人视为无效档，返回 null 由调用方回退档案组别。 */
+function wkRSeatGroups() {
+  var out = [], n = 0;
+  try {
+    var g4 = (typeof ACT_SYS !== 'undefined' && ACT_SYS === 'g4');
+    var gcount = g4 ? 12 : 8;
+    var mem = {};
+    for (var g = 1; g <= gcount; g++) mem[String(g)] = [];
+    var src = (typeof ACT !== 'undefined' && ACT.members) ? ACT.members : {};
+    Object.keys(src).forEach(function (g) {
+      if (!mem[g]) return;   /* 只收当前制度下的组号 */
+      (src[g] || []).forEach(function (nm) {
+        nm = String(nm == null ? '' : nm).trim();
+        if (nm && mem[g].indexOf(nm) < 0) mem[g].push(nm);
+      });
+    });
+    Object.keys(ACT_FIXED_NAMES || {}).forEach(function (nm) {
+      if (typeof fixedGroupOf !== 'function') return;
+      var fg = fixedGroupOf(nm);
+      if (fg >= 1 && fg <= gcount && mem[String(fg)] && mem[String(fg)].indexOf(nm) < 0) mem[String(fg)].push(nm);
+    });
+    for (var k = 1; k <= gcount; k++) {
+      if (mem[String(k)] && mem[String(k)].length) { out.push({ no: String(k), members: mem[String(k)] }); n += mem[String(k)].length }
+    }
+  } catch (e) {}
+  return n >= 10 ? out : null;
+}
 function wkRRange(off) {
   var a = mondayOf(new Date());
   if (off) a.setDate(a.getDate() - 7 * off);
@@ -39866,11 +39898,13 @@ function wkRRange(off) {
   return { from: ymd(a), to: ymd(b) };
 }
 function wkRCollect(from, to) {
+  var seatGroups = wkRSeatGroups(), seatG = {};
+  (seatGroups || []).forEach(function (g) { g.members.forEach(function (nm) { seatG[nm] = g.no }) });
   var roster = [];
   try {
     stuRoster().forEach(function (s) {
       var nm = String(s.姓名 || '').trim(); if (!nm) return;
-      roster.push({ name: nm, group: String(s.组别 == null ? '' : s.组别).trim() || '未分组' });
+      roster.push({ name: nm, group: seatG[nm] || String(s.组别 == null ? '' : s.组别).trim() || '未分组' });
     });
   } catch (e) {}
   var excluded = {};
@@ -39939,10 +39973,10 @@ function wkRCollect(from, to) {
       else if (r.v < 0) { o.cf -= r.v; o.cfList.push(r.r) }
     });
   } catch (e) {}
-  /* ④ 小组汇总（人均口径） */
+  /* ④ 小组汇总（人均口径）；vT329 起小组以座位表当前分组为准，座位档无效回退档案组别 */
   var groups = [];
   try {
-    groupList().forEach(function (g) {
+    (seatGroups || groupList()).forEach(function (g) {
       if (!g.members || !g.members.length) return;
       var sum = { good: 0, bad: 0, speak: 0, net: 0, n: 0 };
       g.members.forEach(function (nm) {
