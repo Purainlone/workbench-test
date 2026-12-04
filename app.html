@@ -34184,7 +34184,7 @@ function cwInit(){
     var gStage = (stage === 'grad') ? 'adult' : stage;
     var gImgs = ptGrowImgsOf(pet);
     var growRel = (!isPhoto && gImgs && gImgs[gStage]) ? gImgs[gStage] : '';
-    var svg = growRel ? ptGrowPetPicHtml(pet, gStage)
+    var svg = growRel ? ptGrowPetPicHtml(pet, gStage, true)
                       : isPhoto ? (ptPetPhotoHtml(pet, 'pet-photo', stage) || '<div class="pet-photo" style="display:flex;align-items:center;justify-content:center">🖼️</div>')
                       : isCxPic ? ptCodexPetPicHtml(pet, 'pet-photo')
                       : PetCore.renderPet(def, { seed: pet.id, level: pet.level, graduated: pet.graduated, stageCfg: ptStageCfg() });
@@ -34503,7 +34503,7 @@ function cwInit(){
     if (/^(https?:|data:)/i.test(rel)) return [rel];
     return PT_CODEX_MIRRORS.map(function (b) { return ptCxUrl(b, rel); });
   }
-  function ptGrowPetPicHtml(p, stage) {
+  function ptGrowPetPicHtml(p, stage, withAct) {
     var imgs = ptGrowImgsOf(p) || null;
     var rel = imgs && (imgs[stage] || imgs.adult);
     if (!rel) return '';
@@ -34516,7 +34516,7 @@ function cwInit(){
     var av = ptTeenAnimUrl(p, stage, 'idle');
     var aa = ptTeenAnimUrl(p, stage, 'act');
     if (av) {
-      var actBtn = aa ? '<button class="pt-vact" type="button" title="点一下看互动" onclick="event.stopPropagation();ptTeenAnimAct(this)">✨ 互动</button>' : '';
+      var actBtn = (withAct && aa) ? '<button class="pt-vact" type="button" title="点一下看互动" onclick="event.stopPropagation();ptTeenAnimAct(this)">✨ 互动</button>' : '';
       return '<div class="pet-photobox" onclick="ptPetZoom(event,\'' + ptEsc(key) + '\')"><video class="pet-photo pet-video" src="' + ptEsc(av) +
         '" data-idle="' + ptEsc(av) + '"' + (aa ? ' data-act="' + ptEsc(aa) + '"' : '') +
         ' poster="' + ptEsc(srcs[0]) + '" data-fallback="' + ptEsc(srcs[0]) + '" alt="' + ptEsc(p.name || '') +
