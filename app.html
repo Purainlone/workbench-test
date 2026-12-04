@@ -1100,7 +1100,7 @@ table.sct td .del:hover{color:#c2410c}
 .hwlv button.on.x{background:#dc2626}   /* 超时未交 */
 .hwlv button.on.u{background:#6b7280}   /* vT306 未交（0 分，灰色） */
 .hwlv button.on.e{background:#1a9c5b}   /* vT317 作文第1次「已交」 */
-.hwlv button.on.m{background:#d9a305}   /* vT317 第2次「修改」 */
+.hwlv button.on.m{background:#0e9f9f}   /* vT317 第2次「修改」；vT331 改青色，避免与「良/不错」同黄混淆 */
 .hwlv button.on.w{background:#dc2626}   /* vT317 第2次「重写」 */
 .hwlv button.on.f{background:#94a3b8}   /* vT317 第3次「免登记」 */
 table.hw{border-collapse:separate;border-spacing:0;font-size:13px;width:100%}
@@ -3191,6 +3191,8 @@ table.paper td.l{text-align:left;font-weight:600}
       #s-pet .pet-photo{width:100%;height:120px;object-fit:contain;border-radius:10px;background:#f6f8fa}
       #s-pet .pet-photobox{position:relative;width:100%;height:120px;display:flex;align-items:center;justify-content:center}
       #s-pet .pet-photobox img{width:100%;height:100%;object-fit:contain}
+      /* vT331：幼年动态试点用 <video> 顶替静态卡面，尺寸/裁切口径与 img 一致 */
+      #s-pet .pet-photobox video{width:100%;height:100%;object-fit:contain}
       #s-pet .pet-photodeco{position:absolute;inset:0;pointer-events:none}#s-pet .pet-photodeco svg{width:100%;height:100%}
       /* vT67 启灵图鉴 */
       #s-pet .codex-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:10px;margin-top:10px}
@@ -3508,6 +3510,7 @@ table.paper td.l{text-align:left;font-weight:600}
       .ptfx-cd.t2 .ptfx-pic{background:linear-gradient(180deg,#faf7ff,#f1ecff)}
       .ptfx-pic .pet-photobox{height:100%;width:100%;border-radius:14px;overflow:hidden}
       .ptfx-pic img.pet-photo,.ptfx-pic img.ptfx-img{height:100%;width:100%;object-fit:contain;display:block}
+      .ptfx-pic video.pet-photo{height:100%;width:100%;object-fit:contain;display:block}
       .ptfx-noimg{font-size:64px;line-height:1}
       .ptfx-sheen{position:absolute;left:14px;right:14px;top:16px;height:188px;pointer-events:none;border-radius:14px;
         background:linear-gradient(115deg,transparent 0 40%,rgba(255,255,255,.9) 50%,transparent 60% 100%);
@@ -23612,9 +23615,9 @@ try {
    WB_MY_VER 只管显示，两者不要混用，否则自动刷新会再次失效。
    ★ vT275 起恢复维护：WB_VER_TAG 必须跟着每次发版 +1（与 WB_MY_VER 的 vTnnn 数字保持一致），
      它长期停在 v257 时，云端 releaseVer 也永远是 v257 → 旧标签页自检从不触发、形同虚设。 */
-var WB_VER_TAG = 'v329';
-var WB_MY_VER = '优化版 vT329 · 周报小组以座位表当前分组为准（每周轮转）';
-var WB_BUILD_DATE = '12-04', WB_BUILD_NO = '2.6.312';
+var WB_VER_TAG = 'v331';
+var WB_MY_VER = '优化版 vT331 · 灵宠幼年动态试点 + 周报小组四项加权';
+var WB_BUILD_DATE = '12-04', WB_BUILD_NO = '2.6.314';
 try{wbPaintVer()}catch(_){}   /* 2.6.60 解析到此处即刷新标题栏版本号 */
 function wbVerPutInline() { return WB_MY_VER; }   /* 发布标记：写回时挂在 doc 顶层 */
 function wbPaintVer(){
@@ -34501,6 +34504,14 @@ function cwInit(){
     var srcs = ptGrowImgSrcs(rel);
     var key = 'g' + (p.id || rel) + stage;
     PT_CX_SRCS[key] = srcs;
+    /* vT330 幼年动态试点：014 白驹 / 017 九尾狐 / 071 鹓雏 已有幼年态透明 webm，
+       列表与详情图原位换成 <video> 循环播放；资源未命中时由 ptTeenAnimErr 回落静态图。 */
+    var av = ptTeenAnimUrl(p, stage);
+    if (av) {
+      return '<div class="pet-photobox" onclick="ptPetZoom(event,\'' + ptEsc(key) + '\')"><video class="pet-photo pet-video" src="' + ptEsc(av) +
+        '" poster="' + ptEsc(srcs[0]) + '" data-fallback="' + ptEsc(srcs[0]) + '" alt="' + ptEsc(p.name || '') +
+        '" autoplay loop muted playsinline onerror="ptTeenAnimErr(this)" style="object-fit:contain"></video></div>';
+    }
     return '<div class="pet-photobox" onclick="ptPetZoom(event,\'' + ptEsc(key) + '\')"><img class="pet-photo" src="' + ptEsc(srcs[0]) +
       '" data-cxk="' + ptEsc(key) + '" onerror="ptCodexImgErr(this)" alt="' + ptEsc(p.name || '') + '"></div>';
   }
@@ -37568,6 +37579,31 @@ function cwInit(){
     'https://fastly.jsdelivr.net/gh/Purainlone/workbench-test@3f5618733ff811add910ff1b95cad6fb510bf777/',
     PT_CODEX_BASE
   ];
+  /* vT330 灵宠幼年态动态素材试点：只放已完成的 3 只；常态循环在进面板时原位播放。
+     文件走 Pages petanim/（ASCII 文件名），不锁 jsDelivr commit，避免 12h 缓存；
+     换素材时改 PT_ANIM_Q 即可。 */
+  var PT_ANIM_Q = 'v=124';
+  var PT_TEEN_ANIM = {
+    gp014: 'petanim/gp014_teen_idle.webm',
+    gp017: 'petanim/gp017_teen_idle.webm',
+    gp071: 'petanim/gp071_teen_idle.webm'
+  };
+  function ptTeenAnimUrl(p, stage) {
+    if (stage !== 'teen') return '';
+    var id = 'gp' + String((p && p.id) || '').slice(-3);
+    var rel = PT_TEEN_ANIM[id];
+    return rel ? PT_CODEX_BASE + rel + '?' + PT_ANIM_Q : '';
+  }
+  function ptTeenAnimErr(v) {
+    try {
+      var img = document.createElement('img');
+      img.className = 'pet-photo';
+      img.src = v.getAttribute('data-fallback') || '';
+      img.alt = v.getAttribute('alt') || '';
+      v.replaceWith(img);
+    } catch (e) {}
+  }
+  window.ptTeenAnimErr = ptTeenAnimErr;
   var PT_CX_SRCS = {};
   /* vT116：jsDelivr @main 分支快照会缓存旧卡面（换图后 12h 不更新），
      故镜像源锁定到含新卡的 commit；换卡面时同步改这里的 SHA 与 PT_CX_Q。
@@ -39855,7 +39891,10 @@ function cwInit(){
    · 手动奖惩：老师手动登记的奖惩流水（含目标达成加分），竞答/灵宠消费不计入。
    · 小组：以座位表当前分组为准（vT329，老师 12-04 明确：小组每周轮转，档案组别是旧数据）；
      ACT.members 按当前制度取（g4=12 组 / g6=8 组），固定座 3 人按 fixedGroupOf 归属组并入；
-     座位档无效（不足 10 人）才回退档案组别兜底。人均口径折算小组分。
+     座位档无效（不足 10 人）才回退档案组别兜底。
+   · 小组加权分（vT331）：参与率（发言同学占比）×25% + 作业完成率×25% +
+     作业优良率（本周作业全部优良人数占比）×25% + 小组总积分归一化×25%（最高组=100分）。
+     小组总积分含教师端小组活动结算 + 教室桌面座位表「±组」整组加分（Gitee 同步表 ga，按 id 去重）。
    · 最佳个人 = 作业无任何欠佳 + 有优良登记 + 本周有课堂发言（10~15 人）；
      「重点鼓励名单」= 欠佳较集中的同学（周报里用鼓励表达，不用「待提升」点名式说法）。
    小程序不下发本模块，仅网页老师端与教室桌面使用。 */
@@ -39897,6 +39936,29 @@ function wkRRange(off) {
   var b = new Date(a.getTime()); b.setDate(b.getDate() + 6);
   return { from: ymd(a), to: ymd(b) };
 }
+/* vT331 本周完整作业列：以视图列 HW_ITEMS 为准（含全班未登记的作业列）。
+   关键是不能只从 HW_ROWS 反推——某列全班都没登记时，完成率的分母会漏掉这一列；
+   也不能用稀疏登记行新增列——跨日期补登会造出幽灵列，把全班分母算多。
+   键含日期，避免同名作业在一周内不同日期被合并。 */
+function wkRWeekCols(from, to, rows) {
+  var seen = {}, out = [];
+  function add(date, name) {
+    var d = String(date == null ? '' : date).slice(0, 10);
+    var nm = String(name == null ? '' : name).trim();
+    if (!d || !nm || d < from || d > to) return;
+    var k = d + '|' + nm;
+    if (seen[k]) return;
+    seen[k] = 1;
+    out.push({ key: k, date: d, name: nm, grades: {}, quality: true, any: false });
+  }
+  try {
+    (typeof HW_ITEMS !== 'undefined' ? HW_ITEMS : []).forEach(function (it) { add(it.date, it.name) });
+  } catch (e) {}
+  /* 只用登记行兜底：HW_ITEMS 存在时以视图列为准，避免跨日期补登造幽灵列 */
+  if (!out.length) (rows || []).forEach(function (r) { add(r.date, r.item) });
+  out.sort(function (a, b) { return a.date.localeCompare(b.date) || a.name.localeCompare(b.name) });
+  return out;
+}
 function wkRCollect(from, to) {
   var seatGroups = wkRSeatGroups(), seatG = {};
   (seatGroups || []).forEach(function (g) { g.members.forEach(function (nm) { seatG[nm] = g.no }) });
@@ -39918,9 +39980,16 @@ function wkRCollect(from, to) {
       if (d < from || d > to) return;
       var item = String(fval(r, '作业名称') || fval(r, '作业') || '作业').trim();
       var lv = hwLvNorm(fval(r, '等级')) || '未交';
-      rows.push({ n: nm, item: item, lv: lv });
+      rows.push({ n: nm, item: item, date: d, lv: lv });
     });
   } catch (e) {}
+  /* 完整作业列（含全班未登记的列），用于完成率/优良率分母 */
+  var cols = wkRWeekCols(from, to, rows), colByKey = {};
+  cols.forEach(function (c) { colByKey[c.key] = c });
+  rows.forEach(function (r) {
+    var c = colByKey[r.date + '|' + r.item];
+    if (c) { c.grades[r.n] = r.lv; c.any = true }
+  });
   /* 列 → 各生等级；达标型判定 */
   var items = {}, order = [];
   rows.forEach(function (r) {
@@ -39933,9 +40002,14 @@ function wkRCollect(from, to) {
     for (var n in g) { any = true; if (!QAODA[g[n]]) { allOk = false; break } }
     items[it].quality = any && !allOk;   /* 没有任何登记的列不参与 */
   });
+  cols.forEach(function (c) {
+    var allOk = true;
+    Object.keys(c.grades).forEach(function (n) { if (!QAODA[c.grades[n]]) allOk = false });
+    c.quality = c.any && !allOk;
+  });
   /* ② 逐人汇总 */
   var stu = {};
-  function S(nm) { return stu[nm] || (stu[nm] = { name: nm, good: 0, goodItems: [], miss: 0, late: 0, bu: 0, cha: 0, chong: 0, badItems: [], speak: 0, speakNeg: 0, rw: 0, cf: 0, rwList: [], cfList: [] }); }
+  function S(nm) { return stu[nm] || (stu[nm] = { name: nm, good: 0, goodItems: [], miss: 0, late: 0, bu: 0, cha: 0, chong: 0, badItems: [], speak: 0, speakNeg: 0, rw: 0, cf: 0, rwList: [], cfList: [], hwDone: 0, hwExpected: 0, qualityN: 0, qualityGood: 0, allGood: false, classPoints: 0 }); }
   roster.forEach(function (s) { S(s.name).group = s.group; });
   /* vT328 口径修正：作文「重写」只是需要多改几遍，不算作业欠佳（老师 12-04 明确） */
   var BADMAP = { '未交': 'miss', '超时未交': 'late', '补': 'bu', '差': 'cha' };
@@ -39954,6 +40028,26 @@ function wkRCollect(from, to) {
       if (bk) { var o3 = S(s.name); o3[bk]++; o3.badItems.push(it + '·' + hwLvName(lv)) }
     });
   });
+  /* vT331 作业完成率 / 优良率：按完整作业列逐人统计。
+     完成=已登记且不是「未交/超时未交」（补交、欠佳、修改、重写都算已交）；
+     免登记不计应交分母；优良率只统计质量型作业列，且要求全部质量列优良、无未交。 */
+  cols.forEach(function (c) {
+    roster.forEach(function (s) {
+      if (excluded[s.name]) return;
+      var o = S(s.name), lv = c.grades[s.name];
+      if (lv === '免登记') return;
+      o.hwExpected++;
+      if (lv && lv !== '未交' && lv !== '超时未交') o.hwDone++;
+      if (c.quality) {
+        o.qualityN++;
+        if (lv === '优' || lv === '良') o.qualityGood++;
+      }
+    });
+  });
+  roster.forEach(function (s) {
+    var o = S(s.name);
+    o.allGood = o.qualityN > 0 && o.qualityGood === o.qualityN && o.hwExpected === o.hwDone;
+  });
   /* ③ 课堂发言 / 手动奖惩（积分流水） */
   try {
     stuBoardRows().forEach(function (r) {
@@ -39965,6 +40059,7 @@ function wkRCollect(from, to) {
       if (isHw || isQuiz) return;
       var o = S(r.n);
       if (isClass) {
+        o.classPoints += r.v;
         if (r.v > 0) { o.speak++; } else if (r.v < 0) { o.speakNeg++; }
         return;
       }
@@ -39973,30 +40068,94 @@ function wkRCollect(from, to) {
       else if (r.v < 0) { o.cf -= r.v; o.cfList.push(r.r) }
     });
   } catch (e) {}
-  /* ④ 小组汇总（人均口径）；vT329 起小组以座位表当前分组为准，座位档无效回退档案组别 */
+  /* ④ 小组汇总（vT331 四项加权）：参与率 / 作业完成率 / 作业优良率 / 小组总积分
+     积分来源两处：飞书小组活动表 GA_ROWS（老师端结算）+ Gitee 同步表 ga（教室桌面座位表小组加分）。
+     同一笔两处都有：按 id 优先、日期|组别|得分 签名兜底去重，绝不双倍计分。 */
+  var gaRows = [];
+  function gaNorm(date, group, score, id) {
+    var d = String(date == null ? '' : date).slice(0, 10);
+    var g = String(group == null ? '' : group).trim();
+    var v = Number(score) || 0;
+    if (!d || !g || !v) return null;
+    return { date: d, group: g, score: v, id: id ? String(id) : '', sig: d + '|' + g + '|' + v };
+  }
+  try {
+    (typeof GA_ROWS !== 'undefined' ? GA_ROWS : []).forEach(function (r) {
+      var x = gaNorm(fval(r, '日期'), fval(r, '组别'), fval(r, '得分'), r.id || r._id || r.record_id);
+      if (x) gaRows.push(x);
+    });
+  } catch (e) {}
+  var gaSeenIds = {}, gaSigLeft = {};
+  gaRows.forEach(function (x) {
+    if (x.id) gaSeenIds[x.id] = 1;
+    gaSigLeft[x.sig] = (gaSigLeft[x.sig] || 0) + 1;
+  });
+  try {
+    var gc = window.__GD_CLOUD__;
+    if (!gc && typeof localStorage !== 'undefined') {
+      var _graw = localStorage.getItem('wb_gd_cloud_v1');
+      if (_graw) gc = JSON.parse(_graw);
+    }
+    var cloudGa = gc && gc.ga;
+    if (cloudGa && cloudGa.length) {
+      cloudGa.forEach(function (r) {
+        if (!r) return;
+        var x = gaNorm(r.date || r['日期'], r.group || r['组别'], r.score != null ? r.score : r['得分'], r.id);
+        if (!x) return;
+        if (x.id && gaSeenIds[x.id]) return;
+        if (gaSigLeft[x.sig] > 0) { gaSigLeft[x.sig]--; return; }
+        gaRows.push(x);   /* 桌面新加的一笔（云端独有） */
+      });
+    }
+  } catch (e) {}
+  var gaWeek = {};
+  gaRows.forEach(function (x) {
+    if (x.date < from || x.date > to) return;
+    gaWeek[x.group] = (gaWeek[x.group] || 0) + x.score;
+  });
   var groups = [];
   try {
     (seatGroups || groupList()).forEach(function (g) {
       if (!g.members || !g.members.length) return;
-      var sum = { good: 0, bad: 0, speak: 0, net: 0, n: 0 };
+      var sum = { good: 0, bad: 0, speak: 0, speakN: 0, net: 0, classPoints: 0, hwDone: 0, hwExpected: 0, allGood: 0, hwN: 0, n: 0 };
       g.members.forEach(function (nm) {
         var o = stu[nm]; if (!o) return;
         sum.n++;
         sum.good += o.good;
         sum.bad += o.miss + o.late + o.bu + o.cha;
+        if (o.speak > 0) sum.speakN++;
         sum.speak += o.speak;
         sum.net += o.rw - o.cf;
+        sum.classPoints += o.classPoints;
+        if (!excluded[nm]) {
+          sum.hwN++;
+          sum.hwDone += o.hwDone;
+          sum.hwExpected += o.hwExpected;
+          if (o.allGood) sum.allGood++;
+        }
       });
       if (!sum.n) return;
+      var points = Math.round((sum.classPoints + sum.net + (gaWeek[g.no] || 0)) * 10) / 10;
       groups.push({
-        no: g.no, members: g.members, n: sum.n,
+        no: g.no, members: g.members, n: sum.n, hwN: sum.hwN,
+        participation: sum.n ? sum.speakN / sum.n * 100 : 0,
+        completion: sum.hwExpected ? sum.hwDone / sum.hwExpected * 100 : 0,
+        excellence: sum.hwN ? sum.allGood / sum.hwN * 100 : 0,
+        points: points,
         avgGood: sum.good / sum.n, avgBad: sum.bad / sum.n, avgSpeak: sum.speak / sum.n, avgNet: sum.net / sum.n,
-        score: Math.round((sum.good / sum.n * 3 + sum.speak / sum.n - sum.bad / sum.n * 2 + sum.net / sum.n * 0.5) * 10) / 10
+        score: 0
       });
     });
-    groups.sort(function (a, b) { return b.score - a.score });
+    var maxPoints = 0;
+    groups.forEach(function (g) { if (g.points > maxPoints) maxPoints = g.points });
+    groups.forEach(function (g) {
+      var pointsRate = maxPoints > 0 ? Math.max(0, g.points) / maxPoints * 100 : 0;
+      g.pointsRate = pointsRate;
+      g.score = Math.round((g.participation * 0.25 + g.completion * 0.25 + g.excellence * 0.25 + pointsRate * 0.25) * 10) / 10;
+    });
+    groups.sort(function (a, b) { return b.score - a.score || b.points - a.points || (Number(a.no) - Number(b.no)) });
   } catch (e) {}
-  return { from: from, to: to, stu: stu, items: items, order: order, groups: groups, roster: roster };
+  return { from: from, to: to, stu: stu, items: items, cols: cols, order: order, groups: groups, roster: roster };
 }
 function wkRBestList(C) {
   /* 最佳个人：作业无欠佳 + 有优良 + 有发言，按发言与优良折算排序；不足 10 人时放宽发言条件 */
@@ -40048,7 +40207,7 @@ function wkRText(kind, off) {
     var allGood = [];
     for (var n in C.stu) {
       var o = C.stu[n];
-      if (o.good > 0 && o.miss + o.late + o.bu + o.cha === 0) allGood.push(n);
+      if (o.allGood) allGood.push(n);
     }
     out.push('一、作业情况');
     out.push('1. 作业全部为优秀或良好（' + allGood.length + '人）：' + (allGood.join('、') || '暂无'));
@@ -40177,11 +40336,11 @@ function wkRRender() {
     var g0 = C.groups[0], gl = C.groups[C.groups.length - 1];
     h += '<div class="wkrcard wkrgood"><b>🏆 最佳小组：第' + esc(g0.no) + '组（小组分 ' + g0.score + '）</b><div class="names">' + esc(g0.members.join('、')) + '</div></div>';
     h += '<div class="wkrcard wkrwarn"><b>💪 加油小组：第' + esc(gl.no) + '组（小组分 ' + gl.score + '，下周一起加油）</b><div class="names">' + esc(gl.members.join('、')) + '</div></div>';
-    h += '<table class="sbtable"><thead><tr><th>小组</th><th>人均优良</th><th>人均发言</th><th>人均欠佳</th><th>人均奖惩净分</th><th>小组分</th></tr></thead><tbody>' +
+    h += '<table class="sbtable"><thead><tr><th>小组</th><th>参与率</th><th>作业完成率</th><th>作业优良率</th><th>小组总积分</th><th>加权分</th></tr></thead><tbody>' +
       C.groups.map(function (g) {
-        return '<tr><td class="nm">第' + esc(g.no) + '组</td><td>' + Math.round(g.avgGood * 10) / 10 + '</td><td>' + Math.round(g.avgSpeak * 10) / 10 + '</td><td>' + Math.round(g.avgBad * 10) / 10 + '</td><td>' + Math.round(g.avgNet * 10) / 10 + '</td><td style="font-weight:700">' + g.score + '</td></tr>';
+        return '<tr><td class="nm">第' + esc(g.no) + '组</td><td>' + Math.round(g.participation * 10) / 10 + '%</td><td>' + Math.round(g.completion * 10) / 10 + '%</td><td>' + Math.round(g.excellence * 10) / 10 + '%</td><td>' + Math.round(g.points * 10) / 10 + '</td><td style="font-weight:700">' + g.score + '</td></tr>';
       }).join('') + '</tbody></table>';
-    h += '<div class="sbnote">小组分 = 人均优良×3 + 人均发言 − 人均欠佳×2 + 人均奖惩净分×0.5（人均口径，组小人不多算）。</div>';
+    h += '<div class="sbnote">小组加权分 = 参与率×25% + 作业完成率×25% + 作业优良率×25% + 小组总积分归一化×25%（最高组=100分）。参与率=发言人数/组员数；完成率=已交人次/应交人次（免登记不计）；优良率=本周作业全部优良人数/参与作业人数。</div>';
   } else {
     h += '<div class="sbnote">小组统计需要档案里有组别数据，暂无有效分组。</div>';
   }
