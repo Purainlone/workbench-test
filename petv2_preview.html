@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>第一批白底直出素材 · 预览（12 条 / 每只 3 条）</title>
+<style>
+  :root { --ink:#26372f; --dim:#7d8b83; --line:#e8ece9; --green:#2f8f63; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:#f7f8f7; color:var(--ink); font:14px/1.6 "PingFang SC","Microsoft YaHei",system-ui,sans-serif; }
+  .wrap { max-width:1180px; margin:0 auto; padding:22px 20px 60px; }
+  h1 { font-size:22px; margin:0 0 4px; }
+  .sub { color:var(--dim); font-size:13px; margin-bottom:16px; }
+  .bar { display:flex; flex-wrap:wrap; gap:10px; align-items:center; background:#fff; border:1px solid var(--line); border-radius:14px; padding:12px 14px; margin-bottom:18px; }
+  .bar button { border:1px solid var(--line); background:#fff; color:var(--ink); border-radius:9px; padding:7px 13px; cursor:pointer; font-size:13px; }
+  .bar button.on { background:var(--green); color:#fff; border-color:var(--green); }
+  .bar label { color:var(--dim); font-size:13px; }
+  .grid { display:grid; grid-template-columns:repeat(4,1fr); gap:14px; }
+  @media (max-width:980px) { .grid { grid-template-columns:repeat(2,1fr); } }
+  @media (max-width:560px) { .grid { grid-template-columns:1fr; } }
+  .card { background:#fff; border:1px solid var(--line); border-radius:16px; padding:14px; }
+  .card h2 { font-size:16px; margin:0 0 2px; }
+  .card .id { font-size:11px; color:var(--dim); letter-spacing:.5px; }
+  .stage { margin:12px 0 8px; border-radius:12px; overflow:hidden; display:flex; align-items:center; justify-content:center; background:#fff; transition:background .2s; }
+  .stage.soft { background:radial-gradient(circle at 50% 45%, #fff 30%, #f1f0f2 100%); }
+  .stage video { width:100%; aspect-ratio:1/1; object-fit:contain; display:block; background:transparent; }
+  .stage.big video { width:100%; }
+  .tabs { display:flex; gap:6px; flex-wrap:wrap; }
+  .tabs button { flex:1 1 auto; min-width:78px; border:1px solid var(--line); background:#fafbfa; color:var(--ink); border-radius:8px; padding:6px 8px; font-size:12px; cursor:pointer; }
+  .tabs button.on { border-color:var(--green); color:var(--green); background:#eef8f2; font-weight:700; }
+  .desc { color:var(--dim); font-size:12px; margin:8px 0 2px; min-height:34px; }
+  .stat { color:#9aa79f; font-size:11px; font-variant-numeric:tabular-nums; }
+  .warn { margin-top:18px; background:#fff8eb; border:1px solid #f2e2bd; color:#795b27; border-radius:12px; padding:12px 14px; font-size:13px; }
+  .foot { margin-top:14px; color:var(--dim); font-size:12px; }
+  code { background:#f2f4f2; padding:1px 4px; border-radius:4px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>第一批白底直出素材 · 预览</h1>
+  <div class="sub">12 条（4 只 × 3 条）· 540p H.264 · 锁 commit <code id="sha">1cd59fcd…</code> · 银霜狼 t3 末段「豆包 AI 生成」已清除</div>
+  <div class="bar">
+    <label>容器底</label>
+    <button id="bgWhite" class="on">纯白卡片</button>
+    <button id="bgSoft">柔光砖（更像成品）</button>
+    <label style="margin-left:10px">同屏只播一条：</label>
+    <button id="pauseAll">全部暂停</button>
+    <span class="stat" id="gstat"></span>
+  </div>
+  <div class="grid" id="grid"></div>
+  <div class="warn">
+    <b>背景说明：</b>这批是豆包直出的<b>浅灰奶油底</b>（实测背景约 #E6E4E6~#EDEBEC，不是纯白），还带一点柔和暗角和脚下阴影。
+    硬塞进纯白卡片会看到一个浅灰方块，所以多了「柔光砖」这个对照；角色本体和描边都没动过，避免把白驹的身体、鹓雏的云气误刷掉。
+    如果你更想要纯白无缝，我可以再做一版「只刷背景」的，但要逐只验，有啃边风险。
+  </div>
+  <div class="foot">切换卡片上的 ①②③ 即可看同一只的三条；点别的卡片会先暂停前一条，避免多路解码互抢。右侧视频里会显示实时分辨率 / 解码帧数。</div>
+</div>
+<script>
+var CDN = 'https://testingcf.jsdelivr.net/gh/Purainlone/workbench-test@1cd59fcd59049dc6f58634ec5efac0aa9b32dff1/petv2/';
+var Q = 'v=1';
+var PETS = [
+  { name:'白驹', id:'gp014', items:[
+    { f:'gp014_teen_t1.mp4', label:'① 常态', desc:'云上小憩 · 轻微呼吸、耳朵抖动' },
+    { f:'gp014_teen_t2.mp4', label:'② 走动', desc:'独角聚光、原地迈步，白底描边较重' },
+    { f:'gp014_teen_t3.mp4', label:'③ 光柱', desc:'天马小宇宙：立定腾空、双翅全开、独角光柱' }
+  ]},
+  { name:'九尾狐', id:'gp017', items:[
+    { f:'gp017_teen_t1.mp4', label:'① 常态', desc:'九尾轻摆 · 安静待机' },
+    { f:'gp017_teen_t2.mp4', label:'② 开屏', desc:'九尾开屏 · 白色贴纸描边在这批里最明显' },
+    { f:'gp017_teen_t3.mp4', label:'③ 大开', desc:'九尾大开 · 狐火与气场更强' }
+  ]},
+  { name:'鹓雏', id:'gp071', items:[
+    { f:'gp071_teen_t1.mp4', label:'① 常态', desc:'收翅理羽 · 安静待机' },
+    { f:'gp071_teen_t2.mp4', label:'② 光环', desc:'展翅 · 彩虹光环（装饰云气保留）' },
+    { f:'gp071_teen_t3.mp4', label:'③ 起飞', desc:'振翅起飞 · 尾羽拖光' }
+  ]},
+  { name:'银霜狼', id:'gp060', items:[
+    { f:'gp060_teen_t1.mp4', label:'① 常态', desc:'立定待机 · 雪地微光' },
+    { f:'gp060_teen_t2.mp4', label:'② 雪光', desc:'立定 · 雪光更亮的一版' },
+    { f:'gp060_teen_t3.mp4', label:'③ 跳起', desc:'纵跃扑霜 · 末段豆包水印已逐帧清除（无需裁头）' }
+  ]}
+];
+var players = [];
+function stopOthers(except) {
+  players.forEach(function (p) { if (p.v !== except && !p.v.paused) p.v.pause(); });
+}
+function play(p, idx) {
+  stopOthers(p.v);
+  p.idx = idx;
+  var it = p.pet.items[idx];
+  p.v.poster = '';
+  p.v.src = CDN + it.f + '?' + Q;
+  p.v.load();
+  var pr = p.v.play(); if (pr && pr.catch) pr.catch(function () {});
+  p.tabs.forEach(function (b, i) { b.className = i === idx ? 'on' : ''; });
+  p.desc.textContent = it.desc;
+}
+document.getElementById('grid').innerHTML = PETS.map(function (pet, pi) {
+  return '<div class="card"><h2>' + pet.name + '</h2><div class="id">' + pet.id.toUpperCase() + '</div>' +
+    '<div class="stage" id="stage' + pi + '"><video id="v' + pi + '" muted playsinline autopreload="metadata" preload="auto"></video></div>' +
+    '<div class="tabs">' + pet.items.map(function (it, i) {
+      return '<button type="button" id="b' + pi + '_' + i + '">' + it.label + '</button>';
+    }).join('') + '</div>' +
+    '<div class="desc" id="d' + pi + '"></div><div class="stat" id="s' + pi + '"></div></div>';
+}).join('');
+PETS.forEach(function (pet, pi) {
+  var p = { pet: pet, v: document.getElementById('v' + pi), idx: 0,
+    tabs: pet.items.map(function (_it, i) { return document.getElementById('b' + pi + '_' + i) }),
+    desc: document.getElementById('d' + pi), stat: document.getElementById('s' + pi) };
+  p.tabs.forEach(function (b, i) { b.onclick = function () { play(p, i) } });
+  p.v.addEventListener('error', function () { p.stat.textContent = '加载失败：' + pet.items[p.idx].f });
+  players.push(p);
+});
+setInterval(function () {
+  players.forEach(function (p) {
+    var q = p.v.getVideoPlaybackQuality ? p.v.getVideoPlaybackQuality() : null;
+    p.stat.textContent = p.v.paused ? '已暂停' :
+      ('已播 ' + p.v.currentTime.toFixed(1) + 's / ' + (p.v.duration || 0).toFixed(1) + 's · ' +
+       p.v.videoWidth + '×' + p.v.videoHeight + (q ? ' · 解码 ' + (q.totalVideoFrames || 0) + ' 帧 / 掉 ' + (q.droppedVideoFrames || 0) : ''));
+  });
+  var act = players.filter(function (p) { return !p.v.paused }).length;
+  document.getElementById('gstat').textContent = '正在播放 ' + act + ' 条';
+}, 600);
+document.getElementById('bgWhite').onclick = function () {
+  this.className = 'on'; document.getElementById('bgSoft').className = '';
+  players.forEach(function (_p, i) { document.getElementById('stage' + i).className = 'stage' });
+};
+document.getElementById('bgSoft').onclick = function () {
+  this.className = 'on'; document.getElementById('bgWhite').className = '';
+  players.forEach(function (_p, i) { document.getElementById('stage' + i).className = 'stage soft' });
+};
+document.getElementById('pauseAll').onclick = function () {
+  players.forEach(function (p) { p.v.pause() });
+};
+players.forEach(function (p) { play(p, 0) });
+</script>
+</body>
+</html>
