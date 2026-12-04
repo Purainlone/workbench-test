@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>幼年灵宠动态预览 · 逐只播放</title>
+<title>幼年灵宠动态预览 · 白底不透明版</title>
 <style>
-  :root{--ink:#20352b;--muted:#71837a;--line:#dce8df;--green:#0e9f9f;--warm:#fffdf8;--stage:#ffffff}
+  :root{--ink:#20352b;--muted:#71837a;--line:#dce8df;--green:#0e9f9f;--warm:#fffdf8}
   *{box-sizing:border-box}
   body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
     color:var(--ink);background:
@@ -23,20 +23,17 @@
   .tab{appearance:none;border:1px solid var(--line);background:rgba(255,255,255,.72);border-radius:14px;
     padding:10px 15px;color:var(--ink);cursor:pointer;font:600 14px/1.2 inherit;display:flex;align-items:baseline;gap:7px}
   .tab span{font-size:11px;color:var(--muted);font-weight:600}
-  .tab em{font-size:10.5px;font-style:normal;color:#b06a00;background:#fff4e0;border-radius:999px;padding:2px 6px}
+  .tab em{font-size:10.5px;font-style:normal;color:#1f6f4a;background:#eef8f2;border-radius:999px;padding:2px 6px}
   .tab.active{border-color:#8cd6c8;background:#fff;color:#086c63;box-shadow:0 5px 16px rgba(14,159,159,.12)}
   .main{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(280px,.65fr);gap:16px;align-items:stretch}
   .card{background:rgba(255,255,255,.84);border:1px solid rgba(220,232,223,.94);border-radius:24px;
     box-shadow:0 18px 42px rgba(42,86,61,.09),0 1px 0 #fff inset;backdrop-filter:blur(4px)}
   .stagewrap{padding:14px}
-  .stage{position:relative;aspect-ratio:1/1;border-radius:18px;overflow:hidden;background:var(--stage);
+  .stage{position:relative;aspect-ratio:1/1;border-radius:18px;overflow:hidden;background:#fff;
     display:flex;align-items:center;justify-content:center;border:1px solid #edf1ee}
-  .stage::before{content:"";position:absolute;inset:10%;border-radius:50%;
-    background:radial-gradient(circle,rgba(249,253,250,.95),rgba(249,253,250,0) 70%);pointer-events:none}
   video{position:relative;width:100%;height:100%;object-fit:contain;display:block;background:#fff}
-  .edge{position:absolute;left:12px;top:12px;z-index:2;border-radius:999px;padding:4px 9px;
-    font-size:11px;color:#7b6a42;background:rgba(255,250,235,.94);border:1px solid #f2e4bf}
-  .edge.clean{color:#1f6f4a;background:#eef8f2;border-color:#bfe3cf}
+  .tag{position:absolute;left:12px;top:12px;z-index:2;border-radius:999px;padding:4px 9px;
+    font-size:11px;color:#1f6f4a;background:rgba(238,248,242,.96);border:1px solid #bfe3cf}
   .act{position:absolute;right:12px;bottom:12px;z-index:2;border:0;border-radius:999px;padding:9px 15px;
     font:700 13px/1.2 inherit;color:#fff;background:var(--green);cursor:pointer;
     box-shadow:0 5px 16px rgba(14,159,159,.30)}
@@ -55,13 +52,8 @@
   .btn{appearance:none;border:1px solid #cfe3d8;border-radius:10px;background:#fff;color:#216349;
     padding:8px 12px;font:600 12.5px/1.2 inherit;cursor:pointer}
   .btn.primary{background:#0e9f9f;border-color:#0e9f9f;color:#fff}
-  .btn[disabled]{opacity:.45;cursor:default}
-  .switch{display:none;align-items:center;gap:7px;margin-top:16px;padding-top:14px;border-top:1px dashed #e1ebe5;
-    font-size:12.5px;color:#53685d;cursor:pointer;user-select:none}
-  .switch.on{display:flex}
-  .switch input{width:15px;height:15px;accent-color:#0e9f9f}
   .note{margin-top:auto;padding-top:18px;font-size:11.5px;line-height:1.8;color:#87968e}
-  .note b{color:#9a6d00}
+  .note b{color:#2b7a5b}
   footer{text-align:center;color:var(--muted);font-size:11.5px;line-height:1.8;margin-top:22px}
   @media (max-width:820px){.main{grid-template-columns:1fr}.stagewrap{padding:10px}.side{padding:17px}}
   @media (max-width:560px){body{padding:18px 12px 28px}.tab{padding:8px 11px;font-size:13px}.stage{aspect-ratio:1/.92}}
@@ -70,21 +62,21 @@
 <body>
 <div class="wrap">
   <header>
-    <h1>幼年灵宠 · 动态预览<small>逐只播放 · 01 IDLE / 03 INTERACT</small></h1>
-    <p class="lead">一次只播放一只，避免浏览器同时解码三路透明视频。点 <b>互动</b> 播放第 3 条，播完回常态。<br>白驹默认用<b>没去白边的原版</b>；可切换去白边版做对比。</p>
+    <h1>幼年灵宠 · 动态预览<small>白底不透明 720p · 01 IDLE / 03 INTERACT</small></h1>
+    <p class="lead">改成<b>白底 MP4</b>，不再走透明 Alpha 解码；一次只播一只，播放更稳。<br>宠物卡、家园卡和预览页统一白底，白边与紫边直接融进背景。</p>
   </header>
 
   <nav class="tabs" id="tabs">
-    <button class="tab active" type="button" data-key="014">白驹 <span>014</span><em>看原版</em></button>
-    <button class="tab" type="button" data-key="017">九尾狐 <span>017</span></button>
-    <button class="tab" type="button" data-key="071">鹓雏 <span>071</span></button>
+    <button class="tab active" type="button" data-key="014">白驹 <span>014</span><em>白底</em></button>
+    <button class="tab" type="button" data-key="017">九尾狐 <span>017</span><em>白底</em></button>
+    <button class="tab" type="button" data-key="071">鹓雏 <span>071</span><em>白底</em></button>
   </nav>
 
   <main class="main">
     <section class="card stagewrap">
       <div class="stage">
         <video id="vid" autoplay loop muted playsinline preload="auto"></video>
-        <div class="edge" id="edge">原版 · 未去白边</div>
+        <div class="tag">白底不透明 · 无 Alpha</div>
         <button class="act" id="act" type="button">互动 03</button>
       </div>
     </section>
@@ -99,59 +91,46 @@
         <button class="btn primary" id="again" type="button">重播常态 01</button>
         <button class="btn" id="act2" type="button">互动 03</button>
       </div>
-      <label class="switch on" id="switch"><input type="checkbox" id="clean"> 白驹：使用去白边版</label>
       <div class="note" id="note"></div>
     </aside>
   </main>
 
-  <footer>素材路径：Pages <code>petanim/</code> · 预览 r2 · 白底更接近原画，白色贴纸边会融进背景</footer>
+  <footer>素材路径：Pages <code>petanim/*_white.mp4</code> · 预览 r3 · H.264 720p · 单条约 0.7~1.4MB</footer>
 </div>
 
 <script>
-  var Q = 'v=127';
+  var Q = 'v=128';
   var PETS = {
     '014': {
       name: '白驹', code: '014',
-      idle: 'petanim/gp014_teen_idle_orig.webm?' + Q,
-      act: 'petanim/gp014_teen_act_orig.webm?' + Q,
-      clean: {
-        idle: 'petanim/gp014_teen_idle.webm?' + Q,
-        act: 'petanim/gp014_teen_act.webm?' + Q
-      },
+      idle: 'petanim/gp014_teen_idle_white.mp4?' + Q,
+      act: 'petanim/gp014_teen_act_white.mp4?' + Q,
       sub: '常态 01 · 5.0s &nbsp;|&nbsp; 互动 03 · 5.0s',
-      note: '原版的白色描边是画面自带的贴纸边；去白边版会削掉一部分毛边，先对比再决定用哪版。'
+      note: '用未去白边的原版素材直接烘白底；白色贴纸边融进背景，不再出现透明版的毛边。'
     },
     '017': {
       name: '九尾狐', code: '017',
-      idle: 'petanim/gp017_teen_idle.webm?' + Q,
-      act: 'petanim/gp017_teen_act.webm?' + Q,
+      idle: 'petanim/gp017_teen_idle_white.mp4?' + Q,
+      act: 'petanim/gp017_teen_act_white.mp4?' + Q,
       sub: '常态 01 · 5.0s &nbsp;|&nbsp; 互动 03 · 5.0s',
-      note: '边缘的白色/紫色是原视频自带的贴纸描边，浅绿底会显脏；白底会融掉大半。'
+      note: '白底不透明，原来的白边和紫边直接融进背景；不再靠 Alpha 叠在浅绿底上。'
     },
     '071': {
       name: '鹓雏', code: '071',
-      idle: 'petanim/gp071_teen_idle.webm?' + Q,
-      act: 'petanim/gp071_teen_act.webm?' + Q,
+      idle: 'petanim/gp071_teen_idle_white.mp4?' + Q,
+      act: 'petanim/gp071_teen_act_white.mp4?' + Q,
       sub: '常态 01 · 3.5s &nbsp;|&nbsp; 互动 03 · 5.0s',
       note: '常态动作幅度较小，主要看尾羽与云气；互动 03 变化更明显。'
     }
   };
-  var cur = '014', useClean = false, playingAct = false;
+  var cur = '014', playingAct = false;
   var vid = document.getElementById('vid');
-  var edge = document.getElementById('edge');
   var act = document.getElementById('act');
   var act2 = document.getElementById('act2');
   var bar = document.getElementById('bar');
   var state = document.getElementById('state');
-  var switchWrap = document.getElementById('switch');
-  var cleanBox = document.getElementById('clean');
 
-  function srcOf(kind) {
-    var p = PETS[cur];
-    if (cur === '014' && useClean) return p.clean[kind];
-    return p[kind];
-  }
-  function setState(t) { state.innerHTML = t; }
+  function srcOf(kind) { return PETS[cur][kind]; }
   function loadIdle(auto) {
     playingAct = false;
     act.disabled = false;
@@ -161,7 +140,7 @@
     vid.load();
     if (auto) { var r = vid.play(); if (r && r.catch) r.catch(function () {}); }
     bar.style.width = '0%';
-    setState('常态循环中');
+    state.textContent = '常态循环中';
   }
   function show(key) {
     cur = key;
@@ -170,10 +149,6 @@
     document.getElementById('code').textContent = p.code;
     document.getElementById('sub').innerHTML = p.sub;
     document.getElementById('note').innerHTML = p.note;
-    switchWrap.classList.toggle('on', key === '014');
-    if (key !== '014') { useClean = false; cleanBox.checked = false; }
-    edge.textContent = key === '014' ? (useClean ? '去白边版' : '原版 · 未去白边') : '原版素材';
-    edge.classList.toggle('clean', key === '014' && useClean);
     Array.prototype.forEach.call(document.querySelectorAll('.tab'), function (b) {
       b.classList.toggle('active', b.getAttribute('data-key') === key);
     });
@@ -188,19 +163,14 @@
     vid.src = srcOf('act');
     vid.load();
     var r = vid.play(); if (r && r.catch) r.catch(function () {});
-    setState('播放互动 03');
+    state.textContent = '播放互动 03';
   }
-  vid.addEventListener('ended', function () {
-    if (!playingAct) return;
-    loadIdle(true);
-  });
+  vid.addEventListener('ended', function () { if (playingAct) loadIdle(true); });
   vid.addEventListener('timeupdate', function () {
     var d = vid.duration || 0;
     if (d) bar.style.width = Math.min(100, vid.currentTime / d * 100) + '%';
   });
-  vid.addEventListener('error', function () {
-    setState('视频加载失败，请刷新');
-  });
+  vid.addEventListener('error', function () { state.textContent = '视频加载失败，请刷新'; });
   document.getElementById('tabs').addEventListener('click', function (e) {
     var b = e.target.closest ? e.target.closest('.tab') : null;
     if (b) show(b.getAttribute('data-key'));
@@ -208,12 +178,6 @@
   act.addEventListener('click', playAct);
   act2.addEventListener('click', playAct);
   document.getElementById('again').addEventListener('click', function () { loadIdle(true); });
-  cleanBox.addEventListener('change', function () {
-    useClean = cleanBox.checked;
-    edge.textContent = useClean ? '去白边版' : '原版 · 未去白边';
-    edge.classList.toggle('clean', useClean);
-    loadIdle(true);
-  });
   show('014');
 </script>
 </body>
