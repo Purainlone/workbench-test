@@ -1135,7 +1135,7 @@ table.hw td.cell.x .mk{color:#fff}
 table.hw td.cell.u{background:#e5e7eb}   /* vT306 未交 = 灰底深灰字（0 分，与超时未交红底区分） */
 table.hw td.cell.u .mk{color:#4b5563}
 table.hw td.cell.e{background:#1a9c5b}   /* vT317 第1次已交 = 绿底 */
-table.hw td.cell.m{background:#f0b429}   /* vT317 修改 = 黄底 */
+table.hw td.cell.m{background:#0e9f9f}   /* vT317 修改；vT332 改青底，与「良/不错」黄底区分 */
 table.hw td.cell.w{background:#dc2626}   /* vT317 重写 = 红底 */
 table.hw td.cell.f{background:#eef2f6}   /* vT317 免登记 = 浅灰蓝底，虚线不再显示 */
 table.hw td.cell.f .mk{color:#64748b}
@@ -23615,9 +23615,9 @@ try {
    WB_MY_VER 只管显示，两者不要混用，否则自动刷新会再次失效。
    ★ vT275 起恢复维护：WB_VER_TAG 必须跟着每次发版 +1（与 WB_MY_VER 的 vTnnn 数字保持一致），
      它长期停在 v257 时，云端 releaseVer 也永远是 v257 → 旧标签页自检从不触发、形同虚设。 */
-var WB_VER_TAG = 'v331';
-var WB_MY_VER = '优化版 vT331 · 灵宠幼年动态试点 + 周报小组四项加权';
-var WB_BUILD_DATE = '12-04', WB_BUILD_NO = '2.6.314';
+var WB_VER_TAG = 'v332';
+var WB_MY_VER = '优化版 vT332 · 作业「修改」表格青色 + 白驹视频去白边';
+var WB_BUILD_DATE = '12-04', WB_BUILD_NO = '2.6.315';
 try{wbPaintVer()}catch(_){}   /* 2.6.60 解析到此处即刷新标题栏版本号 */
 function wbVerPutInline() { return WB_MY_VER; }   /* 发布标记：写回时挂在 doc 顶层 */
 function wbPaintVer(){
@@ -37582,7 +37582,7 @@ function cwInit(){
   /* vT330 灵宠幼年态动态素材试点：只放已完成的 3 只；常态循环在进面板时原位播放。
      文件走 Pages petanim/（ASCII 文件名），不锁 jsDelivr commit，避免 12h 缓存；
      换素材时改 PT_ANIM_Q 即可。 */
-  var PT_ANIM_Q = 'v=124';
+  var PT_ANIM_Q = 'v=125';   /* vT332 白驹素材去白边后换缓存键 */
   var PT_TEEN_ANIM = {
     gp014: 'petanim/gp014_teen_idle.webm',
     gp017: 'petanim/gp017_teen_idle.webm',
@@ -40207,7 +40207,8 @@ function wkRText(kind, off) {
     var allGood = [];
     for (var n in C.stu) {
       var o = C.stu[n];
-      if (o.allGood) allGood.push(n);
+      /* vT332 恢复老师 12-04 原口径：无欠佳 + 有优良即进名单；allGood 只用于小组优良率 */
+      if (o.good > 0 && o.miss + o.late + o.bu + o.cha === 0) allGood.push(n);
     }
     out.push('一、作业情况');
     out.push('1. 作业全部为优秀或良好（' + allGood.length + '人）：' + (allGood.join('、') || '暂无'));
