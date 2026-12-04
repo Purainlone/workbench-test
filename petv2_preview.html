@@ -81,6 +81,21 @@ var PETS = [
   ]}
 ];
 var players = [];
+/* 后台串行预热：12 条全部 fetch 成 Blob 存内存。切换时从内存读，不再等网络缓冲。
+   串行（不是并发）是为了不跟首屏 4 张封面抢带宽；缓存完成后切换几乎瞬时。 */
+var BLOB = {}, WARM_Q = [], WARM_N = 0, WARM_TOTAL = 0;
+PETS.forEach(function (pet) { pet.items.forEach(function (it) { WARM_Q.push(it.f); WARM_TOTAL++; }); });
+function warmNext() {
+  if (!WARM_Q.length) return;
+  var f = WARM_Q.shift();
+  if (BLOB[f]) return warmNext();
+  fetch(CDN + f + '?' + Q).then(function (r) { if (!r.ok) throw 0; return r.blob(); })
+    .then(function (b) { BLOB[f] = URL.createObjectURL(b); WARM_N++; })
+    .catch(function () {})
+    .then(function () { warmNext(); });
+}
+setTimeout(warmNext, 400);
+function srcOf(it) { return BLOB[it.f] || (CDN + it.f + '?' + Q); }
 function stopOthers(except) {
   players.forEach(function (p) { if (p.v !== except && !p.v.paused) p.v.pause(); });
 }
@@ -88,11 +103,12 @@ function play(p, idx) {
   stopOthers(p.v);
   p.idx = idx;
   var it = p.pet.items[idx];
-  p.v.src = CDN + it.f + '?' + Q;
+  var cached = !!BLOB[it.f];
+  p.v.src = srcOf(it);
   p.v.load();
   var pr = p.v.play(); if (pr && pr.catch) pr.catch(function () {});
   p.tabs.forEach(function (b, i) { b.className = i === idx ? 'on' : ''; });
-  p.desc.textContent = it.desc;
+  p.desc.textContent = it.desc + (cached ? '' : ' · 缓冲中…');
 }
 document.getElementById('grid').innerHTML = PETS.map(function (pet, pi) {
   return '<div class="card"><h2>' + pet.name + '</h2><div class="id">' + pet.id.toUpperCase() + '</div>' +
@@ -108,6 +124,7 @@ PETS.forEach(function (pet, pi) {
     desc: document.getElementById('d' + pi), stat: document.getElementById('s' + pi) };
   p.tabs.forEach(function (b, i) { b.onclick = function () { play(p, i) } });
   p.v.addEventListener('error', function () { p.stat.textContent = '加载失败：' + pet.items[p.idx].f });
+  p.v.addEventListener('canplay', function () { p.desc.textContent = pet.items[p.idx].desc; });
   players.push(p);
 });
 setInterval(function () {
@@ -118,7 +135,7 @@ setInterval(function () {
        p.v.videoWidth + '×' + p.v.videoHeight + (q ? ' · 解码 ' + (q.totalVideoFrames || 0) + ' 帧 / 掉 ' + (q.droppedVideoFrames || 0) : ''));
   });
   var act = players.filter(function (p) { return !p.v.paused }).length;
-  document.getElementById('gstat').textContent = '正在播放 ' + act + ' 条';
+  document.getElementById('gstat').textContent = '正在播放 ' + act + ' 条 · 已缓存 ' + WARM_N + '/' + WARM_TOTAL;
 }, 600);
 document.getElementById('bgWhite').onclick = function () {
   this.className = 'on'; document.getElementById('bgSoft').className = '';
@@ -134,7 +151,7 @@ document.getElementById('pauseAll').onclick = function () {
 /* 四张卡都先停在 1.3 秒那一帧当封面（只解码不连播），老师一眼能看到四条；点按钮再播 */
 players.forEach(function (p) {
   var it = p.pet.items[0];
-  p.v.src = CDN + it.f + '?' + Q;
+  p.v.src = srcOf(it);
   p.desc.textContent = it.desc;
   p.v.addEventListener('loadeddata', function () {
     try { p.v.currentTime = 1.3 } catch (e) {}
