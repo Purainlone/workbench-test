@@ -23612,9 +23612,9 @@ try {
    WB_MY_VER 只管显示，两者不要混用，否则自动刷新会再次失效。
    ★ vT275 起恢复维护：WB_VER_TAG 必须跟着每次发版 +1（与 WB_MY_VER 的 vTnnn 数字保持一致），
      它长期停在 v257 时，云端 releaseVer 也永远是 v257 → 旧标签页自检从不触发、形同虚设。 */
-var WB_VER_TAG = 'v327';
-var WB_MY_VER = '优化版 vT327 · 每周周报：作业 / 发言 / 奖惩 / 表彰一键生成，AI 助手同步升级';
-var WB_BUILD_DATE = '12-04', WB_BUILD_NO = '2.6.310';
+var WB_VER_TAG = 'v328';
+var WB_MY_VER = '优化版 vT328 · 每周周报口径修正：作文重写不算欠佳';
+var WB_BUILD_DATE = '12-04', WB_BUILD_NO = '2.6.311';
 try{wbPaintVer()}catch(_){}   /* 2.6.60 解析到此处即刷新标题栏版本号 */
 function wbVerPutInline() { return WB_MY_VER; }   /* 发布标记：写回时挂在 doc 顶层 */
 function wbPaintVer(){
@@ -39849,7 +39849,7 @@ function cwInit(){
    · 作业：hwDedupRows 去重后的本周登记。某列所有已登记等级都属于「合格/已交/免登记」
      → 视为「只统计上交情况的达标型列」，不参与优/良质量统计（未交仍然照常计数）。
    · 未交：本周该列没有登记记录，或登记等级=未交（与未交播报同口径）；
-     补交=补，超时未交单列，欠佳=差，重写单列（作文三阶段键一致天然兼容）。
+     补交=补，超时未交单列，欠佳=差；作文「重写」只是需要多改，不算欠佳（vT328）。
    · 发言：积分流水里课堂参与类加分（座位悬浮球/积极发言/举手/课堂参与/课前展示）；
      课堂扣分单列。
    · 手动奖惩：老师手动登记的奖惩流水（含目标达成加分），竞答/灵宠消费不计入。
@@ -39903,7 +39903,8 @@ function wkRCollect(from, to) {
   var stu = {};
   function S(nm) { return stu[nm] || (stu[nm] = { name: nm, good: 0, goodItems: [], miss: 0, late: 0, bu: 0, cha: 0, chong: 0, badItems: [], speak: 0, speakNeg: 0, rw: 0, cf: 0, rwList: [], cfList: [] }); }
   roster.forEach(function (s) { S(s.name).group = s.group; });
-  var BADMAP = { '未交': 'miss', '超时未交': 'late', '补': 'bu', '差': 'cha', '重写': 'chong' };
+  /* vT328 口径修正：作文「重写」只是需要多改几遍，不算作业欠佳（老师 12-04 明确） */
+  var BADMAP = { '未交': 'miss', '超时未交': 'late', '补': 'bu', '差': 'cha' };
   order.forEach(function (it) {
     var g = items[it].grades;
     roster.forEach(function (s) {
@@ -39948,7 +39949,7 @@ function wkRCollect(from, to) {
         var o = stu[nm]; if (!o) return;
         sum.n++;
         sum.good += o.good;
-        sum.bad += o.miss + o.late + o.bu + o.cha + o.chong;
+        sum.bad += o.miss + o.late + o.bu + o.cha;
         sum.speak += o.speak;
         sum.net += o.rw - o.cf;
       });
@@ -39968,7 +39969,7 @@ function wkRBestList(C) {
   var arr = [];
   for (var n in C.stu) {
     var o = C.stu[n];
-    var bad = o.miss + o.late + o.bu + o.cha + o.chong;
+    var bad = o.miss + o.late + o.bu + o.cha;
     if (bad === 0 && o.good > 0) arr.push(o);
   }
   arr.sort(function (a, b) { return (b.speak * 2 + b.good) - (a.speak * 2 + a.good) });
@@ -39987,7 +39988,7 @@ function wkREncourageList(C) {
   var arr = [];
   for (var n in C.stu) {
     var o = C.stu[n];
-    var w = o.miss * 2 + o.late * 2 + o.cha * 2 + o.chong * 2 + o.bu + (o.speak === 0 ? 1 : 0) + (o.cf > 0 ? 1 : 0);
+    var w = o.miss * 2 + o.late * 2 + o.cha * 2 + o.bu + (o.speak === 0 ? 1 : 0) + (o.cf > 0 ? 1 : 0);
     if (w >= 2) arr.push({ o: o, w: w });
   }
   arr.sort(function (a, b) { return b.w - a.w || (a.o.speak - b.o.speak) });
@@ -39999,7 +40000,6 @@ function wkRBadSeg(o) {
   if (o.late) seg.push('超时' + o.late + '次');
   if (o.bu) seg.push('补交' + o.bu + '次');
   if (o.cha) seg.push('欠佳' + o.cha + '次');
-  if (o.chong) seg.push('重写' + o.chong + '次');
   return seg.join('、') || '无';
 }
 function wkRTitle(off) { return off ? '上周周报' : '本周周报' }
@@ -40014,17 +40014,17 @@ function wkRText(kind, off) {
     var allGood = [];
     for (var n in C.stu) {
       var o = C.stu[n];
-      if (o.good > 0 && o.miss + o.late + o.bu + o.cha + o.chong === 0) allGood.push(n);
+      if (o.good > 0 && o.miss + o.late + o.bu + o.cha === 0) allGood.push(n);
     }
     out.push('一、作业情况');
     out.push('1. 作业全部为优秀或良好（' + allGood.length + '人）：' + (allGood.join('、') || '暂无'));
     var badArr = [];
     for (var n2 in C.stu) {
       var o2 = C.stu[n2];
-      if (o2.miss + o2.late + o2.bu + o2.cha + o2.chong > 0) badArr.push(n2 + '（' + wkRBadSeg(o2) + '）');
+      if (o2.miss + o2.late + o2.bu + o2.cha > 0) badArr.push(n2 + '（' + wkRBadSeg(o2) + '）');
     }
     badArr.sort();
-    out.push('2. 有未交 / 超时 / 补交 / 欠佳 / 重写的同学（' + badArr.length + '人）：' + (badArr.join('；') || '没有，大家都很棒'));
+    out.push('2. 有未交 / 超时 / 补交 / 欠佳的同学（' + badArr.length + '人）：' + (badArr.join('；') || '没有，大家都很棒'));
   }
   /* 二、发言 */
   if (!kind || kind === 'report' || kind === 'speak') {
@@ -40089,17 +40089,17 @@ function wkRRender() {
   var allGood = [], badArr = [];
   for (var n in C.stu) {
     var o = C.stu[n];
-    if (o.good > 0 && o.miss + o.late + o.bu + o.cha + o.chong === 0) allGood.push(n);
-    if (o.miss + o.late + o.bu + o.cha + o.chong > 0) badArr.push(o);
+    if (o.good > 0 && o.miss + o.late + o.bu + o.cha === 0) allGood.push(n);
+    if (o.miss + o.late + o.bu + o.cha > 0) badArr.push(o);
   }
-  badArr.sort(function (a, b) { return (b.miss * 2 + b.late * 2 + b.cha * 2 + b.chong * 2 + b.bu) - (a.miss * 2 + a.late * 2 + a.cha * 2 + a.chong * 2 + a.bu) });
+  badArr.sort(function (a, b) { return (b.miss * 2 + b.late * 2 + b.cha * 2 + b.bu) - (a.miss * 2 + a.late * 2 + a.cha * 2 + a.bu) });
   h += '<h4 class="sbttl">一、📝 作业情况</h4>';
   h += '<div class="wkrcard wkrgood"><b>✅ 作业全部为优秀或良好（' + allGood.length + ' 人）</b><div class="names">' + (esc(allGood.join('、')) || '暂无') + '</div></div>';
-  h += badArr.length ? '<table class="sbtable"><thead><tr><th>同学</th><th>未交</th><th>超时</th><th>补交</th><th>欠佳</th><th>重写</th><th>明细</th></tr></thead><tbody>' +
+  h += badArr.length ? '<table class="sbtable"><thead><tr><th>同学</th><th>未交</th><th>超时</th><th>补交</th><th>欠佳</th><th>明细</th></tr></thead><tbody>' +
     badArr.map(function (o) {
-      return '<tr><td class="nm">' + esc(o.name) + '</td><td>' + (o.miss || '—') + '</td><td>' + (o.late || '—') + '</td><td>' + (o.bu || '—') + '</td><td>' + (o.cha || '—') + '</td><td>' + (o.chong || '—') + '</td><td style="color:#76867e;font-size:12px">' + esc(o.badItems.slice(0, 4).join('；')) + (o.badItems.length > 4 ? ' 等' + o.badItems.length + '项' : '') + '</td></tr>';
+      return '<tr><td class="nm">' + esc(o.name) + '</td><td>' + (o.miss || '—') + '</td><td>' + (o.late || '—') + '</td><td>' + (o.bu || '—') + '</td><td>' + (o.cha || '—') + '</td><td style="color:#76867e;font-size:12px">' + esc(o.badItems.slice(0, 4).join('；')) + (o.badItems.length > 4 ? ' 等' + o.badItems.length + '项' : '') + '</td></tr>';
     }).join('') + '</tbody></table>'
-    : '<div class="wkrcard wkrgood">本周没有未交 / 超时 / 补交 / 欠佳 / 重写的情况 🎉</div>';
+    : '<div class="wkrcard wkrgood">本周没有未交 / 超时 / 补交 / 欠佳的情况 🎉</div>';
   /* 二、发言 */
   var sp = [];
   for (var n2 in C.stu) { if (C.stu[n2].speak > 0) sp.push(C.stu[n2]) }
