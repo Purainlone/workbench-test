@@ -23622,9 +23622,9 @@ try {
    WB_MY_VER 只管显示，两者不要混用，否则自动刷新会再次失效。
    ★ vT275 起恢复维护：WB_VER_TAG 必须跟着每次发版 +1（与 WB_MY_VER 的 vTnnn 数字保持一致），
      它长期停在 v257 时，云端 releaseVer 也永远是 v257 → 旧标签页自检从不触发、形同虚设。 */
-var WB_VER_TAG = 'v336';
-var WB_MY_VER = '优化版 vT336 · 幼年灵宠 CDN 加速 + 首帧先出静图，不白屏不卡顿';
-var WB_BUILD_DATE = '12-04', WB_BUILD_NO = '2.6.319';
+var WB_VER_TAG = 'v337';
+var WB_MY_VER = '优化版 vT337 · 周报优良率修好 + 小组总积分改成座位表口径';
+var WB_BUILD_DATE = '12-04', WB_BUILD_NO = '2.6.320';
 try{wbPaintVer()}catch(_){}   /* 2.6.60 解析到此处即刷新标题栏版本号 */
 function wbVerPutInline() { return WB_MY_VER; }   /* 发布标记：写回时挂在 doc 顶层 */
 function wbPaintVer(){
@@ -39969,7 +39969,10 @@ function cwInit(){
      座位档无效（不足 10 人）才回退档案组别兜底。
    · 小组加权分（vT331）：参与率（发言同学占比）×25% + 作业完成率×25% +
      作业优良率（本周作业全部优良人数占比）×25% + 小组总积分归一化×25%（最高组=100分）。
-     小组总积分含教师端小组活动结算 + 教室桌面座位表「±组」整组加分（Gitee 同步表 ga，按 id 去重）。
+   · vT337 两处口径修正（老师 12-04：优良率全是 0、小组总积分要用座位表的）：
+     ① 优良率只看评优列，不再要求「应交全部已交」；一条登记都没有的空列不计分母；
+     ② 小组总积分 = 座位表组头「本周 +N」口径：只算座位悬浮球 / 课堂加分扣分 / 小组活动加减分
+        + 整组加分（Gitee 同步表 ga，按 id 去重），目标达成与奖惩不再混进小组总积分。
    · 最佳个人 = 作业无任何欠佳 + 有优良登记 + 本周有课堂发言（10~15 人）；
      「重点鼓励名单」= 欠佳较集中的同学（周报里用鼓励表达，不用「待提升」点名式说法）。
    小程序不下发本模块，仅网页老师端与教室桌面使用。 */
@@ -40071,7 +40074,9 @@ function wkRCollect(from, to) {
     if (!items[r.item]) { items[r.item] = { grades: {}, quality: true }; order.push(r.item); }
     items[r.item].grades[r.n] = r.lv;
   });
-  var QAODA = { '中': 1, '已交': 1, '免登记': 1 };
+  /* vT337 达标型等级补齐「合格」：与教室桌面 QAODA 完全一致（以前网页少这一个，
+     同一份数据在两端会被判成不同性质的列，一项作业一端算达标、一端算评优）。 */
+  var QAODA = { '中': 1, '已交': 1, '免登记': 1, '合格': 1 };
   order.forEach(function (it) {
     var g = items[it].grades, allOk = true, any = false;
     for (var n in g) { any = true; if (!QAODA[g[n]]) { allOk = false; break } }
@@ -40084,7 +40089,7 @@ function wkRCollect(from, to) {
   });
   /* ② 逐人汇总 */
   var stu = {};
-  function S(nm) { return stu[nm] || (stu[nm] = { name: nm, good: 0, goodItems: [], miss: 0, late: 0, bu: 0, cha: 0, chong: 0, badItems: [], speak: 0, speakNeg: 0, rw: 0, cf: 0, rwList: [], cfList: [], hwDone: 0, hwExpected: 0, qualityN: 0, qualityGood: 0, allGood: false, classPoints: 0 }); }
+  function S(nm) { return stu[nm] || (stu[nm] = { name: nm, good: 0, goodItems: [], miss: 0, late: 0, bu: 0, cha: 0, chong: 0, badItems: [], speak: 0, speakNeg: 0, rw: 0, cf: 0, rwList: [], cfList: [], hwDone: 0, hwExpected: 0, qualityN: 0, qualityGood: 0, allGood: false, classPoints: 0, seatPt: 0 }); }
   roster.forEach(function (s) { S(s.name).group = s.group; });
   /* vT328 口径修正：作文「重写」只是需要多改几遍，不算作业欠佳（老师 12-04 明确） */
   var BADMAP = { '未交': 'miss', '超时未交': 'late', '补': 'bu', '差': 'cha' };
@@ -40104,9 +40109,13 @@ function wkRCollect(from, to) {
     });
   });
   /* vT331 作业完成率 / 优良率：按完整作业列逐人统计。
-     完成=已登记且不是「未交/超时未交」（补交、欠佳、修改、重写都算已交）；
-     免登记不计应交分母；优良率只统计质量型作业列，且要求全部质量列优良、无未交。 */
+     vT337（老师 12-04 反馈「优良率全 0」）两处口径修正，与教室桌面 weeklyCalc 完全同步：
+     ① 一条登记都没有的空列不计分母（预建未登记的作业列以前给全班每人 hwExpected+1，
+        却谁都不可能 hwDone，把完成率和优良率一起压成 0）；
+     ② 优良率不再要求「应交全部已交」—— 交没交由完成率负责，叠这道条件后只要本周有一个人
+        未交/超时/差，全班 allGood 恒 false，小组优良率必然全是 0%。 */
   cols.forEach(function (c) {
+    if (!c.any) return;
     roster.forEach(function (s) {
       if (excluded[s.name]) return;
       var o = S(s.name), lv = c.grades[s.name];
@@ -40121,9 +40130,14 @@ function wkRCollect(from, to) {
   });
   roster.forEach(function (s) {
     var o = S(s.name);
-    o.allGood = o.qualityN > 0 && o.qualityGood === o.qualityN && o.hwExpected === o.hwDone;
+    o.allGood = o.qualityN > 0 && o.qualityGood === o.qualityN;
   });
+  var anyQuality = cols.some(function (c) { return c.quality });
   /* ③ 课堂发言 / 手动奖惩（积分流水） */
+  /* vT337 小组总积分取「座位表口径」：只有座位悬浮球 / 课堂加分扣分 / 小组活动加减分这三类进账，
+     目标达成、奖惩、科任调整这些不进座位表 —— 与教室桌面座位表组头「本周 +N」同一套过滤。
+     参与率仍按 isClass（含积极发言/举手/课堂参与/课前展示）统计，两者分开算。 */
+  var WKR_SEAT_RE = /座位悬浮球|^课堂(加分|扣分)|小组活动(加分|减分)/;
   try {
     stuBoardRows().forEach(function (r) {
       if (!r.n || !r.d || r.d < from || r.d > to) return;
@@ -40133,6 +40147,7 @@ function wkRCollect(from, to) {
       var isHw = (r.s === 'rwHw' || r.s === 'pnHw');
       if (isHw || isQuiz) return;
       var o = S(r.n);
+      if (WKR_SEAT_RE.test(String(r.r || ''))) o.seatPt += Number(r.v) || 0;
       if (isClass) {
         o.classPoints += r.v;
         if (r.v > 0) { o.speak++; } else if (r.v < 0) { o.speakNeg++; }
@@ -40192,7 +40207,7 @@ function wkRCollect(from, to) {
   try {
     (seatGroups || groupList()).forEach(function (g) {
       if (!g.members || !g.members.length) return;
-      var sum = { good: 0, bad: 0, speak: 0, speakN: 0, net: 0, classPoints: 0, hwDone: 0, hwExpected: 0, allGood: 0, hwN: 0, n: 0 };
+      var sum = { good: 0, bad: 0, speak: 0, speakN: 0, net: 0, classPoints: 0, seat: 0, hwDone: 0, hwExpected: 0, allGood: 0, hwN: 0, qualityN: 0, n: 0 };
       g.members.forEach(function (nm) {
         var o = stu[nm]; if (!o) return;
         sum.n++;
@@ -40202,20 +40217,22 @@ function wkRCollect(from, to) {
         sum.speak += o.speak;
         sum.net += o.rw - o.cf;
         sum.classPoints += o.classPoints;
+        sum.seat += o.seatPt || 0;
         if (!excluded[nm]) {
           sum.hwN++;
           sum.hwDone += o.hwDone;
           sum.hwExpected += o.hwExpected;
+          sum.qualityN += o.qualityN;
           if (o.allGood) sum.allGood++;
         }
       });
       if (!sum.n) return;
-      var points = Math.round((sum.classPoints + sum.net + (gaWeek[g.no] || 0)) * 10) / 10;
+      var points = Math.round((sum.seat + (gaWeek[g.no] || 0)) * 10) / 10;
       groups.push({
         no: g.no, members: g.members, n: sum.n, hwN: sum.hwN,
         participation: sum.n ? sum.speakN / sum.n * 100 : 0,
         completion: sum.hwExpected ? sum.hwDone / sum.hwExpected * 100 : 0,
-        excellence: sum.hwN ? sum.allGood / sum.hwN * 100 : 0,
+        excellence: sum.qualityN ? (sum.hwN ? sum.allGood / sum.hwN * 100 : 0) : null,
         points: points,
         avgGood: sum.good / sum.n, avgBad: sum.bad / sum.n, avgSpeak: sum.speak / sum.n, avgNet: sum.net / sum.n,
         score: 0
@@ -40226,11 +40243,11 @@ function wkRCollect(from, to) {
     groups.forEach(function (g) {
       var pointsRate = maxPoints > 0 ? Math.max(0, g.points) / maxPoints * 100 : 0;
       g.pointsRate = pointsRate;
-      g.score = Math.round((g.participation * 0.25 + g.completion * 0.25 + g.excellence * 0.25 + pointsRate * 0.25) * 10) / 10;
+      g.score = Math.round((g.participation * 0.25 + g.completion * 0.25 + (g.excellence || 0) * 0.25 + pointsRate * 0.25) * 10) / 10;
     });
     groups.sort(function (a, b) { return b.score - a.score || b.points - a.points || (Number(a.no) - Number(b.no)) });
   } catch (e) {}
-  return { from: from, to: to, stu: stu, items: items, cols: cols, order: order, groups: groups, roster: roster };
+  return { from: from, to: to, stu: stu, items: items, cols: cols, order: order, groups: groups, roster: roster, anyQuality: anyQuality };
 }
 function wkRBestList(C) {
   /* 最佳个人：作业无欠佳 + 有优良 + 有发言，按发言与优良折算排序；不足 10 人时放宽发言条件 */
@@ -40414,9 +40431,11 @@ function wkRRender() {
     h += '<div class="wkrcard wkrwarn"><b>💪 加油小组：第' + esc(gl.no) + '组（小组分 ' + gl.score + '，下周一起加油）</b><div class="names">' + esc(gl.members.join('、')) + '</div></div>';
     h += '<table class="sbtable"><thead><tr><th>小组</th><th>参与率</th><th>作业完成率</th><th>作业优良率</th><th>小组总积分</th><th>加权分</th></tr></thead><tbody>' +
       C.groups.map(function (g) {
-        return '<tr><td class="nm">第' + esc(g.no) + '组</td><td>' + Math.round(g.participation * 10) / 10 + '%</td><td>' + Math.round(g.completion * 10) / 10 + '%</td><td>' + Math.round(g.excellence * 10) / 10 + '%</td><td>' + Math.round(g.points * 10) / 10 + '</td><td style="font-weight:700">' + g.score + '</td></tr>';
+        var ex = g.excellence == null ? '<span style="color:#9aa79f">—</span>' : Math.round(g.excellence * 10) / 10 + '%';
+        return '<tr><td class="nm">第' + esc(g.no) + '组</td><td>' + Math.round(g.participation * 10) / 10 + '%</td><td>' + Math.round(g.completion * 10) / 10 + '%</td><td>' + ex + '</td><td>' + Math.round(g.points * 10) / 10 + '</td><td style="font-weight:700">' + g.score + '</td></tr>';
       }).join('') + '</tbody></table>';
-    h += '<div class="sbnote">小组加权分 = 参与率×25% + 作业完成率×25% + 作业优良率×25% + 小组总积分归一化×25%（最高组=100分）。参与率=发言人数/组员数；完成率=已交人次/应交人次（免登记不计）；优良率=本周作业全部优良人数/参与作业人数。</div>';
+    h += '<div class="sbnote">小组加权分 = 参与率×25% + 作业完成率×25% + 作业优良率×25% + 小组总积分归一化×25%（最高组=100分）。参与率=本周有发言的人数/组员数；完成率=已交人次/应交人次（免登记与还没人登记的空列不计）；优良率=本周所有评优作业都拿到优或良的人数/组内应交人数；小组总积分=座位表组头「本周 +N」口径（组员本周座位/课堂分 + 整组加分）。</div>';
+    if (!C.anyQuality) h += '<div class="wkrcard wkrwarn"><b>ℹ️ 本周作业还都是「中 / 合格 / 已交」这类达标等级</b><div class="names">没有出现优、良这类评优等级，所以优良率显示「—」。老师本周给出优/良后，下次打开周报就会自动算出来。</div></div>';
   } else {
     h += '<div class="sbnote">小组统计需要档案里有组别数据，暂无有效分组。</div>';
   }
