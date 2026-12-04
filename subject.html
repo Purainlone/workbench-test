@@ -46,6 +46,7 @@ th { background:#eef6f0; color:#24503a; }
 .hwlv button.on { color:#fff; font-weight:700; }
 .hwlv button.on.g { background:#1a9c5b; }
 .hwlv button.on.y { background:#d9a305; }
+.hwlv button.on.m { background:#0e9f9f; }   /* 修改=青，与良=黄区分 */
 .hwlv button.on.z { background:#2f6fd0; }
 .hwlv button.on.r { background:#dc2626; }
 .hwlv button.on.x { background:#dc2626; }   /* 超时未交 */
@@ -61,6 +62,7 @@ th { background:#eef6f0; color:#24503a; }
 /* 作业等级配色：与班主任工作台 / 小程序统一（优绿 良橙 中浅蓝 差红） */
 .hwtable tbody td.g { background:#1a9c5b; color:#fff; font-weight:600; }
 .hwtable tbody td.y { background:#f0b429; color:#3a2c00; font-weight:600; }
+.hwtable tbody td.m { background:#0e9f9f; color:#fff; font-weight:600; }
 .hwtable tbody td.z { background:#cfe6fb; color:#1d5fbf; font-weight:600; }
 .hwtable tbody td.r { background:#dc2626; color:#fff; font-weight:600; }
 .hwtable tbody td.x { background:#dc2626; color:#fff; font-weight:700; }   /* 超时未交 = 红底白叉 */
@@ -645,7 +647,7 @@ function renderHwTable() {
     var cells = COLS.map(function (c) {
       var lv = maps[c.key][s.name] || '';
       if (lv) { var v = LV_SCORE[lv] || 0; sum += v; clsSum += v; }
-      var cellCls = lv ? ({'优':'g','良':'y','中':'z','差':'r','超时未交':'x','未交':'u','已交':'g','修改':'y','重写':'r','免登记':'u'}[lv] || '') : 'empty';
+      var cellCls = lv ? ({'优':'g','良':'y','中':'z','差':'r','超时未交':'x','未交':'u','已交':'g','修改':'m','重写':'r','免登记':'u'}[lv] || '') : 'empty';
       var mark = lv === '超时未交' ? '✕' : (lv || '·');
       return '<td class="' + cellCls + '" data-n="' + esc(s.name) + '" data-k="' + esc(c.key) + '" onclick="tapCell(this)">' + esc(mark) + '</td>';
     }).join('');
