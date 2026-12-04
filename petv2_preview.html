@@ -132,7 +132,16 @@ document.getElementById('bgSoft').onclick = function () {
 document.getElementById('pauseAll').onclick = function () {
   players.forEach(function (p) { p.v.pause() });
 };
-players.forEach(function (p) { play(p, 0) });
+/* 四张卡都先停在 1.3 秒那一帧当封面（只解码不连播），老师一眼能看到四条；点按钮再播 */
+players.forEach(function (p) {
+  var it = p.pet.items[0];
+  p.v.src = CDN + it.f + '?' + Q;
+  p.desc.textContent = it.desc;
+  p.v.addEventListener('loadeddata', function () {
+    try { p.v.currentTime = 1.3 } catch (e) {}
+  });
+  p.v.load();
+});
 </script>
 </body>
 </html>
