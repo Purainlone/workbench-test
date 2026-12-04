@@ -3165,7 +3165,7 @@ table.paper td.l{text-align:left;font-weight:600}
       #s-pet .pet-tabs{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
       #s-pet .pet-panel{margin-top:8px}
       #s-pet .pet-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin-top:10px}
-      #s-pet .pet-card{background:linear-gradient(180deg,#fff 0%,#fbfcff 62%,#f2f7ff 100%);border:1px solid var(--line,#e3e8ee);border-radius:14px;padding:10px;text-align:center;box-shadow:0 2px 8px rgba(0,0,0,.05);transition:transform .18s ease,box-shadow .18s ease}
+      #s-pet .pet-card{background:#fff;border:1px solid var(--line,#e3e8ee);border-radius:14px;padding:10px;text-align:center;box-shadow:0 2px 8px rgba(0,0,0,.05);transition:transform .18s ease,box-shadow .18s ease}
       #s-pet .pet-card:hover{transform:translateY(-2px);box-shadow:0 6px 16px rgba(0,0,0,.09)}
       #s-pet .pet-card svg{width:100%;height:120px;display:block}
       #s-pet .pet-nm{font-weight:600;margin-top:4px;font-size:13px}
@@ -3188,11 +3188,12 @@ table.paper td.l{text-align:left;font-weight:600}
       #s-pet .pet-state.s-on{background:#e6f7ee;color:#0a8}
       #s-pet .pet-state.s-paused{background:#fff4e0;color:#b06a00}
       #s-pet .pet-state.s-off{background:#fdeaea;color:#c33}
-      #s-pet .pet-photo{width:100%;height:120px;object-fit:contain;border-radius:10px;background:#f6f8fa}
-      #s-pet .pet-photobox{position:relative;width:100%;height:120px;display:flex;align-items:center;justify-content:center}
+      #s-pet .pet-photo{width:100%;height:120px;object-fit:contain;border-radius:10px;background:#fff}
+      #s-pet .pet-photobox{position:relative;width:100%;height:120px;display:flex;align-items:center;justify-content:center;background:#fff}
       #s-pet .pet-photobox img{width:100%;height:100%;object-fit:contain}
-      /* vT331：幼年动态试点用 <video> 顶替静态卡面，尺寸/裁切口径与 img 一致 */
-      #s-pet .pet-photobox video{width:100%;height:100%;object-fit:contain}
+      /* vT331：幼年动态试点用 <video> 顶替静态卡面，尺寸/裁切口径与 img 一致；
+         vT334：视频改成白底不透明 MP4，容器也统一纯白，避免透明 Alpha 解码卡顿。 */
+      #s-pet .pet-photobox video{width:100%;height:100%;object-fit:contain;background:#fff}
       /* vT333：幼年互动视频入口。常态循环不动，点「互动」才播第 3 条，播完回常态。 */
       #s-pet .pt-vact{position:absolute;right:3px;bottom:3px;z-index:6;border:0;border-radius:999px;
         padding:2px 7px;font-size:10px;line-height:1.5;font-family:inherit;cursor:pointer;
@@ -3355,7 +3356,7 @@ table.paper td.l{text-align:left;font-weight:600}
       #s-pet .ph-n{margin-left:auto;font-size:11px;color:#87968e;white-space:nowrap}
       #s-pet .ph-st{font-size:11px;color:#a08a65;background:#fff6e9;border-radius:9px;padding:1px 7px;white-space:nowrap}
       #s-pet .ph-pets{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}
-      #s-pet .ph-pet{padding:6px 6px 8px;border-radius:12px;box-shadow:none;background:#fffdfa;border:1px solid #f2ece2}
+      #s-pet .ph-pet{padding:6px 6px 8px;border-radius:12px;box-shadow:none;background:#fff;border:1px solid #f2ece2}
       #s-pet .ph-pet .pet-photo{height:84px}
       #s-pet .ph-pet .pet-photobox{height:84px}
       #s-pet .ph-pet .pet-nm{font-size:11.5px;margin-top:2px}
@@ -23621,9 +23622,9 @@ try {
    WB_MY_VER 只管显示，两者不要混用，否则自动刷新会再次失效。
    ★ vT275 起恢复维护：WB_VER_TAG 必须跟着每次发版 +1（与 WB_MY_VER 的 vTnnn 数字保持一致），
      它长期停在 v257 时，云端 releaseVer 也永远是 v257 → 旧标签页自检从不触发、形同虚设。 */
-var WB_VER_TAG = 'v333';
-var WB_MY_VER = '优化版 vT333 · 三只幼年灵宠常态 + 互动视频上线';
-var WB_BUILD_DATE = '12-04', WB_BUILD_NO = '2.6.316';
+var WB_VER_TAG = 'v334';
+var WB_MY_VER = '优化版 vT334 · 幼年灵宠改白底不透明视频，流畅不卡';
+var WB_BUILD_DATE = '12-04', WB_BUILD_NO = '2.6.317';
 try{wbPaintVer()}catch(_){}   /* 2.6.60 解析到此处即刷新标题栏版本号 */
 function wbVerPutInline() { return WB_MY_VER; }   /* 发布标记：写回时挂在 doc 顶层 */
 function wbPaintVer(){
@@ -34510,17 +34511,17 @@ function cwInit(){
     var srcs = ptGrowImgSrcs(rel);
     var key = 'g' + (p.id || rel) + stage;
     PT_CX_SRCS[key] = srcs;
-    /* vT330 幼年动态试点：014 白驹 / 017 九尾狐 / 071 鹓雏 已有幼年态透明 webm，
-       列表与详情图原位换成 <video> 循环播放；资源未命中时由 ptTeenAnimErr 回落静态图。
-       vT333：每只补第 3 条互动视频——常态仍循环，点右下「互动」才播一次，播完自动回常态。 */
-    var av = ptTeenAnimUrl(p, stage, 'idle');
-    var aa = ptTeenAnimUrl(p, stage, 'act');
+    /* vT330 幼年动态试点：014 白驹 / 017 九尾狐 / 071 鹓雏 已有幼年态素材。
+       vT334：改为白底不透明 MP4（720p H.264），不再走 Alpha 解码；宠物面板容器统一纯白。
+       只传 withAct 的面板用视频，抽卡演出仍走静态图，避免白底方块进动画卡。 */
+    var av = withAct ? ptTeenAnimUrl(p, stage, 'idle') : '';
+    var aa = withAct ? ptTeenAnimUrl(p, stage, 'act') : '';
     if (av) {
-      var actBtn = (withAct && aa) ? '<button class="pt-vact" type="button" title="点一下看互动" onclick="event.stopPropagation();ptTeenAnimAct(this)">✨ 互动</button>' : '';
+      var actBtn = aa ? '<button class="pt-vact" type="button" title="点一下看互动" onclick="event.stopPropagation();ptTeenAnimAct(this)">✨ 互动</button>' : '';
       return '<div class="pet-photobox" onclick="ptPetZoom(event,\'' + ptEsc(key) + '\')"><video class="pet-photo pet-video" src="' + ptEsc(av) +
         '" data-idle="' + ptEsc(av) + '"' + (aa ? ' data-act="' + ptEsc(aa) + '"' : '') +
-        ' poster="' + ptEsc(srcs[0]) + '" data-fallback="' + ptEsc(srcs[0]) + '" alt="' + ptEsc(p.name || '') +
-        '" autoplay loop muted playsinline onerror="ptTeenAnimErr(this)" onended="ptTeenAnimEnd(this)" style="object-fit:contain"></video>' + actBtn + '</div>';
+        ' data-fallback="' + ptEsc(srcs[0]) + '" alt="' + ptEsc(p.name || '') +
+        '" autoplay loop muted playsinline preload="auto" onerror="ptTeenAnimErr(this)" onended="ptTeenAnimEnd(this)" style="object-fit:contain"></video>' + actBtn + '</div>';
     }
     return '<div class="pet-photobox" onclick="ptPetZoom(event,\'' + ptEsc(key) + '\')"><img class="pet-photo" src="' + ptEsc(srcs[0]) +
       '" data-cxk="' + ptEsc(key) + '" onerror="ptCodexImgErr(this)" alt="' + ptEsc(p.name || '') + '"></div>';
@@ -37592,12 +37593,13 @@ function cwInit(){
   /* vT330 灵宠幼年态动态素材试点：只放已完成的 3 只；常态循环在进面板时原位播放。
      文件走 Pages petanim/（ASCII 文件名），不锁 jsDelivr commit，避免 12h 缓存；
      换素材时改 PT_ANIM_Q 即可。
-     vT333：每只补第 3 条互动视频（01 常态 / 03 互动），点「互动」播放一次后回常态。 */
-  var PT_ANIM_Q = 'v=126';   /* vT333 三只幼年灵宠补互动视频后换缓存键 */
+     vT334：全部换白底不透明 MP4（720p H.264），宠物面板也统一白底；
+     01 常态 / 03 互动，点「互动」播放一次后回常态。 */
+  var PT_ANIM_Q = 'v=128';   /* vT334 白底不透明 MP4 后换缓存键 */
   var PT_TEEN_ANIM = {
-    gp014: { idle: 'petanim/gp014_teen_idle.webm', act: 'petanim/gp014_teen_act.webm' },
-    gp017: { idle: 'petanim/gp017_teen_idle.webm', act: 'petanim/gp017_teen_act.webm' },
-    gp071: { idle: 'petanim/gp071_teen_idle.webm', act: 'petanim/gp071_teen_act.webm' }
+    gp014: { idle: 'petanim/gp014_teen_idle_white.mp4', act: 'petanim/gp014_teen_act_white.mp4' },
+    gp017: { idle: 'petanim/gp017_teen_idle_white.mp4', act: 'petanim/gp017_teen_act_white.mp4' },
+    gp071: { idle: 'petanim/gp071_teen_idle_white.mp4', act: 'petanim/gp071_teen_act_white.mp4' }
   };
   function ptTeenAnimUrl(p, stage, kind) {
     if (stage !== 'teen') return '';
