@@ -3,138 +3,218 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>幼年灵宠动态预览 · vT333</title>
+<title>幼年灵宠动态预览 · 逐只播放</title>
 <style>
-  :root{--ink:#20352b;--muted:#71837a;--line:#dce8df;--green:#0e9f9f;--warm:#fffdf8}
+  :root{--ink:#20352b;--muted:#71837a;--line:#dce8df;--green:#0e9f9f;--warm:#fffdf8;--stage:#ffffff}
   *{box-sizing:border-box}
   body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
     color:var(--ink);background:
-      radial-gradient(circle at 8% 8%,rgba(198,239,219,.72),transparent 30%),
-      radial-gradient(circle at 92% 12%,rgba(255,235,188,.62),transparent 32%),
+      radial-gradient(circle at 8% 8%,rgba(198,239,219,.66),transparent 30%),
+      radial-gradient(circle at 92% 12%,rgba(255,235,188,.56),transparent 32%),
       linear-gradient(180deg,#f7fcf8 0%,#f2f8f4 46%,#eef6f1 100%);
-    min-height:100vh;padding:28px 18px 40px}
-  .wrap{width:min(1120px,100%);margin:0 auto}
-  header{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:22px}
+    min-height:100vh;padding:26px 18px 38px}
+  .wrap{width:min(1040px,100%);margin:0 auto}
+  header{margin-bottom:18px}
   h1{margin:0;font-size:clamp(22px,3.2vw,34px);letter-spacing:.02em}
   h1 small{display:block;font-size:12px;font-weight:500;letter-spacing:.12em;color:var(--muted);margin-top:6px}
-  .tip{font-size:12.5px;line-height:1.8;color:var(--muted);text-align:right}
-  .tip b{color:var(--green)}
-  .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
-  .pet{background:rgba(255,255,255,.78);border:1px solid rgba(220,232,223,.92);border-radius:22px;
-    padding:14px 14px 16px;box-shadow:0 14px 34px rgba(42,86,61,.08),0 1px 0 #fff inset;backdrop-filter:blur(4px)}
-  .stage{position:relative;aspect-ratio:1/1;border-radius:16px;overflow:hidden;
-    background:linear-gradient(145deg,#f2fbf6,#e8f4ed 55%,#fff8e8);
-    display:flex;align-items:center;justify-content:center}
-  .stage::before{content:"";position:absolute;inset:9%;border-radius:50%;
-    background:radial-gradient(circle,rgba(255,255,255,.9),rgba(255,255,255,0) 68%);pointer-events:none}
-  video{position:relative;width:100%;height:100%;object-fit:contain;display:block}
-  .act{position:absolute;right:10px;bottom:10px;z-index:2;border:0;border-radius:999px;padding:7px 13px;
-    font:600 13px/1.2 inherit;color:#fff;background:var(--green);cursor:pointer;
-    box-shadow:0 4px 14px rgba(14,159,159,.30)}
+  .lead{margin:10px 0 0;font-size:13px;line-height:1.8;color:var(--muted)}
+  .lead b{color:var(--green)}
+  .tabs{display:flex;gap:9px;flex-wrap:wrap;margin:18px 0 14px}
+  .tab{appearance:none;border:1px solid var(--line);background:rgba(255,255,255,.72);border-radius:14px;
+    padding:10px 15px;color:var(--ink);cursor:pointer;font:600 14px/1.2 inherit;display:flex;align-items:baseline;gap:7px}
+  .tab span{font-size:11px;color:var(--muted);font-weight:600}
+  .tab em{font-size:10.5px;font-style:normal;color:#b06a00;background:#fff4e0;border-radius:999px;padding:2px 6px}
+  .tab.active{border-color:#8cd6c8;background:#fff;color:#086c63;box-shadow:0 5px 16px rgba(14,159,159,.12)}
+  .main{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(280px,.65fr);gap:16px;align-items:stretch}
+  .card{background:rgba(255,255,255,.84);border:1px solid rgba(220,232,223,.94);border-radius:24px;
+    box-shadow:0 18px 42px rgba(42,86,61,.09),0 1px 0 #fff inset;backdrop-filter:blur(4px)}
+  .stagewrap{padding:14px}
+  .stage{position:relative;aspect-ratio:1/1;border-radius:18px;overflow:hidden;background:var(--stage);
+    display:flex;align-items:center;justify-content:center;border:1px solid #edf1ee}
+  .stage::before{content:"";position:absolute;inset:10%;border-radius:50%;
+    background:radial-gradient(circle,rgba(249,253,250,.95),rgba(249,253,250,0) 70%);pointer-events:none}
+  video{position:relative;width:100%;height:100%;object-fit:contain;display:block;background:#fff}
+  .edge{position:absolute;left:12px;top:12px;z-index:2;border-radius:999px;padding:4px 9px;
+    font-size:11px;color:#7b6a42;background:rgba(255,250,235,.94);border:1px solid #f2e4bf}
+  .edge.clean{color:#1f6f4a;background:#eef8f2;border-color:#bfe3cf}
+  .act{position:absolute;right:12px;bottom:12px;z-index:2;border:0;border-radius:999px;padding:9px 15px;
+    font:700 13px/1.2 inherit;color:#fff;background:var(--green);cursor:pointer;
+    box-shadow:0 5px 16px rgba(14,159,159,.30)}
   .act:active{transform:scale(.96)}
   .act[disabled]{opacity:.55;cursor:default}
-  .meta{padding:12px 4px 0}
-  .name{display:flex;align-items:center;gap:8px;font-size:18px;font-weight:700}
-  .name span{font-size:11px;font-weight:600;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:2px 7px}
-  .sub{margin-top:5px;font-size:12.5px;color:var(--muted)}
+  .side{padding:20px 20px 18px;display:flex;flex-direction:column}
+  .kicker{font-size:11px;letter-spacing:.14em;color:var(--muted);font-weight:700}
+  h2{margin:5px 0 0;font-size:28px;line-height:1.2}
+  h2 span{font-size:12px;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:2px 8px;vertical-align:middle;margin-left:5px}
+  .sub{margin:7px 0 0;font-size:12.5px;line-height:1.8;color:var(--muted)}
   .sub b{color:var(--ink);font-weight:600}
-  .bar{height:4px;border-radius:99px;background:#e7f0ea;overflow:hidden;margin-top:12px}
-  .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#53c7aa,#0e9f9f);transition:width .15s linear}
-  .state{font-size:11.5px;color:var(--muted);margin-top:7px;min-height:18px}
-  footer{text-align:center;color:var(--muted);font-size:11.5px;line-height:1.8;margin-top:26px}
-  @media (max-width:820px){.grid{grid-template-columns:1fr 1fr}header{align-items:flex-start;flex-direction:column}.tip{text-align:left}}
-  @media (max-width:560px){body{padding:20px 12px 30px}.grid{grid-template-columns:1fr}.stage{aspect-ratio:1/.92}}
+  .bar{height:5px;border-radius:99px;background:#e7f0ea;overflow:hidden;margin:16px 0 8px}
+  .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#53c7aa,#0e9f9f);transition:width .12s linear}
+  .state{font-size:12px;color:var(--muted);min-height:20px}
+  .btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+  .btn{appearance:none;border:1px solid #cfe3d8;border-radius:10px;background:#fff;color:#216349;
+    padding:8px 12px;font:600 12.5px/1.2 inherit;cursor:pointer}
+  .btn.primary{background:#0e9f9f;border-color:#0e9f9f;color:#fff}
+  .btn[disabled]{opacity:.45;cursor:default}
+  .switch{display:none;align-items:center;gap:7px;margin-top:16px;padding-top:14px;border-top:1px dashed #e1ebe5;
+    font-size:12.5px;color:#53685d;cursor:pointer;user-select:none}
+  .switch.on{display:flex}
+  .switch input{width:15px;height:15px;accent-color:#0e9f9f}
+  .note{margin-top:auto;padding-top:18px;font-size:11.5px;line-height:1.8;color:#87968e}
+  .note b{color:#9a6d00}
+  footer{text-align:center;color:var(--muted);font-size:11.5px;line-height:1.8;margin-top:22px}
+  @media (max-width:820px){.main{grid-template-columns:1fr}.stagewrap{padding:10px}.side{padding:17px}}
+  @media (max-width:560px){body{padding:18px 12px 28px}.tab{padding:8px 11px;font-size:13px}.stage{aspect-ratio:1/.92}}
 </style>
 </head>
 <body>
 <div class="wrap">
   <header>
-    <h1>幼年灵宠 · 动态预览<small>IDLE 01 × INTERACT 03</small></h1>
-    <div class="tip">常态自动循环；点 <b>互动</b> 播放第 3 条，播完自动回到常态。<br>白驹使用已去白边的 01 / 03 成品。</div>
+    <h1>幼年灵宠 · 动态预览<small>逐只播放 · 01 IDLE / 03 INTERACT</small></h1>
+    <p class="lead">一次只播放一只，避免浏览器同时解码三路透明视频。点 <b>互动</b> 播放第 3 条，播完回常态。<br>白驹默认用<b>没去白边的原版</b>；可切换去白边版做对比。</p>
   </header>
 
-  <main class="grid">
-    <article class="pet">
-      <div class="stage">
-        <video src="petanim/gp071_teen_idle.webm?v=126" data-idle="petanim/gp071_teen_idle.webm?v=126" data-act="petanim/gp071_teen_act.webm?v=126" autoplay loop muted playsinline onended="endAct(this)"></video>
-        <button class="act" type="button" onclick="playAct(this)">✨ 互动</button>
-      </div>
-      <div class="meta">
-        <div class="name">鹓雏 <span>071</span></div>
-        <div class="sub"><b>常态 01</b> · 3.5s &nbsp;|&nbsp; <b>互动 03</b> · 5.0s</div>
-        <div class="bar"><i></i></div>
-        <div class="state">待机循环中</div>
-      </div>
-    </article>
+  <nav class="tabs" id="tabs">
+    <button class="tab active" type="button" data-key="014">白驹 <span>014</span><em>看原版</em></button>
+    <button class="tab" type="button" data-key="017">九尾狐 <span>017</span></button>
+    <button class="tab" type="button" data-key="071">鹓雏 <span>071</span></button>
+  </nav>
 
-    <article class="pet">
+  <main class="main">
+    <section class="card stagewrap">
       <div class="stage">
-        <video src="petanim/gp017_teen_idle.webm?v=126" data-idle="petanim/gp017_teen_idle.webm?v=126" data-act="petanim/gp017_teen_act.webm?v=126" autoplay loop muted playsinline onended="endAct(this)"></video>
-        <button class="act" type="button" onclick="playAct(this)">✨ 互动</button>
+        <video id="vid" autoplay loop muted playsinline preload="auto"></video>
+        <div class="edge" id="edge">原版 · 未去白边</div>
+        <button class="act" id="act" type="button">互动 03</button>
       </div>
-      <div class="meta">
-        <div class="name">九尾狐 <span>017</span></div>
-        <div class="sub"><b>常态 01</b> · 5.0s &nbsp;|&nbsp; <b>互动 03</b> · 5.0s</div>
-        <div class="bar"><i></i></div>
-        <div class="state">待机循环中</div>
-      </div>
-    </article>
+    </section>
 
-    <article class="pet">
-      <div class="stage">
-        <video src="petanim/gp014_teen_idle.webm?v=126" data-idle="petanim/gp014_teen_idle.webm?v=126" data-act="petanim/gp014_teen_act.webm?v=126" autoplay loop muted playsinline onended="endAct(this)"></video>
-        <button class="act" type="button" onclick="playAct(this)">✨ 互动</button>
+    <aside class="card side">
+      <div class="kicker">PET PREVIEW</div>
+      <h2 id="name">白驹 <span id="code">014</span></h2>
+      <p class="sub" id="sub"></p>
+      <div class="bar"><i id="bar"></i></div>
+      <div class="state" id="state">常态循环中</div>
+      <div class="btns">
+        <button class="btn primary" id="again" type="button">重播常态 01</button>
+        <button class="btn" id="act2" type="button">互动 03</button>
       </div>
-      <div class="meta">
-        <div class="name">白驹 <span>014</span></div>
-        <div class="sub"><b>常态 01</b> · 5.0s &nbsp;|&nbsp; <b>互动 03</b> · 5.0s</div>
-        <div class="bar"><i></i></div>
-        <div class="state">待机循环中</div>
-      </div>
-    </article>
+      <label class="switch on" id="switch"><input type="checkbox" id="clean"> 白驹：使用去白边版</label>
+      <div class="note" id="note"></div>
+    </aside>
   </main>
 
-  <footer>素材路径：Pages <code>petanim/</code> · 版本 vT333 · 缓存键 v=126<br>这个页面只用于看动态效果，不接成长/加分逻辑。</footer>
+  <footer>素材路径：Pages <code>petanim/</code> · 预览 r2 · 白底更接近原画，白色贴纸边会融进背景</footer>
 </div>
 
 <script>
-  function boxOf(el) { return el && el.closest ? el.closest('.pet') : null; }
-  function parts(box) {
-    var v = box && box.querySelector('video');
-    return { v: v, btn: box && box.querySelector('.act'), bar: box && box.querySelector('.bar i'), st: box && box.querySelector('.state') };
+  var Q = 'v=127';
+  var PETS = {
+    '014': {
+      name: '白驹', code: '014',
+      idle: 'petanim/gp014_teen_idle_orig.webm?' + Q,
+      act: 'petanim/gp014_teen_act_orig.webm?' + Q,
+      clean: {
+        idle: 'petanim/gp014_teen_idle.webm?' + Q,
+        act: 'petanim/gp014_teen_act.webm?' + Q
+      },
+      sub: '常态 01 · 5.0s &nbsp;|&nbsp; 互动 03 · 5.0s',
+      note: '原版的白色描边是画面自带的贴纸边；去白边版会削掉一部分毛边，先对比再决定用哪版。'
+    },
+    '017': {
+      name: '九尾狐', code: '017',
+      idle: 'petanim/gp017_teen_idle.webm?' + Q,
+      act: 'petanim/gp017_teen_act.webm?' + Q,
+      sub: '常态 01 · 5.0s &nbsp;|&nbsp; 互动 03 · 5.0s',
+      note: '边缘的白色/紫色是原视频自带的贴纸描边，浅绿底会显脏；白底会融掉大半。'
+    },
+    '071': {
+      name: '鹓雏', code: '071',
+      idle: 'petanim/gp071_teen_idle.webm?' + Q,
+      act: 'petanim/gp071_teen_act.webm?' + Q,
+      sub: '常态 01 · 3.5s &nbsp;|&nbsp; 互动 03 · 5.0s',
+      note: '常态动作幅度较小，主要看尾羽与云气；互动 03 变化更明显。'
+    }
+  };
+  var cur = '014', useClean = false, playingAct = false;
+  var vid = document.getElementById('vid');
+  var edge = document.getElementById('edge');
+  var act = document.getElementById('act');
+  var act2 = document.getElementById('act2');
+  var bar = document.getElementById('bar');
+  var state = document.getElementById('state');
+  var switchWrap = document.getElementById('switch');
+  var cleanBox = document.getElementById('clean');
+
+  function srcOf(kind) {
+    var p = PETS[cur];
+    if (cur === '014' && useClean) return p.clean[kind];
+    return p[kind];
   }
-  function playAct(btn) {
-    var box = boxOf(btn), p = parts(box);
-    if (!p.v || !p.v.dataset.act || p.btn.disabled) return;
-    p.btn.disabled = true;
-    p.btn.textContent = '互动中…';
-    p.st.textContent = '播放互动 03';
-    p.v.loop = false;
-    p.v.src = p.v.dataset.act;
-    p.v.load();
-    var r = p.v.play();
-    if (r && r.catch) r.catch(function () {});
+  function setState(t) { state.innerHTML = t; }
+  function loadIdle(auto) {
+    playingAct = false;
+    act.disabled = false;
+    act.textContent = '互动 03';
+    vid.loop = true;
+    vid.src = srcOf('idle');
+    vid.load();
+    if (auto) { var r = vid.play(); if (r && r.catch) r.catch(function () {}); }
+    bar.style.width = '0%';
+    setState('常态循环中');
   }
-  function endAct(v) {
-    var box = boxOf(v), p = parts(box);
-    if (!p.v) return;
-    p.v.loop = true;
-    p.v.src = p.v.dataset.idle;
-    p.v.load();
-    var r = p.v.play();
-    if (r && r.catch) r.catch(function () {});
-    if (p.btn) { p.btn.disabled = false; p.btn.textContent = '✨ 互动'; }
-    if (p.st) p.st.textContent = '待机循环中';
-    if (p.bar) p.bar.style.width = '0%';
-  }
-  document.querySelectorAll('.pet').forEach(function (box) {
-    var p = parts(box);
-    if (!p.v) return;
-    p.v.addEventListener('timeupdate', function () {
-      var d = p.v.duration || 0;
-      if (p.bar && d) p.bar.style.width = Math.min(100, p.v.currentTime / d * 100) + '%';
+  function show(key) {
+    cur = key;
+    var p = PETS[key];
+    document.getElementById('name').childNodes[0].nodeValue = p.name + ' ';
+    document.getElementById('code').textContent = p.code;
+    document.getElementById('sub').innerHTML = p.sub;
+    document.getElementById('note').innerHTML = p.note;
+    switchWrap.classList.toggle('on', key === '014');
+    if (key !== '014') { useClean = false; cleanBox.checked = false; }
+    edge.textContent = key === '014' ? (useClean ? '去白边版' : '原版 · 未去白边') : '原版素材';
+    edge.classList.toggle('clean', key === '014' && useClean);
+    Array.prototype.forEach.call(document.querySelectorAll('.tab'), function (b) {
+      b.classList.toggle('active', b.getAttribute('data-key') === key);
     });
+    loadIdle(true);
+  }
+  function playAct() {
+    if (playingAct) return;
+    playingAct = true;
+    act.disabled = true;
+    act.textContent = '互动中…';
+    vid.loop = false;
+    vid.src = srcOf('act');
+    vid.load();
+    var r = vid.play(); if (r && r.catch) r.catch(function () {});
+    setState('播放互动 03');
+  }
+  vid.addEventListener('ended', function () {
+    if (!playingAct) return;
+    loadIdle(true);
   });
+  vid.addEventListener('timeupdate', function () {
+    var d = vid.duration || 0;
+    if (d) bar.style.width = Math.min(100, vid.currentTime / d * 100) + '%';
+  });
+  vid.addEventListener('error', function () {
+    setState('视频加载失败，请刷新');
+  });
+  document.getElementById('tabs').addEventListener('click', function (e) {
+    var b = e.target.closest ? e.target.closest('.tab') : null;
+    if (b) show(b.getAttribute('data-key'));
+  });
+  act.addEventListener('click', playAct);
+  act2.addEventListener('click', playAct);
+  document.getElementById('again').addEventListener('click', function () { loadIdle(true); });
+  cleanBox.addEventListener('change', function () {
+    useClean = cleanBox.checked;
+    edge.textContent = useClean ? '去白边版' : '原版 · 未去白边';
+    edge.classList.toggle('clean', useClean);
+    loadIdle(true);
+  });
+  show('014');
 </script>
 </body>
 </html>
