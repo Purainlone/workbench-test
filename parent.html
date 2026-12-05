@@ -166,8 +166,12 @@
   @keyframes ppPsHop{0%,100%{transform:translateY(0) scale(1)}28%{transform:translateY(-5px) scale(1.012)}55%{transform:translateY(0) scale(.998)}}
   @keyframes ppPsGlow{0%,100%{filter:drop-shadow(0 0 4px rgba(255,214,102,.30))}50%{filter:drop-shadow(0 0 13px rgba(255,214,102,.72))}}
   @keyframes ppPsPuff{0%,100%{opacity:.16;transform:translateY(0)}50%{opacity:.55;transform:translateY(-6px)}}
+  /* v260 奶团子互动伪动态：捏捏/摸摸/玩耍时短促弹跳 + 奶泡加快 */
+  @keyframes ppPsTouch{0%{transform:translateY(0) scale(1)}22%{transform:translateY(-9px) scale(1.06,.94)}46%{transform:translateY(2px) scale(.95,1.05)}68%{transform:translateY(-3px) scale(1.02,.99)}100%{transform:translateY(0) scale(1)}}
   @keyframes ppPsDust{0%{opacity:0;transform:translate(0,0) scale(.7)}30%{opacity:.5}100%{opacity:0;transform:translate(-10px,-4px) scale(1.2)}}
   .cx.ispet.ps-baby img{animation:ppPsFloat 3.8s ease-in-out infinite}
+  .cx.ispet.ps-baby.pt-touch img{animation:ppPsTouch .9s cubic-bezier(.34,1.56,.64,1) both}
+  .cx.ispet.ps-baby.pt-touch::before{animation:ppPsPuff .45s ease-in-out 2}
   .cx.ispet.ps-teen img{animation:ppPsHop 2.8s ease-in-out infinite}
   .cx.ispet.ps-adult img{animation:ppPsGlow 2.6s ease-in-out infinite}
   .cx.ispet.ps-baby::before{content:'';position:absolute;left:0;right:0;top:6px;height:64px;pointer-events:none;z-index:1;
@@ -415,7 +419,7 @@
 
   var GITEE = 'https://gitee.com/api/v5';
   var SNAP = 'wb_parent_snap.json';
-  var PA_PAGE_VER = 'v259';   /* v259：作文三次登记的新等级（已交/修改/重写/免登记）显示名补齐；未交判据不变 */
+  var PA_PAGE_VER = 'v260';   /* v260：奶团子互动补齐 CSS 伪动态（pt-touch 弹跳 + 奶泡加快），四端统一 */
   try { window.PA_PAGE_VER = PA_PAGE_VER; } catch (e) {}
   var K_ACCESS = 'wb_pa_access', K_NAME = 'wb_pa_name', K_CODE = 'wb_pa_code', K_PEND = 'wb_pa_pending';
 
@@ -1100,9 +1104,16 @@
     o.cnt[k] = (Number(o.cnt[k]) || 0) + 1;
     try { localStorage.setItem(K_PETFUN + '_' + (ST.name || ''), JSON.stringify(o)) } catch (e) {}
     var n = o.cnt[k];
-    el.classList.remove('bnc');
-    void el.offsetWidth;
-    el.classList.add('bnc');
+    if (el.classList.contains('ps-baby')) {
+      el.classList.remove('pt-touch');
+      void el.offsetWidth;
+      el.classList.add('pt-touch');
+      setTimeout(function () { el.classList.remove('pt-touch') }, 950);
+    } else {
+      el.classList.remove('bnc');
+      void el.offsetWidth;
+      el.classList.add('bnc');
+    }
     var fly = document.createElement('span');
     fly.className = 'fly';
     fly.textContent = a.fly;
