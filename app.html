@@ -3193,9 +3193,9 @@ table.paper td.l{text-align:left;font-weight:600}
       #s-pet .pet-photobox img{width:100%;height:100%;object-fit:contain}
       /* vT331：幼年动态试点用 <video> 顶替静态卡面，尺寸/裁切口径与 img 一致；
          vT334：视频改成不透明 MP4，避免透明 Alpha 解码卡顿。
-         vT342：豆包直出底色实测 RGB≈234,234,237（浅灰奶油），容器改同色 #ebeaee，
+         vT342 原为奶油底 #ebeaee；40.1.60 起素材改真纯白、容器同步 #ffffff：
          否则视频四周会有一圈色差「白边」；保持 contain 不裁角色。 */
-      #s-pet .pet-photobox video{width:100%;height:100%;object-fit:contain;background:#ebeaee}
+      #s-pet .pet-photobox video{width:100%;height:100%;object-fit:contain;background:#ffffff}
       /* vT333：幼年互动视频入口。常态循环不动，点「互动」才播第 3 条，播完回常态。 */
       #s-pet .pt-vact{position:absolute;right:3px;bottom:3px;z-index:6;border:0;border-radius:999px;
         padding:2px 7px;font-size:10px;line-height:1.5;font-family:inherit;cursor:pointer;
@@ -23628,9 +23628,9 @@ try {
    WB_MY_VER 只管显示，两者不要混用，否则自动刷新会再次失效。
    ★ vT275 起恢复维护：WB_VER_TAG 必须跟着每次发版 +1（与 WB_MY_VER 的 vTnnn 数字保持一致），
      它长期停在 v257 时，云端 releaseVer 也永远是 v257 → 旧标签页自检从不触发、形同虚设。 */
-var WB_VER_TAG = 'v344';
-var WB_MY_VER = '优化版 vT344 · 常态回退品红幕布小动态版 + 单视频播放';
-var WB_BUILD_DATE = '12-05', WB_BUILD_NO = '2.6.327';
+var WB_VER_TAG = 'v345';
+var WB_MY_VER = '优化版 vT345 · 全白主题统一 + 纯白常态素材';
+var WB_BUILD_DATE = '12-05', WB_BUILD_NO = '2.6.328';
 try{wbPaintVer()}catch(_){}   /* 2.6.60 解析到此处即刷新标题栏版本号 */
 function wbVerPutInline() { return WB_MY_VER; }   /* 发布标记：写回时挂在 doc 顶层 */
 function wbPaintVer(){
@@ -37621,10 +37621,10 @@ function cwInit(){
      Pages 留同路径同名文件做降级备份，网络不通时 onerror 自动回退。
      vT339：四只体验版（白驹/九尾狐/鹓雏/银霜狼）切到第二批去水印素材 petv3/s01~s12.mp4，
      常态用 s02/s05/s08/s12，互动用 s04/s07/s10/s01；桌面同步做常态展示 + 点按弹出互动。 */
-  /* vT344：常态回退品红幕布小动态版（s02=v7b 去灰边 2.5 秒；s05/s08=旧品红静态款），与桌面同 commit */
-  var PT_ANIM_SHA = 'e09be48036384a94100ce0e3bb995b15e8e33b8c';
+  /* vT345：常态换纯白底去水印 2.5 秒（s02=白驹/s12=银霜狼，720px 纯白），与桌面同 commit */
+  var PT_ANIM_SHA = 'e3a98b5e76e14ff5ca17b058c30cb621417fe79d';
   var PT_ANIM_CDN = 'https://testingcf.jsdelivr.net/gh/Purainlone/workbench-test@' + PT_ANIM_SHA + '/';
-  var PT_ANIM_Q = 'v=131';   /* vT344 常态回退后的缓存键 */
+  var PT_ANIM_Q = 'v=132';   /* vT345 全白主题 + 纯白常态素材 */
   var PT_TEEN_ANIM = {
     gp014: { idle: 'petv3/s02.mp4', act: 'petv3/s04.mp4' },
     gp017: { idle: 'petv3/s05.mp4', act: 'petv3/s07.mp4' },
