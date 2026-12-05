@@ -3318,9 +3318,13 @@ table.paper td.l{text-align:left;font-weight:600}
       @keyframes psHop{0%,100%{transform:translateY(0) scale(1)}28%{transform:translateY(-5px) scale(1.012)}55%{transform:translateY(0) scale(.998)}}
       @keyframes psGlow{0%,100%{filter:drop-shadow(0 0 4px rgba(255,214,102,.30))}50%{filter:drop-shadow(0 0 13px rgba(255,214,102,.72))}}
       @keyframes psPuff{0%,100%{opacity:.16;transform:translateY(0)}50%{opacity:.55;transform:translateY(-6px)}}
+      /* vT340 奶团子互动伪动态：点「逗逗」时短促弹跳 + 挤压回弹 + 奶泡加快 */
+      @keyframes psTouch{0%{transform:translateY(0) scale(1)}22%{transform:translateY(-9px) scale(1.06,.94)}46%{transform:translateY(2px) scale(.95,1.05)}68%{transform:translateY(-3px) scale(1.02,.99)}100%{transform:translateY(0) scale(1)}}
       @keyframes psDust{0%{opacity:0;transform:translate(0,0) scale(.7)}30%{opacity:.5}100%{opacity:0;transform:translate(-10px,-4px) scale(1.2)}}
       #s-pet .pet-card{position:relative;overflow:hidden}
       #s-pet .pet-card.ps-baby .pet-photo{animation:psFloat 3.8s ease-in-out infinite}
+      #s-pet .pet-card.ps-baby.pt-touch .pet-photo{animation:psTouch .9s cubic-bezier(.34,1.56,.64,1) both}
+      #s-pet .pet-card.ps-baby.pt-touch::after{animation:psPuff .45s ease-in-out 2}
       #s-pet .pet-card.ps-teen .pet-photo{animation:psHop 2.8s ease-in-out infinite}
       #s-pet .pet-card.ps-adult .pet-photo{animation:psGlow 2.6s ease-in-out infinite}
       #s-pet .pet-card.ps-baby::after{content:'';position:absolute;left:0;right:0;top:6px;height:64px;pointer-events:none;
@@ -23622,9 +23626,9 @@ try {
    WB_MY_VER 只管显示，两者不要混用，否则自动刷新会再次失效。
    ★ vT275 起恢复维护：WB_VER_TAG 必须跟着每次发版 +1（与 WB_MY_VER 的 vTnnn 数字保持一致），
      它长期停在 v257 时，云端 releaseVer 也永远是 v257 → 旧标签页自检从不触发、形同虚设。 */
-var WB_VER_TAG = 'v339';
-var WB_MY_VER = '优化版 vT339 · 四只体验版灵宠视频上线（常态展示 + 互动弹出）';
-var WB_BUILD_DATE = '12-04', WB_BUILD_NO = '2.6.322';
+var WB_VER_TAG = 'v340';
+var WB_MY_VER = '优化版 vT340 · 奶团子互动补齐CSS伪动态（四端统一）';
+var WB_BUILD_DATE = '12-05', WB_BUILD_NO = '2.6.323';
 try{wbPaintVer()}catch(_){}   /* 2.6.60 解析到此处即刷新标题栏版本号 */
 function wbVerPutInline() { return WB_MY_VER; }   /* 发布标记：写回时挂在 doc 顶层 */
 function wbPaintVer(){
@@ -34214,6 +34218,10 @@ function cwInit(){
       feedBtn = '<button class="btn2 sm" onclick="ptFoodPick(\'' + pet.id + '\')"' + dis +
         ' title="喂一喂灵宠：🍚 米饭 +5 · 🥕 胡萝卜 +10 · 🍖 肉干 +20 成长值；攒满 ' + gs.need + ' 点会自动进化">🍚 喂养</button>';
     }
+    /* vT340 奶团子互动：只播 CSS 伪动态，不写云端、不动成长值 */
+    var touchBtn = (stage === 'baby' && !isCxPic && !isPhoto)
+      ? ('<button class="btn2 sm" onclick="ptTouch(\'' + ptEsc(pet.id) + '\')"' +
+         ' title="逗奶团子玩一下（只做动画，不改成长值）">🤏 逗逗</button>') : '';
     var growLine = canGrow
       ? ('<div class="pet-grow' + (o.grouped ? ' ph-grow' : '') + '" title="成长值：喂养累积，攒满 ' + gs.need + ' 点自动进化（现在 ' + gs.have + '）">' +
          '<span class="tr"><i style="width:' + gs.pct + '%"></i></span><b>🌱 ' + gs.have + '/' + gs.need + '</b></div>')
@@ -34238,9 +34246,9 @@ function cwInit(){
     var revokeBtn = '<button class="btn2 sm" onclick="ptRevoke(\'' + pet.id + '\')" title="误发了可以收回（可在后台赠送记录里恢复）">↩ 收回</button>';
     var acts;
     if (o.grouped) {
-      acts = evoBtn + feedBtn + revokeBtn;
+      acts = touchBtn + evoBtn + feedBtn + revokeBtn;
     } else {
-      acts = evoBtn + feedBtn +
+      acts = touchBtn + evoBtn + feedBtn +
         /* vT168 灵宠只有三个阶段：长成「成年期」才出现申请毕业按钮，幼年态给提示 */
         (pet.graduated ? '' : (stage === 'adult'
           ? '<button class="btn2 sm" onclick="ptGradReq(\'' + pet.id + '\')">🎓 申请毕业</button>'
@@ -34248,13 +34256,22 @@ function cwInit(){
         revokeBtn +
         (ptAdminUnlocked() ? '<button class="btn2 sm" onclick="ptPetRemove(false,\'' + pet.id + '\')" title="删除这条已发放记录（回收站可恢复）">🗑 删除</button>' : '');
     }
-    return '<div class="pet-card ps-' + stage + (o.grouped ? ' ph-pet' : '') + '">' + svg +
+    return '<div class="pet-card ps-' + stage + (o.grouped ? ' ph-pet' : '') + '" data-id="' + ptEsc(pet.id) + '">' + svg +
       /* vT243 品级分两套：灵宠是 普通/稀有/传说；灵杰（图鉴卡）是 普通/隐藏/典藏。
          以前图鉴卡照搬 pet.rarity，于是「隐藏款」的绿髯青龙将顶着「普通」标签。 */
       '<div class="pet-nm">' + ptEsc(pet.name) + ' <span class="pet-rare r-' + ptRarClass(isCxPic ? (pet.tier || '普通') : pet.rarity) + '">' +
       ptEsc(isCxPic ? (pet.tier || '普通') : (pet.rarity || '普通')) + '</span></div>' +
       meta + growLine +
       '<div class="pet-acts">' + acts + '</div>' + grad + '</div>';
+  }
+  /* vT340 奶团子互动伪动态：只加一个短动画 class，播完移除，不改任何数据 */
+  function ptTouch(id) {
+    var c = document.querySelector('#s-pet .pet-card.ps-baby[data-id="' + String(id).replace(/["\\]/g, '') + '"]');
+    if (!c) return;
+    c.classList.remove('pt-touch');
+    void c.offsetWidth;
+    c.classList.add('pt-touch');
+    setTimeout(function () { c.classList.remove('pt-touch'); }, 950);
   }
   /* ---------------- vT122 灵宠家园（原「灵杰墙」按同学分户陈列） ----------------
      ｜老师要看的不是「全班所有灵宠堆在一起」，而是「每个同学养了哪些、养到哪一阶段」。
