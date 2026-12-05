@@ -1458,49 +1458,48 @@ table.paper td.l{text-align:left;font-weight:600}
 @media(max-width:980px){.sbkpis{grid-template-columns:repeat(3,1fr)}}
 @media(max-width:720px){.sbkpis{grid-template-columns:repeat(2,1fr)}.sbrank{grid-template-columns:1fr}}
 
-/* ============ vT346 中国传统色主题（纯配色，6 套；语义红/橙/绿不变）============ */
-:root{
-  --th-main:#1a9c5b;--th-dark:#0f7a46;--th-deep:#0b5e36;--th-light:#e8f6ee;--th-soft:#f3faf6;--th-ink:#20302a;
-  --th-hero:linear-gradient(135deg,#1a9c5b,#3fbf84);
-}
-html[data-theme="zhusha"]{--th-main:#c0392b;--th-dark:#96271c;--th-deep:#6e1b13;--th-light:#fbeae7;--th-soft:#fdf5f3;--th-ink:#3a2422;--th-hero:linear-gradient(135deg,#c0392b,#e06450)}
-html[data-theme="tianqing"]{--th-main:#2563a8;--th-dark:#1a4a83;--th-deep:#12345e;--th-light:#e9f1fb;--th-soft:#f4f8fd;--th-ink:#1f2f42;--th-hero:linear-gradient(135deg,#2563a8,#4e90d0)}
-html[data-theme="daizi"]{--th-main:#7c4a9c;--th-dark:#5e3379;--th-deep:#402455;--th-light:#f2ebf7;--th-soft:#faf6fc;--th-ink:#332541;--th-hero:linear-gradient(135deg,#7c4a9c,#a06cc0)}
-html[data-theme="qiuxiang"]{--th-main:#a9741a;--th-dark:#855a12;--th-deep:#5e3f0b;--th-light:#fbf1dd;--th-soft:#fdf9ef;--th-ink:#3d2f18;--th-hero:linear-gradient(135deg,#a9741a,#d19a35)}
-html[data-theme="yuebai"]{--th-main:#4a6472;--th-dark:#354b57;--th-deep:#23343d;--th-light:#eaf0f3;--th-soft:#f5f8f9;--th-ink:#26363f;--th-hero:linear-gradient(135deg,#4a6472,#77919e)}
+/* ============ vT348 全局换肤主题（4 套中国传统色；背景/卡片/边框/横幅全跟随）============ */
+:root{--th-main:#4a8f6b;--th-dark:#2f6b4a;--th-deep:#1f4d35;--th-bg:#f0f6f2;--th-card:#f9fcfb;--th-line:#d6e7dd;--th-light:#e5f0ea;--th-ink:#22362b;--th-muted:#7c8f84;--th-hero:linear-gradient(135deg,#4a8f6b,#74b491)}
+html[data-theme="zhusha"]{--th-main:#b23a2e;--th-dark:#8f2a20;--th-deep:#6b1e16;--th-bg:#faf3f2;--th-card:#fdf9f8;--th-line:#ecd8d4;--th-light:#f7e7e4;--th-ink:#3a2422;--th-muted:#9c807b;--th-hero:linear-gradient(135deg,#b23a2e,#d9685a)}
+html[data-theme="tianqing"]{--th-main:#3a6ea5;--th-dark:#275580;--th-deep:#1c3f61;--th-bg:#f1f6fb;--th-card:#f9fbfe;--th-line:#d4e2ef;--th-light:#e4eef8;--th-ink:#22364a;--th-muted:#7b8fa3;--th-hero:linear-gradient(135deg,#3a6ea5,#6a9bcb)}
+html[data-theme="daizi"]{--th-main:#6b4c8a;--th-dark:#50356b;--th-deep:#3a2650;--th-bg:#f7f4fa;--th-card:#fbf9fd;--th-line:#ded3ea;--th-light:#ede6f5;--th-ink:#322842;--th-muted:#8d7c9e;--th-hero:linear-gradient(135deg,#6b4c8a,#9675b4)}
 
-/* 品牌区域跟随主题；语义色（红=扣分/错误、橙=警告、加分绿）保持原样不覆盖 */
-html[data-theme] body{background:var(--th-soft)}
-html[data-theme] .logo{color:var(--th-main)}
-html[data-theme] nav button.active{background:var(--th-hero);color:#fff}
-html[data-theme] nav button:hover{background:var(--th-light)}
-html[data-theme] .hm-hero{background:var(--th-hero)}
-html[data-theme] .hm-card .hm-hd .more{color:var(--th-main)}
-html[data-theme] .hm-stat .st .v{color:var(--th-main)}
-html[data-theme] .hm-cls li.mine .nm{color:var(--th-dark)}
-html[data-theme] .hm-cls li.now{background:var(--th-light)}
-html[data-theme] .hm-cls li.now .nm:after{color:var(--th-main)}
+/* 全局换肤：大面积背景/卡片/边框/横幅全跟随主题（语义红/橙/品级色不变） */
+html[data-theme] body{background:var(--th-bg)!important;color:var(--th-ink)}
+html[data-theme] aside{background:var(--th-card)!important;border-color:var(--th-line)}
+html[data-theme] nav button{color:var(--th-muted)}
+html[data-theme] nav button:hover{background:var(--th-light)!important;color:var(--th-main)}
+html[data-theme] nav button.active{background:var(--th-hero)!important;color:#fff}
+html[data-theme] .logo,html[data-theme] .verline,html[data-theme] .navgrp{color:var(--th-main)}
+html[data-theme] .hm-hero{background:var(--th-hero)!important}
+html[data-theme] .hm-chip{background:rgba(255,255,255,.2)}
+html[data-theme] .hm-card{background:var(--th-card)!important;border-color:var(--th-line)!important}
+html[data-theme] .hm-card .hm-hd h4,html[data-theme] .glass h3{color:var(--th-ink)}
+html[data-theme] .hm-card .hm-hd .more,html[data-theme] .hm-stat .st .v{color:var(--th-main)}
+html[data-theme] .hm-todo li,html[data-theme] .hm-cls li{border-color:var(--th-line)}
+html[data-theme] .hm-stat .st{background:var(--th-light);border-color:var(--th-line)}
+html[data-theme] .hm-qk button{background:var(--th-card);border-color:var(--th-line)}
 html[data-theme] .hm-qk button:hover{background:var(--th-light);border-color:var(--th-main)}
-html[data-theme] .hm-todo li:hover .cb{border-color:var(--th-main)}
-html[data-theme] .hm-todo li.done .cb{background:var(--th-main);border-color:var(--th-main)}
-html[data-theme] .btn2.primary{background:var(--th-main);border-color:var(--th-main)}
-html[data-theme] .btn2.primary:hover{background:var(--th-dark)}
+html[data-theme] .hm-quote{background:var(--th-light);border-color:var(--th-line)}
+html[data-theme] .btn2.primary{background:var(--th-main)!important;border-color:var(--th-main)!important}
+html[data-theme] input,html[data-theme] select,html[data-theme] textarea{border-color:var(--th-line)}
+html[data-theme] ::selection{background:var(--th-light)}
 
 /* 侧边栏底部主题入口 */
 .thDock{padding:10px 12px 2px;margin-top:auto}
-.thBtn{width:100%;display:flex;align-items:center;gap:8px;padding:9px 11px;border:1px solid var(--line);background:var(--card);border-radius:10px;font-size:13px;color:var(--muted);cursor:pointer;font-family:inherit;transition:.15s}
+.thBtn{width:100%;display:flex;align-items:center;gap:8px;padding:9px 11px;border:1px solid var(--th-line);background:var(--th-card);border-radius:10px;font-size:13px;color:var(--th-muted);cursor:pointer;font-family:inherit;transition:.15s}
 .thBtn:hover{border-color:var(--th-main);color:var(--th-main)}
 .thBtn .thDot{width:15px;height:15px;border-radius:5px;background:var(--th-main);flex:0 0 auto;box-shadow:inset 0 0 0 2px rgba(255,255,255,.5)}
-.thPanel{position:fixed;left:214px;bottom:14px;z-index:9999;width:212px;background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 40px rgba(20,40,30,.18);padding:10px;display:none}
+.thPanel{position:fixed;left:214px;bottom:14px;z-index:9999;width:212px;background:var(--th-card);border:1px solid var(--th-line);border-radius:14px;box-shadow:0 12px 40px rgba(20,40,30,.18);padding:10px;display:none}
 .thPanel.on{display:block}
-.thPanel h4{font-size:12.5px;color:#7a8a80;margin:2px 4px 8px;font-weight:700}
-.thOpt{display:flex;align-items:center;gap:10px;width:100%;padding:8px 9px;border:0;background:none;border-radius:9px;cursor:pointer;font-size:13px;color:var(--text);text-align:left;font-family:inherit}
-.thOpt:hover{background:#f3f6f4}
+.thPanel h4{font-size:12.5px;color:var(--th-muted);margin:2px 4px 8px;font-weight:700}
+.thOpt{display:flex;align-items:center;gap:10px;width:100%;padding:8px 9px;border:0;background:none;border-radius:9px;cursor:pointer;font-size:13px;color:var(--th-ink);text-align:left;font-family:inherit}
+.thOpt:hover{background:var(--th-light)}
 .thOpt.cur{background:var(--th-light);font-weight:700;color:var(--th-main)}
 .thOpt .sw{width:26px;height:16px;border-radius:5px;flex:0 0 auto;border:1px solid rgba(0,0,0,.06)}
 .thOpt .nm{flex:1}
 .thOpt .ck{font-size:12px;color:var(--th-main)}
-.thPanel .thFoot{font-size:10.5px;color:#9aa8a0;margin:8px 4px 2px;line-height:1.5}
+.thPanel .thFoot{font-size:10.5px;color:var(--th-muted);margin:8px 4px 2px;line-height:1.5}
 </style>
 </head>
 <body data-page-node-id="VWm2YCKhwxOUBWSlexIaam">
@@ -23690,12 +23689,10 @@ try {
 
 /* ============ vT346 主题切换 ============ */
 var WB_THEMES=[
-  {id:'zhuqing',name:'竹青',sw:'#1a9c5b',desc:'青竹清雅'},
-  {id:'zhusha',name:'朱砂',sw:'#c0392b',desc:'朱砂丹心'},
-  {id:'tianqing',name:'天青',sw:'#2563a8',desc:'汝窑天青'},
-  {id:'daizi',name:'黛紫',sw:'#7c4a9c',desc:'黛紫沉静'},
-  {id:'qiuxiang',name:'秋香',sw:'#a9741a',desc:'秋香暖金'},
-  {id:'yuebai',name:'月白',sw:'#4a6472',desc:'月白素雅'}
+  {id:'zhuqing',name:'竹青',sw:'#4a8f6b',desc:'青竹清雅'},
+  {id:'zhusha',name:'朱砂',sw:'#b23a2e',desc:'朱砂丹心'},
+  {id:'tianqing',name:'天青',sw:'#3a6ea5',desc:'汝窑天青'},
+  {id:'daizi',name:'黛紫',sw:'#6b4c8a',desc:'黛紫沉静'}
 ];
 function wbThemeCur(){try{return localStorage.getItem('wb_theme')||'zhuqing'}catch(e){return 'zhuqing'}}
 function wbThemeSet(id){
@@ -23710,12 +23707,21 @@ function wbThemeSet(id){
 function thOptsRender(){
   var box=document.getElementById('thOpts');if(!box)return;
   var cur=wbThemeCur();
-  box.innerHTML=WB_THEMES.map(function(t){
-    return '<button class="thOpt'+(t.id===cur?' cur':'')+'" data-th="'+t.id+'" onclick="wbThemeSet(\''+t.id+'\')">'+
-      '<span class="sw" style="background:'+t.sw+'"></span><span class="nm">'+t.name+'</span>'+
-      '<span class="desc" style="font-size:10.5px;color:#9aa8a0">'+t.desc+'</span>'+
-      '<span class="ck">'+(t.id===cur?'✓':'')+'</span></button>';
-  }).join('');
+  /* vT348：只更新选中态、不重建按钮节点，否则点击选项时原节点被移除，
+     下面的 document 点击处理器会误判成「点在外面」把面板收起来，无法连续比对主题。 */
+  if(!box.children.length||box.children.length!==WB_THEMES.length){
+    box.innerHTML=WB_THEMES.map(function(t){
+      return '<button class="thOpt" data-th="'+t.id+'" onclick="wbThemeSet(\''+t.id+'\')">'+
+        '<span class="sw" style="background:'+t.sw+'"></span><span class="nm">'+t.name+'</span>'+
+        '<span class="desc" style="font-size:10.5px;color:#9aa8a0">'+t.desc+'</span>'+
+        '<span class="ck"></span></button>';
+    }).join('');
+  }
+  Array.prototype.forEach.call(box.querySelectorAll('.thOpt'),function(b){
+    var on=b.getAttribute('data-th')===cur;
+    b.className='thOpt'+(on?' cur':'');
+    var ck=b.querySelector('.ck');if(ck)ck.textContent=on?'✓':'';
+  });
 }
 function thPanelToggle(){
   var p=document.getElementById('thPanel');if(!p)return;
@@ -23728,9 +23734,9 @@ document.addEventListener('click',function(e){
   if(p.contains(e.target)||(b&&b.contains(e.target)))return;
   p.classList.remove('on');
 });
-var WB_VER_TAG = 'v347';
-var WB_MY_VER = '优化版 vT347 · 写实叠卷玫瑰';
-var WB_BUILD_DATE = '12-05', WB_BUILD_NO = '2.6.330';
+var WB_VER_TAG = 'v348';
+var WB_MY_VER = '优化版 vT348 · 四套中国风全局换肤';
+var WB_BUILD_DATE = '12-05', WB_BUILD_NO = '2.6.331';
 try{wbPaintVer()}catch(_){}   /* 2.6.60 解析到此处即刷新标题栏版本号 */
 function wbVerPutInline() { return WB_MY_VER; }   /* 发布标记：写回时挂在 doc 顶层 */
 function wbPaintVer(){
