@@ -23626,9 +23626,9 @@ try {
    WB_MY_VER 只管显示，两者不要混用，否则自动刷新会再次失效。
    ★ vT275 起恢复维护：WB_VER_TAG 必须跟着每次发版 +1（与 WB_MY_VER 的 vTnnn 数字保持一致），
      它长期停在 v257 时，云端 releaseVer 也永远是 v257 → 旧标签页自检从不触发、形同虚设。 */
-var WB_VER_TAG = 'v340';
-var WB_MY_VER = '优化版 vT340 · 奶团子互动补齐CSS伪动态（四端统一）';
-var WB_BUILD_DATE = '12-05', WB_BUILD_NO = '2.6.323';
+var WB_VER_TAG = 'v341';
+var WB_MY_VER = '优化版 vT341 · 修复灵宠视频映射（按 defId 匹配，视频终于能出现）';
+var WB_BUILD_DATE = '12-05', WB_BUILD_NO = '2.6.324';
 try{wbPaintVer()}catch(_){}   /* 2.6.60 解析到此处即刷新标题栏版本号 */
 function wbVerPutInline() { return WB_MY_VER; }   /* 发布标记：写回时挂在 doc 顶层 */
 function wbPaintVer(){
@@ -37630,8 +37630,12 @@ function cwInit(){
   };
   function ptTeenAnimUrl(p, stage, kind, plain) {
     if (stage !== 'teen') return '';
-    var id = 'gp' + String((p && p.id) || '').slice(-3);
-    var it = PT_TEEN_ANIM[id];
+    /* vT341 修复：品种编号在 defId（真实数据 gp014），实例 id 是 p_xxxxxxxx，用 slice(-3) 拼 gp560 永远匹配不上。
+       defId 兼容 gp014 / 014 两种写法；最后回退老式 id=gp014。 */
+    var raw = String((p && p.defId) || '');
+    var keys = [raw, raw && !/^gp/i.test(raw) ? 'gp' + raw : '', 'gp' + String((p && p.id) || '').slice(-3)];
+    var it = null;
+    for (var ki = 0; ki < keys.length; ki++) { if (PT_TEEN_ANIM[keys[ki]]) { it = PT_TEEN_ANIM[keys[ki]]; break; } }
     var rel = it && (kind === 'act' ? it.act : it.idle);
     if (!rel) return '';
     return (plain ? PT_CODEX_BASE : PT_ANIM_CDN) + rel + '?' + PT_ANIM_Q;
