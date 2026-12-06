@@ -21701,7 +21701,9 @@ var CLOUD_LOCALS_KEYS = ['seat_base_v1','seat_base_week','seat_data_v1','seat_fi
   'wb_cm_tpl_v1','wb_cm_trait_v1','wb_rc_archive_v1','wb_ignore_students_v1',
   'wb_rc_stat_exclude_v1','wb_gd_cfg_v1',
   /* vT349：每周分组快照（按周一日期存当时的座位组），随 locals 上云给教室桌面读历史周报 */
-  'wb_wk_group_hist_v1'];
+  'wb_wk_group_hist_v1',
+  /* vT354：桌面灵宠权限（技能冷却四档分钟数 + 双击放大每天次数），图鉴后台配置 → 上云给教室桌面读 */
+  'wb_pet_rules_v1'];
 /* 读/写本机"电脑侧数据最后同步时间" */
 function cloudLocalsAt(v){
   try{
@@ -23757,9 +23759,9 @@ document.addEventListener('click',function(e){
   if(p.contains(e.target)||(b&&b.contains(e.target)))return;
   p.classList.remove('on');
 });
-var WB_VER_TAG = 'v353';
-var WB_MY_VER = '优化版 vT353 · 桌面标签浮窗跟随主题';
-var WB_BUILD_DATE = '12-06', WB_BUILD_NO = '2.6.336';
+var WB_VER_TAG = 'v354';
+var WB_MY_VER = '优化版 vT354 · 图鉴后台可调桌面技能冷却与放大次数';
+var WB_BUILD_DATE = '12-06', WB_BUILD_NO = '2.6.337';
 try{wbPaintVer()}catch(_){}   /* 2.6.60 解析到此处即刷新标题栏版本号 */
 function wbVerPutInline() { return WB_MY_VER; }   /* 发布标记：写回时挂在 doc 顶层 */
 function wbPaintVer(){
@@ -36119,6 +36121,28 @@ function cwInit(){
           '已抽到该灵宠的同学，图鉴里的品级显示也会一并更新。</div>';
       })() + '</div>' +
 
+      /* ---- 3.6 vT354 桌面灵宠权限：技能冷却 + 双击放大次数 ---- */
+      (function () {
+        var r = wbPetRulesGet();
+        function mins(id, def) { var e = document.getElementById(id); var v = e ? Number(e.value) : NaN; return (isFinite(v) && v >= 0) ? v : def; }
+        return '<div class="pet-sec"><h3>⚡ 桌面灵宠权限 · 技能冷却 / 放大次数</h3>' +
+          '<div class="sub">这一节控制<b>教室桌面</b>里灵宠的「技能多久能再放」和「双击放大每天几次」。' +
+          '在这里改完点保存，随云同步下发到所有电脑的教室桌面，下次打开即生效；没联网的电脑沿用上一次收到的设置。</div>' +
+          '<div class="gpset">' +
+          '<span class="lbl">幼年·普通</span><input class="search" style="width:62px" type="number" min="0" max="1440" id="ptRuleCdTYN" value="' + r.cd.teenN + '">' +
+          '<span class="lbl">幼年·稀有</span><input class="search" style="width:62px" type="number" min="0" max="1440" id="ptRuleCdTYR" value="' + r.cd.teenR + '">' +
+          '<span class="lbl">成年·普通</span><input class="search" style="width:62px" type="number" min="0" max="1440" id="ptRuleCdADN" value="' + r.cd.adultN + '">' +
+          '<span class="lbl">成年·稀有</span><input class="search" style="width:62px" type="number" min="0" max="1440" id="ptRuleCdADR" value="' + r.cd.adultR + '">' +
+          '<span class="sctip">分钟 · 技能释放后的恢复时间；0 = 无冷却（可连续释放）。默认 180 / 120 / 120 / 60</span></div>' +
+          '<div class="gpset">' +
+          '<span class="lbl">双击放大次数</span><input class="search" style="width:62px" type="number" min="1" max="99" id="ptRuleZoom" value="' + (r.zoomMax || 10) + '">' +
+          '<button class="btn2 sm" onclick="ptRuleZoomUnlimited(this)">' + (r.zoomMax === 0 ? '♾ 不限（点改回数字）' : '♾ 设为不限') + '</button>' +
+          '<span class="sctip">每只灵宠每天的双击放大上限，按天自动重置；填 1-99 或点「设为不限」(0)。默认 10。奶团子自动减半（默认 5，向上取整）；在桌面喂食这只宠，可立即刷新它的技能与放大次数</span></div>' +
+          '<div class="gpset"><button class="btn2 primary" onclick="ptRulesSave()">💾 保存桌面权限</button>' +
+          '<button class="btn2 sm" onclick="ptRulesReset()">↩ 恢复默认</button>' +
+          '<span class="sctip">保存后约 15 秒内推送到教室桌面；老师可随时改，不需要重装</span></div></div>';
+      })() +
+
       /* ---- 4 赠送积分 ---- */
       '<div class="pet-sec"><h3>🎁 直接赠送积分</h3>' +
       '<div class="gpset">' +
@@ -36184,6 +36208,65 @@ function cwInit(){
     toastMsg('💾 已保存：抽卡 ' + c.costs.feed + ' 分 · 抽灵宠 ' + c.costs.petDraw + ' 分 · 进化 ' +
       c.costs.petEvoY + '/' + c.costs.petEvoA + ' 成长值 · 抽卡悬念 ' + c.fxSec + ' 秒（网页 / 小程序 / 家长端同步）');
     ptRenderAdmin(); ptRenderHome(); ptRenderGrad();
+  }
+  /* ===== vT354 桌面灵宠权限：技能冷却四档分钟 + 双击放大每天次数 =====
+     存本机 localStorage + 进 CLOUD_LOCALS_KEYS 上云，教室桌面从 D.locals.kv 读。
+     结构：{ cd:{teenN,teenR,adultN,adultR}, zoomMax:0|1..99, at }；zoomMax=0 表示不限。 */
+  var WB_PET_RULES_KEY = 'wb_pet_rules_v1';
+  var WB_PET_RULES_DEF = { cd: { teenN: 180, teenR: 120, adultN: 120, adultR: 60 }, zoomMax: 10 };
+  function wbPetRulesGet() {
+    var r = null;
+    try { r = JSON.parse(localStorage.getItem(WB_PET_RULES_KEY) || 'null'); } catch (e) {}
+    if (!r || typeof r !== 'object') r = {};
+    r.cd = r.cd && typeof r.cd === 'object' ? r.cd : {};
+    ['teenN', 'teenR', 'adultN', 'adultR'].forEach(function (k) {
+      var v = Number(r.cd[k]);
+      r.cd[k] = isFinite(v) && v >= 0 && v <= 1440 ? v : WB_PET_RULES_DEF.cd[k];
+    });
+    var zm = Number(r.zoomMax);
+    r.zoomMax = isFinite(zm) && zm === 0 ? 0 : (isFinite(zm) && zm >= 1 && zm <= 99 ? Math.floor(zm) : WB_PET_RULES_DEF.zoomMax);
+    return r;
+  }
+  function wbPetRulesPut(r) {
+    r.at = Date.now(); r.by = 'web';
+    try { localStorage.setItem(WB_PET_RULES_KEY, JSON.stringify(r)); } catch (e) { }
+    try { if (typeof ptKickSync === 'function') ptKickSync(); } catch (e) { }
+  }
+  function ptRulesSave() {
+    if (!ptNeedAdmin()) return;
+    function mins(id, def) {
+      var e = document.getElementById(id), v = e ? Number(e.value) : NaN;
+      return Math.min(1440, Math.max(0, isFinite(v) ? Math.round(v) : def));
+    }
+    var r = {
+      cd: {
+        teenN: mins('ptRuleCdTYN', WB_PET_RULES_DEF.cd.teenN),
+        teenR: mins('ptRuleCdTYR', WB_PET_RULES_DEF.cd.teenR),
+        adultN: mins('ptRuleCdADN', WB_PET_RULES_DEF.cd.adultN),
+        adultR: mins('ptRuleCdADR', WB_PET_RULES_DEF.cd.adultR)
+      },
+      zoomMax: 0
+    };
+    var ze = document.getElementById('ptRuleZoom'), zv = ze ? Number(ze.value) : 10;
+    r.zoomMax = (zv === 0) ? 0 : Math.min(99, Math.max(1, isFinite(zv) ? Math.round(zv) : 10));
+    wbPetRulesPut(r);
+    toastMsg('💾 已保存桌面权限：技能冷却 ' + r.cd.teenN + '/' + r.cd.teenR + '/' + r.cd.adultN + '/' + r.cd.adultR +
+      ' 分钟 · 放大每天 ' + (r.zoomMax === 0 ? '不限' : r.zoomMax + ' 次') + '（推送到教室桌面）');
+    ptRenderAdmin();
+  }
+  function ptRuleZoomUnlimited(btn) {
+    var e = document.getElementById('ptRuleZoom'); if (!e) return;
+    if (Number(e.value) === 0) { e.value = 10; if (btn) btn.textContent = '♾ 设为不限'; }
+    else { e.value = 0; if (btn) btn.textContent = '♾ 不限（点改回数字）'; }
+  }
+  function ptRulesReset() {
+    if (!ptNeedAdmin()) return;
+    wbPetRulesPut({ cd: {
+      teenN: WB_PET_RULES_DEF.cd.teenN, teenR: WB_PET_RULES_DEF.cd.teenR,
+      adultN: WB_PET_RULES_DEF.cd.adultN, adultR: WB_PET_RULES_DEF.cd.adultR
+    }, zoomMax: WB_PET_RULES_DEF.zoomMax });
+    toastMsg('↩ 已恢复默认：冷却 180/120/120/60 分钟 · 放大每天 10 次');
+    ptRenderAdmin();
   }
   /* vT124 商城下线后只保留「赠送积分」——整班或单个学生都行，会记一条赠送记录 */
   function ptGiftGo() {
@@ -37751,9 +37834,9 @@ function cwInit(){
      vT339：四只体验版（白驹/九尾狐/鹓雏/银霜狼）切到第二批去水印素材 petv3/s01~s12.mp4，
      常态用 s02/s05/s08/s12，互动用 s04/s07/s10/s01；桌面同步做常态展示 + 点按弹出互动。 */
   /* vT345：常态换纯白底去水印 2.5 秒（s02=白驹/s12=银霜狼，720px 纯白），与桌面同 commit */
-  var PT_ANIM_SHA = '47fa1c118157e162aec2af172055c1bbf9c6c3c9';
+  var PT_ANIM_SHA = '9c7aa7cf68fe165cf0706f5ce2e3c040c6665294';
   var PT_ANIM_CDN = 'https://testingcf.jsdelivr.net/gh/Purainlone/workbench-test@' + PT_ANIM_SHA + '/';
-  var PT_ANIM_Q = 'v=135';   /* vT352：s08 鹓雏常态去右下角「小云雀AI」水印（素材 commit 47fa1c1…） */
+  var PT_ANIM_Q = 'v=136';   /* vT352：s08 鹓雏常态去右下角「小云雀AI」水印（素材 commit 47fa1c1…） */
   var PT_TEEN_ANIM = {
     gp014: { idle: 'petv3/s02.mp4', act: 'petv3/s04.mp4' },
     gp017: { idle: 'petv3/s05.mp4', act: 'petv3/s07.mp4' },
@@ -38761,6 +38844,10 @@ function cwInit(){
   window.ptAdminLock = ptAdminLock;
   window.ptSetEnabled = ptSetEnabled;
   window.ptCfgSave = ptCfgSave;
+  window.ptRulesSave = ptRulesSave;             /* vT354 桌面灵宠权限 */
+  window.ptRulesReset = ptRulesReset;
+  window.ptRuleZoomUnlimited = ptRuleZoomUnlimited;
+  window.wbPetRulesGet = wbPetRulesGet;
   window.ptGrowTierToggle = ptGrowTierToggle;   /* vT133 灵宠品级切换 */
   window.ptGiftGo = ptGiftGo;
   window.ptRenderAdmin = ptRenderAdmin;
