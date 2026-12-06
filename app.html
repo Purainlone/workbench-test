@@ -21335,6 +21335,20 @@ function dtRenderHTML(d){
 function dtShellHTML(){
   var c=dtCfg();
   function ck(k,t){return '<label><input type="checkbox" data-k="'+k+'"'+(c[k]?' checked':'')+'>'+t+'</label>'}
+  /* vT353：桌面标签是独立小窗（自带 HTML/CSS，不继承主页的 theme 变量），
+     原先 .dt-top/.dt-week/.dt-mine 等写死竹青绿，切主题后不跟随。
+     这里读取当前主题，注入一段覆盖样式到 </style> 前，让标题栏/周次/标签/课程条跟随主题主色。 */
+  var __th='zhuqing';try{__th=localStorage.getItem('wb_theme')||'zhuqing'}catch(e){}
+  var __pal={
+    zhuqing:{main:'#4a8f6b',hero:'linear-gradient(135deg,#4a8f6b,#74b491)',light:'#e5f0ea'},
+    zhusha :{main:'#b23a2e',hero:'linear-gradient(135deg,#b23a2e,#d9685a)',light:'#f7e7e4'},
+    tianqing:{main:'#3a6ea5',hero:'linear-gradient(135deg,#3a6ea5,#6a9bcb)',light:'#e4eef8'},
+    daizi  :{main:'#6b4c8a',hero:'linear-gradient(135deg,#6b4c8a,#9675b4)',light:'#ede6f5'}
+  }[__th]||{main:'#4a8f6b',hero:'linear-gradient(135deg,#4a8f6b,#74b491)',light:'#e5f0ea'};
+  var __themeCSS='.dt-top{background:'+__pal.hero+'!important}'
+    +'.dt-week{color:'+__pal.main+'!important}'
+    +'.dt-now{background:'+__pal.light+'!important;border-left-color:'+__pal.main+'!important}'
+    +'.dt-mine,.dt-chip.on{background:'+__pal.main+'!important}';
   var s='<!DOCTYPE html><html lang="zh-CN"><head><meta charset="UTF-8"><title>桌面标签</title><style>'
    +'*{margin:0;padding:0;box-sizing:border-box}body{font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:#f2f6f4;color:#22303f;font-size:14px}'
    +'.dt-top{position:sticky;top:0;background:linear-gradient(135deg,#1a9c5b,#25b46e);color:#fff;padding:10px 12px;display:flex;align-items:center;gap:8px}'
@@ -21372,6 +21386,7 @@ function dtShellHTML(){
    +'.dt-dot.none{background:#c8ced6}'
    +'.dt-stale{background:#fff6e5;color:#8a5a12;border-radius:8px;padding:8px 10px;font-size:12.5px;margin-bottom:8px}'
    +'.dt-foot{color:#98a2b0;font-size:11.5px;text-align:center;padding:6px 0 12px}'
+   +__themeCSS
    +'</style></head><body>'
    +'<div class="dt-top"><span class="dt-title">📌 桌面标签</span><span class="dt-btns">'
    +'<button id="dtSet" title="显示哪些板块">⚙</button><button id="dtRef" title="立即刷新">↻</button><button id="dtHide" title="收起标签">×</button>'
@@ -23742,9 +23757,9 @@ document.addEventListener('click',function(e){
   if(p.contains(e.target)||(b&&b.contains(e.target)))return;
   p.classList.remove('on');
 });
-var WB_VER_TAG = 'v352';
-var WB_MY_VER = '优化版 vT352 · 鹓雏常态去云雀水印';
-var WB_BUILD_DATE = '12-06', WB_BUILD_NO = '2.6.335';
+var WB_VER_TAG = 'v353';
+var WB_MY_VER = '优化版 vT353 · 桌面标签浮窗跟随主题';
+var WB_BUILD_DATE = '12-06', WB_BUILD_NO = '2.6.336';
 try{wbPaintVer()}catch(_){}   /* 2.6.60 解析到此处即刷新标题栏版本号 */
 function wbVerPutInline() { return WB_MY_VER; }   /* 发布标记：写回时挂在 doc 顶层 */
 function wbPaintVer(){
