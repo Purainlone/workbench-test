@@ -1458,7 +1458,7 @@ table.paper td.l{text-align:left;font-weight:600}
 @media(max-width:980px){.sbkpis{grid-template-columns:repeat(3,1fr)}}
 @media(max-width:720px){.sbkpis{grid-template-columns:repeat(2,1fr)}.sbrank{grid-template-columns:1fr}}
 
-/* ============ vT348 全局换肤主题（4 套中国传统色；背景/卡片/边框/横幅全跟随）============ */
+/* ============ vT349 全局换肤主题（4 套中国传统色；背景/卡片/边框/横幅全跟随）============ */
 :root{--th-main:#4a8f6b;--th-dark:#2f6b4a;--th-deep:#1f4d35;--th-bg:#f0f6f2;--th-card:#f9fcfb;--th-line:#d6e7dd;--th-light:#e5f0ea;--th-ink:#22362b;--th-muted:#7c8f84;--th-hero:linear-gradient(135deg,#4a8f6b,#74b491)}
 html[data-theme="zhusha"]{--th-main:#b23a2e;--th-dark:#8f2a20;--th-deep:#6b1e16;--th-bg:#faf3f2;--th-card:#fdf9f8;--th-line:#ecd8d4;--th-light:#f7e7e4;--th-ink:#3a2422;--th-muted:#9c807b;--th-hero:linear-gradient(135deg,#b23a2e,#d9685a)}
 html[data-theme="tianqing"]{--th-main:#3a6ea5;--th-dark:#275580;--th-deep:#1c3f61;--th-bg:#f1f6fb;--th-card:#f9fbfe;--th-line:#d4e2ef;--th-light:#e4eef8;--th-ink:#22364a;--th-muted:#7b8fa3;--th-hero:linear-gradient(135deg,#3a6ea5,#6a9bcb)}
@@ -21678,7 +21678,9 @@ var CLOUD_LOCALS_KEYS = ['seat_base_v1','seat_base_week','seat_data_v1','seat_fi
        wb_cur_class_v1（当前班级，各班设备各自看的班不同）、
        wb_works_v1 / wb_nt_v1 / wb_tc_v1 / wb_pet_db_v1（都是 tables 的本机镜像缓存） */
   'wb_cm_tpl_v1','wb_cm_trait_v1','wb_rc_archive_v1','wb_ignore_students_v1',
-  'wb_rc_stat_exclude_v1','wb_gd_cfg_v1'];
+  'wb_rc_stat_exclude_v1','wb_gd_cfg_v1',
+  /* vT349：每周分组快照（按周一日期存当时的座位组），随 locals 上云给教室桌面读历史周报 */
+  'wb_wk_group_hist_v1'];
 /* 读/写本机"电脑侧数据最后同步时间" */
 function cloudLocalsAt(v){
   try{
@@ -23734,9 +23736,9 @@ document.addEventListener('click',function(e){
   if(p.contains(e.target)||(b&&b.contains(e.target)))return;
   p.classList.remove('on');
 });
-var WB_VER_TAG = 'v348';
-var WB_MY_VER = '优化版 vT348 · 四套中国风全局换肤';
-var WB_BUILD_DATE = '12-05', WB_BUILD_NO = '2.6.331';
+var WB_VER_TAG = 'v349';
+var WB_MY_VER = '优化版 vT349 · 灵宠技能原声与去水印常态';
+var WB_BUILD_DATE = '12-06', WB_BUILD_NO = '2.6.332';
 try{wbPaintVer()}catch(_){}   /* 2.6.60 解析到此处即刷新标题栏版本号 */
 function wbVerPutInline() { return WB_MY_VER; }   /* 发布标记：写回时挂在 doc 顶层 */
 function wbPaintVer(){
@@ -37728,9 +37730,9 @@ function cwInit(){
      vT339：四只体验版（白驹/九尾狐/鹓雏/银霜狼）切到第二批去水印素材 petv3/s01~s12.mp4，
      常态用 s02/s05/s08/s12，互动用 s04/s07/s10/s01；桌面同步做常态展示 + 点按弹出互动。 */
   /* vT345：常态换纯白底去水印 2.5 秒（s02=白驹/s12=银霜狼，720px 纯白），与桌面同 commit */
-  var PT_ANIM_SHA = 'e3a98b5e76e14ff5ca17b058c30cb621417fe79d';
+  var PT_ANIM_SHA = 'c9362cfc68d6fe4712c7247e46a4e640ab82cec0';
   var PT_ANIM_CDN = 'https://testingcf.jsdelivr.net/gh/Purainlone/workbench-test@' + PT_ANIM_SHA + '/';
-  var PT_ANIM_Q = 'v=132';   /* vT345 全白主题 + 纯白常态素材 */
+  var PT_ANIM_Q = 'v=133';   /* vT349：s05/s08 去水印白底常态 + s01/s04/s07/s10 原声音轨 */
   var PT_TEEN_ANIM = {
     gp014: { idle: 'petv3/s02.mp4', act: 'petv3/s04.mp4' },
     gp017: { idle: 'petv3/s05.mp4', act: 'petv3/s07.mp4' },
@@ -37762,6 +37764,9 @@ function cwInit(){
     try {
       v.setAttribute('data-acton', '1');
       v.loop = false;
+      /* vT349：技能弹窗播素材原声；常态墙视频仍静音。用户点击是解除静音所需的手势。 */
+      v.muted = false;
+      v.volume = 1;
       v.src = act;
       v.load();
       var pr = v.play();
@@ -37775,6 +37780,7 @@ function cwInit(){
     v.setAttribute('data-acton', '');
     try {
       v.loop = true;
+      v.muted = true;   /* vT349：回到常态静音，避免多路同时出声 */
       v.src = v.getAttribute('data-idle') || '';
       v.load();
       var pr = v.play();
@@ -37794,6 +37800,7 @@ function cwInit(){
         if (aa2) v.setAttribute('data-act', aa2);
         var cur = v.getAttribute('data-acton') === '1' ? aa2 : ai;
         if (cur) {
+          v.muted = v.getAttribute('data-acton') !== '1';
           v.src = cur;
           try { v.load(); var pr = v.play(); if (pr && pr.catch) pr.catch(function () {}); } catch (e2) {}
           return;
@@ -40149,6 +40156,57 @@ function wkRRange(off) {
   var b = new Date(a.getTime()); b.setDate(b.getDate() + 6);
   return { from: ymd(a), to: ymd(b) };
 }
+/* ===== vT349 每周分组快照：历史周报要用「当时」的分组，不能套本周座位表 =====
+   ① 打开周报时把该周分组按周一日期存进 wb_wk_group_hist_v1，并随 locals 上云；
+   ② 已存档的周次直接读档（老师手动随机组队也能记住）；
+   ③ 尚未存档的往期（例如刚升级时的上周）按有序轮转表回推 actNo-off 那一次；
+   ④ 实在回推不出来才退回当前分组，并在界面提示。 */
+var WKR_HIST_KEY = 'wb_wk_group_hist_v1';
+function wkHistLoad() {
+  try { var o = JSON.parse(localStorage.getItem(WKR_HIST_KEY) || '{}'); return (o && typeof o === 'object') ? o : {} }
+  catch (e) { return {} }
+}
+function wkHistSave(o) {
+  try { localStorage.setItem(WKR_HIST_KEY, JSON.stringify(o)); if (typeof wbDirtyTag === 'function') wbDirtyTag() } catch (e) {}
+}
+function wkRotGroupsAt(no) {
+  try {
+    if (!no || no < 1 || typeof ACT === 'undefined' || !ACT || typeof ACT_MODE === 'undefined' || ACT_MODE !== 'ordered') return null;
+    var g4 = (typeof ACT_SYS !== 'undefined' && ACT_SYS === 'g4');
+    var roster = g4 ? act4RotRoster() : actRotRoster();
+    if (!roster) return null;
+    var ix = g4 ? act4RotIdx(no) : actRotIdx(no);
+    var rows = g4 ? act4RotGroups(ix.cycle, ix.week, roster) : actRotGroups(ix.cycle, ix.week, roster);
+    var mem = {}, n = 0;
+    rows.forEach(function (r) {
+      var g = String(r.g), arr = [r.leader, r.dep].concat(r.m || []).filter(Boolean);
+      mem[g] = mem[g] || [];
+      arr.forEach(function (nm) { if (mem[g].indexOf(nm) < 0) { mem[g].push(nm); n++ } });
+    });
+    Object.keys(ACT_FIXED_NAMES || {}).forEach(function (nm) {
+      if (typeof fixedGroupOf !== 'function') return;
+      var fg = fixedGroupOf(nm), g = String(fg);
+      if (!fg || !mem[g]) return;
+      if (mem[g].indexOf(nm) < 0) { mem[g].push(nm); n++ }
+    });
+    if (n < 10) return null;
+    return Object.keys(mem).map(function (g) { return { no: g, members: mem[g] } })
+      .sort(function (a, b) { return Number(a.no) - Number(b.no) });
+  } catch (e) { return null }
+}
+function wkGroupsForOff(off) {
+  off = Number(off) || 0;
+  var rg = wkRRange(off), hist = wkHistLoad(), hit = hist[rg.from];
+  if (off === 0) {
+    var now = wkRSeatGroups();
+    if (now) { hist[rg.from] = now; wkHistSave(hist) }
+    return now;
+  }
+  if (hit && hit.length) return hit;
+  var back = wkRotGroupsAt((Number(ACT && ACT.actNo) || 0) - off);
+  if (back) { hist[rg.from] = back; wkHistSave(hist); return back }
+  return wkRSeatGroups();
+}
 /* vT331 本周完整作业列：以视图列 HW_ITEMS 为准（含全班未登记的作业列）。
    关键是不能只从 HW_ROWS 反推——某列全班都没登记时，完成率的分母会漏掉这一列；
    也不能用稀疏登记行新增列——跨日期补登会造出幽灵列，把全班分母算多。
@@ -40172,8 +40230,9 @@ function wkRWeekCols(from, to, rows) {
   out.sort(function (a, b) { return a.date.localeCompare(b.date) || a.name.localeCompare(b.name) });
   return out;
 }
-function wkRCollect(from, to) {
-  var seatGroups = wkRSeatGroups(), seatG = {};
+function wkRCollect(from, to, groupsOverride) {
+  /* vT349：历史周用传入的「当时分组」，不再一律套用本周座位表 */
+  var seatGroups = groupsOverride || wkRSeatGroups(), seatG = {};
   (seatGroups || []).forEach(function (g) { g.members.forEach(function (nm) { seatG[nm] = g.no }) });
   var roster = [];
   try {
@@ -40423,10 +40482,13 @@ function wkRBadSeg(o) {
   if (o.cha) seg.push('欠佳' + o.cha + '次');
   return seg.join('、') || '无';
 }
-function wkRTitle(off) { return off ? '上周周报' : '本周周报' }
+function wkRTitle(off) {
+  off = Number(off) || 0;
+  return off === 0 ? '本周周报' : off === 1 ? '上周周报' : off === 2 ? '前两周周报' : off + '周前周报';
+}
 function wkRText(kind, off) {
   off = off == null ? WKR_OFF : off;
-  var rg = wkRRange(off), C = wkRCollect(rg.from, rg.to);
+  var rg = wkRRange(off), C = wkRCollect(rg.from, rg.to, wkGroupsForOff(off));
   var out = [];
   var head = '📰 ' + wkRTitle(off) + '（' + rg.from + ' ~ ' + rg.to + '）';
   if (!kind || kind === 'report') out.push(head);
@@ -40503,10 +40565,12 @@ function wkRCopyFall(txt, done) {
 function wkRClose() { var o = document.getElementById('wkrOv'); if (o) o.remove() }
 function wkRRender() {
   var body = document.getElementById('wkrBody'); if (!body) return;
-  var rg = wkRRange(WKR_OFF), C = wkRCollect(rg.from, rg.to);
+  var rg = wkRRange(WKR_OFF), C = wkRCollect(rg.from, rg.to, wkGroupsForOff(WKR_OFF));
   function esc(s) { return sbEsc(s) }
   var h = '<div class="sbnote" style="margin-bottom:10px"><b>统计区间：</b>' + rg.from + ' ~ ' + rg.to +
-    '（' + (WKR_OFF ? '上周' : '本周') + '）。达标型列（全班只有合格 / 已交的只统计上交情况）已排除出质量统计。</div>';
+    '（' + (WKR_OFF ? wkRTitle(WKR_OFF) : '本周') + '）。' +
+    (WKR_OFF ? '小组按该周存档分组统计（非本周座位表）；' : '小组按本周座位表统计；') +
+    '达标型列（全班只有合格 / 已交的只统计上交情况）已排除出质量统计。</div>';
   /* 一、作业 */
   var allGood = [], badArr = [];
   for (var n in C.stu) {
@@ -40593,6 +40657,8 @@ function wkROpen() {
         '<span style="font-size:12.5px;color:#5c6b63;font-weight:600;margin-right:2px">统计周期</span>' +
         '<button class="sbchip' + (WKR_OFF === 0 ? ' on' : '') + '" data-o="0">本周</button>' +
         '<button class="sbchip' + (WKR_OFF === 1 ? ' on' : '') + '" data-o="1">上周</button>' +
+        '<button class="sbchip' + (WKR_OFF === 2 ? ' on' : '') + '" data-o="2">前2周</button>' +
+        '<button class="sbchip' + (WKR_OFF === 3 ? ' on' : '') + '" data-o="3">前3周</button>' +
       '</div>' +
       '<div id="wkrBody"></div>' +
     '</div>';
@@ -41056,7 +41122,8 @@ window.wkROpen = wkROpen; window.wkRText = wkRText;
     if (typeof wkRText !== 'function') return '周报模块未就绪，请刷新页面后重试';
     var tmap = { report: 'report', homework: 'hw', speaking: 'speak', manual: 'manual' };
     var topic = tmap[mustStr(a.topic)] || 'report';
-    var off = (mustStr(a.week) === 'last') ? 1 : 0;
+    var _w = mustStr(a.week);
+    var off = _w === 'last' ? 1 : (/^[1-9]\d*$/.test(_w) ? Math.min(Number(_w), 8) : 0);
     var txt = wkRText(topic, off);
     if (a.speak) {
       try {
