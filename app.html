@@ -40566,10 +40566,12 @@ function wkRClose() { var o = document.getElementById('wkrOv'); if (o) o.remove(
 function wkRRender() {
   var body = document.getElementById('wkrBody'); if (!body) return;
   var rg = wkRRange(WKR_OFF), C = wkRCollect(rg.from, rg.to, wkGroupsForOff(WKR_OFF));
+  var h0 = wkHistLoad()[rg.from];
+  var histOk = !WKR_OFF || !!(h0 && h0.length);
   function esc(s) { return sbEsc(s) }
   var h = '<div class="sbnote" style="margin-bottom:10px"><b>统计区间：</b>' + rg.from + ' ~ ' + rg.to +
     '（' + (WKR_OFF ? wkRTitle(WKR_OFF) : '本周') + '）。' +
-    (WKR_OFF ? '小组按该周存档分组统计（非本周座位表）；' : '小组按本周座位表统计；') +
+    (WKR_OFF ? (histOk ? '小组按该周存档分组统计（非本周座位表）；' : '⚠️ 该周分组尚未存档，暂按轮转表回推 / 当前座位组，建议多打开几次以固化存档；') : '小组按本周座位表统计；') +
     '达标型列（全班只有合格 / 已交的只统计上交情况）已排除出质量统计。</div>';
   /* 一、作业 */
   var allGood = [], badArr = [];
