@@ -1463,6 +1463,9 @@ table.paper td.l{text-align:left;font-weight:600}
 html[data-theme="zhusha"]{--th-main:#b23a2e;--th-dark:#8f2a20;--th-deep:#6b1e16;--th-bg:#faf3f2;--th-card:#fdf9f8;--th-line:#ecd8d4;--th-light:#f7e7e4;--th-ink:#3a2422;--th-muted:#9c807b;--th-hero:linear-gradient(135deg,#b23a2e,#d9685a)}
 html[data-theme="tianqing"]{--th-main:#3a6ea5;--th-dark:#275580;--th-deep:#1c3f61;--th-bg:#f1f6fb;--th-card:#f9fbfe;--th-line:#d4e2ef;--th-light:#e4eef8;--th-ink:#22364a;--th-muted:#7b8fa3;--th-hero:linear-gradient(135deg,#3a6ea5,#6a9bcb)}
 html[data-theme="daizi"]{--th-main:#6b4c8a;--th-dark:#50356b;--th-deep:#3a2650;--th-bg:#f7f4fa;--th-card:#fbf9fd;--th-line:#ded3ea;--th-light:#ede6f5;--th-ink:#322842;--th-muted:#8d7c9e;--th-hero:linear-gradient(135deg,#6b4c8a,#9675b4)}
+/* vT351：弹窗/浮层/按钮大量使用旧变量 --primary/--card/--line，这些原来只定义在 :root（竹青绿），
+   切主题时不变色。这里把旧变量映射到当前主题变量，让所有老组件、弹窗一次性跟随主题（语义 --red 不变）。 */
+html[data-theme]{--primary:var(--th-main);--primary2:var(--th-main);--green:var(--th-main);--card:var(--th-card);--bg:var(--th-bg);--line:var(--th-line);--text:var(--th-ink);--muted:var(--th-muted)}
 
 /* 全局换肤：大面积背景/卡片/边框/横幅全跟随主题（语义红/橙/品级色不变） */
 html[data-theme] body{background:var(--th-bg)!important;color:var(--th-ink)}
@@ -1484,6 +1487,20 @@ html[data-theme] .hm-quote{background:var(--th-light);border-color:var(--th-line
 html[data-theme] .btn2.primary{background:var(--th-main)!important;border-color:var(--th-main)!important}
 html[data-theme] input,html[data-theme] select,html[data-theme] textarea{border-color:var(--th-line)}
 html[data-theme] ::selection{background:var(--th-light)}
+/* vT351 弹窗/浮层配色跟随主题：把大面积写死的竹青绿/淡绿改成主题渐变与主色。
+   只动主题辨识度高的大色块，交互微点缀（淡绿 hover / 蓝选中）保持原样。 */
+html[data-theme] .dcard{background:var(--th-hero)!important}
+html[data-theme] .podium{background:var(--th-light)!important;color:var(--th-main)!important}
+html[data-theme] .dt-top{background:var(--th-hero)!important}
+html[data-theme] .ai-b.u,html[data-theme] .ai-plan .go,html[data-theme] #aiSend,
+html[data-theme] .ai-cfg .ok{background:var(--th-main)!important;color:#fff!important}
+html[data-theme] #aiMic,html[data-theme] .ai-cfg .test{background:var(--th-light)!important;color:var(--th-main)!important}
+html[data-theme] .eb-modal p.one{background:var(--th-light)!important;border-left-color:var(--th-main)!important;color:var(--th-ink)!important}
+html[data-theme] .gpcard.dropok,html[data-theme] .upbox:hover,
+html[data-theme] .stpanel .rw button:hover,html[data-theme] .actmenu-grid button:hover,
+html[data-theme] .eb-catrow.focus,html[data-theme] .rcrank .grip:hover{background:var(--th-light)!important}
+html[data-theme] .eb-day.today .eb-card{border-color:var(--th-main)!important;background:var(--th-card)!important}
+html[data-theme] .as-subj-select{background:var(--th-light)!important;color:var(--th-main)!important}
 
 /* 侧边栏底部主题入口 */
 .thDock{padding:10px 12px 2px;margin-top:auto}
@@ -1559,11 +1576,7 @@ html[data-theme] ::selection{background:var(--th-light)}
       <div class="thFoot">只改界面配色，不影响数据。选择会记住，刷新后仍生效。</div>
     </div>
 
-    <div id="wbLocalBar" style="display:none;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 12px;padding:8px 13px;border-radius:11px;background:#eef7f2;border:1px solid #cfe7db;font-size:12.5px;color:#25574a">
-      <span>💾 桌面版 · 数据保存在本机</span>
-      <span id="wbSaveTip" style="color:#6b8a7e"></span>
-      <span id="wbSeatTip" style="color:#93a39b;margin-left:auto"></span>
-    </div>
+    <!-- vT351：移除旧版本机存储提示绿条（桌面版概念已停用，且写死竹青色不随主题变） -->
   <div data-page-node-id="LvV8LrOIVQk5Em5vImINcX" id="dutyAlert"></div>
 
   <section data-page-node-id="HmSec" class="section active" id="s-home">
@@ -2113,7 +2126,7 @@ html[data-theme] ::selection{background:var(--th-light)}
     <div class="chartbox" style="margin:12px 0">
       <h3 style="font-size:14px">📢 布置语文作业（几秒内同步到教室大屏「今日作业」）</h3>
       <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
-        <select id="asSubj" title="选择这组作业的科目；「班务」用于布置班级任务（打扫、收表、带跳绳等）" style="width:104px;border:1px solid var(--line);border-radius:9px;padding:8px 8px;font-size:13.5px;font-family:inherit;background:#eef7f2;color:#2d5a45;font-weight:700;text-align:center">
+        <select id="asSubj" title="选择这组作业的科目；「班务」用于布置班级任务（打扫、收表、带跳绳等）" class="as-subj-select" style="width:104px;border:1px solid var(--line);border-radius:9px;padding:8px 8px;font-size:13.5px;font-family:inherit;background:#eef7f2;color:#2d5a45;font-weight:700;text-align:center">
           <option value="语文">语文</option>
           <option value="道德与法治">道德与法治</option>
           <option value="班务">班务</option>
@@ -6183,16 +6196,9 @@ function wbScheduleSave(){
   },1200);
 }
 function wbLocalStatus(){
-  if(!window.__WB_LOCAL__)return;
-  var box=document.getElementById('wbLocalBar');
-  if(!box)return;
-  box.style.display='flex';
-  var t=document.getElementById('wbSeatTip');
-  if(t&&window.__WB_SEEDED__){
-    var n=0;
-    try{var o=JSON.parse(localStorage.getItem('wb_local_db_v1')||'{}');n=Object.keys(o).filter(function(k){return k.indexOf('__')!==0}).length}catch(e){}
-    t.textContent='本机数据库已就绪'+(n?(' · '+n+' 张表'):'');
-  }
+  /* vT351：旧版「桌面版 · 数据保存在本机」绿条已移除，此函数保留兼容旧调用，
+     不再显示任何横幅（元素 wbLocalBar 已不在 DOM 中，写盘提示也一并下沉）。 */
+  return;
 }
 /* 内置初始数据：网页版（浏览器直接打开）没有宿主喂数据，
    以前只能拿到座位表，其余 16 张表全空，导出的快照也是空壳。
@@ -23736,9 +23742,9 @@ document.addEventListener('click',function(e){
   if(p.contains(e.target)||(b&&b.contains(e.target)))return;
   p.classList.remove('on');
 });
-var WB_VER_TAG = 'v350';
-var WB_MY_VER = '优化版 vT350 · 白驹放大窗去水印与黑边修复';
-var WB_BUILD_DATE = '12-06', WB_BUILD_NO = '2.6.333';
+var WB_VER_TAG = 'v351';
+var WB_MY_VER = '优化版 vT351 · 移除旧版绿条与弹窗跟随主题';
+var WB_BUILD_DATE = '12-06', WB_BUILD_NO = '2.6.334';
 try{wbPaintVer()}catch(_){}   /* 2.6.60 解析到此处即刷新标题栏版本号 */
 function wbVerPutInline() { return WB_MY_VER; }   /* 发布标记：写回时挂在 doc 顶层 */
 function wbPaintVer(){
