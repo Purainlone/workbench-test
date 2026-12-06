@@ -23759,9 +23759,9 @@ document.addEventListener('click',function(e){
   if(p.contains(e.target)||(b&&b.contains(e.target)))return;
   p.classList.remove('on');
 });
-var WB_VER_TAG = 'v354';
-var WB_MY_VER = '优化版 vT354 · 图鉴后台可调桌面技能冷却与放大次数';
-var WB_BUILD_DATE = '12-06', WB_BUILD_NO = '2.6.337';
+var WB_VER_TAG = 'v355';
+var WB_MY_VER = '优化版 vT355 · 图鉴后台新增测试模式（无限技能与放大）';
+var WB_BUILD_DATE = '12-06', WB_BUILD_NO = '2.6.338';
 try{wbPaintVer()}catch(_){}   /* 2.6.60 解析到此处即刷新标题栏版本号 */
 function wbVerPutInline() { return WB_MY_VER; }   /* 发布标记：写回时挂在 doc 顶层 */
 function wbPaintVer(){
@@ -36138,6 +36138,11 @@ function cwInit(){
           '<span class="lbl">双击放大次数</span><input class="search" style="width:62px" type="number" min="1" max="99" id="ptRuleZoom" value="' + (r.zoomMax || 10) + '">' +
           '<button class="btn2 sm" onclick="ptRuleZoomUnlimited(this)">' + (r.zoomMax === 0 ? '♾ 不限（点改回数字）' : '♾ 设为不限') + '</button>' +
           '<span class="sctip">每只灵宠每天的双击放大上限，按天自动重置；填 1-99 或点「设为不限」(0)。默认 10。奶团子自动减半（默认 5，向上取整）；在桌面喂食这只宠，可立即刷新它的技能与放大次数</span></div>' +
+          '<div class="gpset">' +
+          '<span class="lbl">🧪 测试模式</span>' +
+          '<button class="btn2 sm' + (r.testMode ? ' primary' : '') + '" onclick="ptTestModeToggle(this)">' +
+          (r.testMode ? '✅ 已开启 · 点此关闭' : '开启测试模式') + '</button>' +
+          '<span class="sctip">开启后教室桌面所有灵宠<b>技能无限次释放、双击放大不限次数</b>（灵杰仍不放大），方便验收/试玩；关闭后按上面设置的冷却与次数执行。即时生效，随云同步下发。</span></div>' +
           '<div class="gpset"><button class="btn2 primary" onclick="ptRulesSave()">💾 保存桌面权限</button>' +
           '<button class="btn2 sm" onclick="ptRulesReset()">↩ 恢复默认</button>' +
           '<span class="sctip">保存后约 15 秒内推送到教室桌面；老师可随时改，不需要重装</span></div></div>';
@@ -36213,7 +36218,7 @@ function cwInit(){
      存本机 localStorage + 进 CLOUD_LOCALS_KEYS 上云，教室桌面从 D.locals.kv 读。
      结构：{ cd:{teenN,teenR,adultN,adultR}, zoomMax:0|1..99, at }；zoomMax=0 表示不限。 */
   var WB_PET_RULES_KEY = 'wb_pet_rules_v1';
-  var WB_PET_RULES_DEF = { cd: { teenN: 180, teenR: 120, adultN: 120, adultR: 60 }, zoomMax: 10 };
+  var WB_PET_RULES_DEF = { cd: { teenN: 180, teenR: 120, adultN: 120, adultR: 60 }, zoomMax: 10, testMode: false };
   function wbPetRulesGet() {
     var r = null;
     try { r = JSON.parse(localStorage.getItem(WB_PET_RULES_KEY) || 'null'); } catch (e) {}
@@ -36225,6 +36230,7 @@ function cwInit(){
     });
     var zm = Number(r.zoomMax);
     r.zoomMax = isFinite(zm) && zm === 0 ? 0 : (isFinite(zm) && zm >= 1 && zm <= 99 ? Math.floor(zm) : WB_PET_RULES_DEF.zoomMax);
+    r.testMode = r.testMode === true;   /* vT355 测试模式：无限技能 + 无限放大 */
     return r;
   }
   function wbPetRulesPut(r) {
@@ -36245,13 +36251,15 @@ function cwInit(){
         adultN: mins('ptRuleCdADN', WB_PET_RULES_DEF.cd.adultN),
         adultR: mins('ptRuleCdADR', WB_PET_RULES_DEF.cd.adultR)
       },
-      zoomMax: 0
+      zoomMax: 0,
+      testMode: wbPetRulesGet().testMode   /* 保存其它项时保留测试模式开关 */
     };
     var ze = document.getElementById('ptRuleZoom'), zv = ze ? Number(ze.value) : 10;
     r.zoomMax = (zv === 0) ? 0 : Math.min(99, Math.max(1, isFinite(zv) ? Math.round(zv) : 10));
     wbPetRulesPut(r);
     toastMsg('💾 已保存桌面权限：技能冷却 ' + r.cd.teenN + '/' + r.cd.teenR + '/' + r.cd.adultN + '/' + r.cd.adultR +
-      ' 分钟 · 放大每天 ' + (r.zoomMax === 0 ? '不限' : r.zoomMax + ' 次') + '（推送到教室桌面）');
+      ' 分钟 · 放大每天 ' + (r.zoomMax === 0 ? '不限' : r.zoomMax + ' 次') +
+      (r.testMode ? ' · 🧪测试模式(无限)' : '') + '（推送到教室桌面）');
     ptRenderAdmin();
   }
   function ptRuleZoomUnlimited(btn) {
@@ -36259,13 +36267,22 @@ function cwInit(){
     if (Number(e.value) === 0) { e.value = 10; if (btn) btn.textContent = '♾ 设为不限'; }
     else { e.value = 0; if (btn) btn.textContent = '♾ 不限（点改回数字）'; }
   }
+  /* vT355 测试模式：一键切换无限技能 + 无限放大，即时保存上云，不覆盖冷却/次数设置。 */
+  function ptTestModeToggle(btn) {
+    if (!ptNeedAdmin()) return;
+    var r = wbPetRulesGet();
+    r.testMode = !r.testMode;
+    wbPetRulesPut(r);
+    toastMsg(r.testMode ? '🧪 测试模式已开启：技能无限次 · 双击放大不限（推送到教室桌面）' : '✅ 测试模式已关闭：按已设冷却与次数执行');
+    ptRenderAdmin();
+  }
   function ptRulesReset() {
     if (!ptNeedAdmin()) return;
     wbPetRulesPut({ cd: {
       teenN: WB_PET_RULES_DEF.cd.teenN, teenR: WB_PET_RULES_DEF.cd.teenR,
       adultN: WB_PET_RULES_DEF.cd.adultN, adultR: WB_PET_RULES_DEF.cd.adultR
-    }, zoomMax: WB_PET_RULES_DEF.zoomMax });
-    toastMsg('↩ 已恢复默认：冷却 180/120/120/60 分钟 · 放大每天 10 次');
+    }, zoomMax: WB_PET_RULES_DEF.zoomMax, testMode: false });
+    toastMsg('↩ 已恢复默认：冷却 180/120/120/60 分钟 · 放大每天 10 次 · 测试模式关闭');
     ptRenderAdmin();
   }
   /* vT124 商城下线后只保留「赠送积分」——整班或单个学生都行，会记一条赠送记录 */
@@ -38847,6 +38864,7 @@ function cwInit(){
   window.ptRulesSave = ptRulesSave;             /* vT354 桌面灵宠权限 */
   window.ptRulesReset = ptRulesReset;
   window.ptRuleZoomUnlimited = ptRuleZoomUnlimited;
+  window.ptTestModeToggle = ptTestModeToggle;   /* vT355 测试模式 */
   window.wbPetRulesGet = wbPetRulesGet;
   window.ptGrowTierToggle = ptGrowTierToggle;   /* vT133 灵宠品级切换 */
   window.ptGiftGo = ptGiftGo;
