@@ -23759,9 +23759,9 @@ document.addEventListener('click',function(e){
   if(p.contains(e.target)||(b&&b.contains(e.target)))return;
   p.classList.remove('on');
 });
-var WB_VER_TAG = 'v357';
-var WB_MY_VER = '优化版 vT357 · 更正上周分组名单错字';
-var WB_BUILD_DATE = '12-07', WB_BUILD_NO = '2.6.340';
+var WB_VER_TAG = 'v358';
+var WB_MY_VER = '优化版 vT358 · 上周周报顽固错组修复';
+var WB_BUILD_DATE = '12-07', WB_BUILD_NO = '2.6.341';
 try{wbPaintVer()}catch(_){}   /* 2.6.60 解析到此处即刷新标题栏版本号 */
 function wbVerPutInline() { return WB_MY_VER; }   /* 发布标记：写回时挂在 doc 顶层 */
 function wbPaintVer(){
@@ -40367,6 +40367,18 @@ function wkGroupsForOff(off) {
     var now = wkRSeatGroups();
     if (now) { hist[rg.from] = now; wkHistSave(hist) }
     return now;
+  }
+  /* vT358 权威名单硬兜底：老师逐名核对的 11-30 那周分组，直接返回内置名单，
+     并把本地快照自愈成这份。不再信任 localStorage 里可能被「轮转回推 / 云同步 LWW」
+     覆盖回去的旧分组——这正是强刷后上周周报仍错的原因。判定标志：第3组含「廖峻乐」。 */
+  if (rg.from === '2026-11-30') {
+    var g1130 = (typeof WKR_PHOTO_GROUPS_1130 !== 'undefined') ? WKR_PHOTO_GROUPS_1130 : null;
+    if (g1130 && g1130.length) {
+      if (!hit || !hit.length || JSON.stringify(hit) !== JSON.stringify(g1130)) {
+        hist = wkHistLoad(); hist['2026-11-30'] = g1130; wkHistSave(hist);
+      }
+      return g1130;
+    }
   }
   if (hit && hit.length) return hit;
   var back = wkRotGroupsAt((Number(ACT && ACT.actNo) || 0) - off);
