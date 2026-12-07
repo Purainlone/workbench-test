@@ -422,7 +422,7 @@
 
   var GITEE = 'https://gitee.com/api/v5';
   var SNAP = 'wb_parent_snap.json';
-  var PA_PAGE_VER = 'v262';   /* v262：家长端已有幼年态素材的灵宠原位播视频 + 白驹光柱版素材，未命中的仍用静态图 */
+  var PA_PAGE_VER = 'v263';   /* v263：家长端同步新素材 commit + 玫瑰花叶拉开距离 */
   try { window.PA_PAGE_VER = PA_PAGE_VER; } catch (e) {}
   var K_ACCESS = 'wb_pa_access', K_NAME = 'wb_pa_name', K_CODE = 'wb_pa_code', K_PEND = 'wb_pa_pending';
 
@@ -832,9 +832,9 @@
   function cxUrl(b, rel) { return b + rel + (rel.indexOf('?') >= 0 ? '&' : '?') + CX_Q; }
   /* v261 家长端灵宠动态：与网页 vT360 同一批幼年态素材（白底抠图 MP4）。
      主源 jsDelivr 固定 commit，Pages 直连做降级；没有素材的灵宠继续用静态图。 */
-  var PA_ANIM_SHA = 'ab7f1237a15f3471c281c55118eb7e4dede179b5';
+  var PA_ANIM_SHA = '4a16289cc31411588dacf9b26e3735eb99c85f7e';
   var PA_ANIM_CDN = 'https://testingcf.jsdelivr.net/gh/Purainlone/workbench-test@' + PA_ANIM_SHA + '/';
-  var PA_ANIM_Q = 'v=137';
+  var PA_ANIM_Q = 'v=138';
   var PA_TEEN_ANIM = {
     gp014: 'petv3/s02.mp4',   /* 白驹·腾空 常态 */
     gp017: 'petv3/s05.mp4',   /* 九尾狐·开屏 常态 */
@@ -1739,10 +1739,11 @@
     svg.appendChild(defs);
 
     /* v261：与网页/桌面同款——花头上抬、枝干叶片留原位，花离枝干更远 */
-    svg.appendChild(paRel('ellipse', { cx: PA_RCX, cy: PA_RCY + 112, rx: 82, ry: 12, fill: '#000', 'fill-opacity': .05 }));
-    svg.appendChild(paRel('path', { d: 'M' + PA_RCX + ' ' + PA_RCY + ' C ' + (PA_RCX - 4) + ' ' + (PA_RCY + 40) + ', ' + (PA_RCX + 5) + ' ' + (PA_RCY + 82) + ', ' + PA_RCX + ' ' + (PA_RCY + 112), stroke: 'url(#paGLeaf)', 'stroke-width': 13, fill: 'none', 'stroke-linecap': 'round' }));
-    svg.appendChild(paRel('path', { d: 'M' + (PA_RCX - 4) + ' ' + (PA_RCY + 64) + ' q -44 -6 -60 -38 q 44 4 60 26 z', fill: 'url(#paGLeaf)' }));
-    svg.appendChild(paRel('path', { d: 'M' + (PA_RCX + 4) + ' ' + (PA_RCY + 76) + ' q 44 -6 60 -38 q -44 4 -60 26 z', fill: 'url(#paGLeaf)' }));
+    /* v263：花心保持 150，叶片下移 +92/+108、茎末与投影延长到 +140，拉开花与绿叶距离 */
+    svg.appendChild(paRel('ellipse', { cx: PA_RCX, cy: PA_RCY + 140, rx: 82, ry: 12, fill: '#000', 'fill-opacity': .05 }));
+    svg.appendChild(paRel('path', { d: 'M' + PA_RCX + ' ' + PA_RCY + ' C ' + (PA_RCX - 4) + ' ' + (PA_RCY + 50) + ', ' + (PA_RCX + 5) + ' ' + (PA_RCY + 104) + ', ' + PA_RCX + ' ' + (PA_RCY + 140), stroke: 'url(#paGLeaf)', 'stroke-width': 13, fill: 'none', 'stroke-linecap': 'round' }));
+    svg.appendChild(paRel('path', { d: 'M' + (PA_RCX - 4) + ' ' + (PA_RCY + 92) + ' q -44 -6 -60 -38 q 44 4 60 26 z', fill: 'url(#paGLeaf)' }));
+    svg.appendChild(paRel('path', { d: 'M' + (PA_RCX + 4) + ' ' + (PA_RCY + 108) + ' q 44 -6 60 -38 q -44 4 -60 26 z', fill: 'url(#paGLeaf)' }));
 
     var glow = paRel('circle', { cx: PA_RCX, cy: PA_RCY - 4, r: 58, fill: 'url(#paGGlow)', opacity: 0 });
     svg._glow = glow; svg.appendChild(glow);
