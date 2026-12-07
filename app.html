@@ -4000,11 +4000,13 @@ function gdRoseBuild(svg){
   svg.appendChild(defs);
 
   // 柔和投影（不画泥土堆，避免“从地里长出来”的观感）
-  svg.appendChild(gdRel("ellipse",{cx:GD_RCX,cy:GD_RCY+74,rx:74,ry:11,fill:"#000","fill-opacity":.05}));
+  /* vT360：老师反馈花冠大、花杆/叶子偏小不协调。茎 9→13 粗、74→84 长，
+     叶片约放大 50%（40→60），投影同步加宽；均在 300×300 viewBox 内不越界。 */
+  svg.appendChild(gdRel("ellipse",{cx:GD_RCX,cy:GD_RCY+84,rx:82,ry:12,fill:"#000","fill-opacity":.05}));
   // 短茎 + 叶（花自己由花苞舒展长大，茎只是承托）
-  svg.appendChild(gdRel("path",{d:`M${GD_RCX} ${GD_RCY} C ${GD_RCX-3} ${GD_RCY+24}, ${GD_RCX+4} ${GD_RCY+52}, ${GD_RCX} ${GD_RCY+74}`,stroke:"url(#gdGLeaf)","stroke-width":9,fill:"none",'stroke-linecap':"round"}));
-  svg.appendChild(gdRel("path",{d:`M${GD_RCX-3} ${GD_RCY+34} q -30 -2 -40 -26 q 30 2 40 18 z`,fill:"url(#gdGLeaf)"}));
-  svg.appendChild(gdRel("path",{d:`M${GD_RCX+3} ${GD_RCY+44} q 30 -2 40 -26 q -30 2 -40 18 z`,fill:"url(#gdGLeaf)"}));
+  svg.appendChild(gdRel("path",{d:`M${GD_RCX} ${GD_RCY} C ${GD_RCX-4} ${GD_RCY+28}, ${GD_RCX+5} ${GD_RCY+60}, ${GD_RCX} ${GD_RCY+84}`,stroke:"url(#gdGLeaf)","stroke-width":13,fill:"none",'stroke-linecap':"round"}));
+  svg.appendChild(gdRel("path",{d:`M${GD_RCX-4} ${GD_RCY+40} q -44 -6 -60 -38 q 44 4 60 26 z`,fill:"url(#gdGLeaf)"}));
+  svg.appendChild(gdRel("path",{d:`M${GD_RCX+4} ${GD_RCY+52} q 44 -6 60 -38 q -44 4 -60 26 z`,fill:"url(#gdGLeaf)"}));
 
   // 暖光（终极阶段）
   const glow=gdRel("circle",{cx:GD_RCX,cy:GD_RCY-4,r:58,fill:"url(#gdGGlow)",opacity:0});svg._glow=glow;svg.appendChild(glow);
@@ -4014,7 +4016,7 @@ function gdRoseBuild(svg){
      从 (150,170) 挪到花冠包围盒中心，缩放后花被推到茎的右下方「落在地上」。 */
   const bg=gdRel("g",{id:"gdBloom"});svg._gdBloom=bg;svg.appendChild(bg);
   // 绿色花萼（花苞/花朵底部的绿托），随花一起缩放
-  for(let k=0;k<3;k++){const g=gdRel("g",{transform:`rotate(${k*120} ${GD_RCX} ${GD_RCY})`});g.appendChild(gdRel("path",{d:`M${GD_RCX-3} ${GD_RCY+1} q -11 9 -7 24 q 13 -7 13 -21 z`,fill:"url(#gdGLeaf)"}));bg.appendChild(g);}
+  for(let k=0;k<3;k++){const g=gdRel("g",{transform:`rotate(${k*120} ${GD_RCX} ${GD_RCY})`});g.appendChild(gdRel("path",{d:`M${GD_RCX-4} ${GD_RCY+1} q -15 12 -10 32 q 18 -9 18 -28 z`,fill:"url(#gdGLeaf)"}));bg.appendChild(g);}
   const layers=[{n:7,L:70,W:40,grad:"gdGPetalOuter",rot:10},{n:8,L:56,W:35,grad:"gdGPetalOuter",rot:0},{n:7,L:42,W:28,grad:"gdGPetalInner",rot:18},{n:6,L:30,W:21,grad:"gdGPetalInner",rot:6},{n:5,L:20,W:15,grad:"gdGPetalInner",rot:14}];
   const total=layers.reduce((a,L)=>a+L.n,0);
   svg._petals=[];let gi=0;
@@ -23851,9 +23853,9 @@ document.addEventListener('click',function(e){
   if(p.contains(e.target)||(b&&b.contains(e.target)))return;
   p.classList.remove('on');
 });
-var WB_VER_TAG = 'v359';
-var WB_MY_VER = '优化版 vT359 · 极弱层分组 + 周报任意周';
-var WB_BUILD_DATE = '12-07', WB_BUILD_NO = '2.6.342';
+var WB_VER_TAG = 'v360';
+var WB_MY_VER = '优化版 vT360 · 工具集合 + 周报交互 + 技能原声 + 玫瑰比例 + 最佳个人';
+var WB_BUILD_DATE = '12-07', WB_BUILD_NO = '2.6.343';
 try{wbPaintVer()}catch(_){}   /* 2.6.60 解析到此处即刷新标题栏版本号 */
 function wbVerPutInline() { return WB_MY_VER; }   /* 发布标记：写回时挂在 doc 顶层 */
 function wbPaintVer(){
@@ -37977,11 +37979,13 @@ function cwInit(){
     try {
       v.setAttribute('data-acton', '1');
       v.loop = false;
-      /* vT349：技能弹窗播素材原声；常态墙视频仍静音。用户点击是解除静音所需的手势。 */
-      v.muted = false;
+      /* vT349：技能播素材原声；常态墙视频仍静音。用户点击是解除静音所需的手势。
+         vT360 修：video 标签带 muted 属性 → defaultMuted=true，src/load 会把静音复位。
+         旧代码 muted=false 在 src 之前，被 load 复位成静音。必须在 load() 之后再解除。 */
       v.volume = 1;
       v.src = act;
       v.load();
+      v.muted = false;   /* load 之后解静音，否则被 defaultMuted=true 复位 */
       var pr = v.play();
       if (pr && pr.catch) pr.catch(function () {});
       btn.classList.add('on');
@@ -38013,9 +38017,13 @@ function cwInit(){
         if (aa2) v.setAttribute('data-act', aa2);
         var cur = v.getAttribute('data-acton') === '1' ? aa2 : ai;
         if (cur) {
-          v.muted = v.getAttribute('data-acton') !== '1';
+          var wantMute = v.getAttribute('data-acton') !== '1';   /* 技能态要出声，常态静音 */
           v.src = cur;
-          try { v.load(); var pr = v.play(); if (pr && pr.catch) pr.catch(function () {}); } catch (e2) {}
+          try {
+            v.load();
+            v.muted = wantMute;   /* vT360：load 会按 defaultMuted 复位，必须在 load 之后设 */
+            var pr = v.play(); if (pr && pr.catch) pr.catch(function () {});
+          } catch (e2) {}
           return;
         }
       }
@@ -40333,7 +40341,9 @@ function cwInit(){
         「全部优良」几乎不可达 → 八个组必然全是 0%，老师连看两周都是 0 就是这么来的。
      ② 小组总积分 = 座位表组头「本周 +N」口径：只算座位悬浮球 / 课堂加分扣分 / 小组活动加减分
         + 整组加分（Gitee 同步表 ga，按 id 去重），目标达成与奖惩不再混进小组总积分。
-   · 最佳个人 = 作业无任何欠佳 + 有优良登记 + 本周有课堂发言（10~15 人）；
+   · 最佳个人（vT360 新细则）= 硬门槛「作业全为优/良，无欠佳 + 本周有课堂参与」，入围后按权重赋分：
+     作业优秀 30% + 作业良好 20% + 课堂参与 30% + 其他奖励 20%（老师手动奖励，不含每日竞答/诵读加分），
+     各项先除以本周该项最高值归一再加权，取前 15 人；
      「重点鼓励名单」= 欠佳较集中的同学（周报里用鼓励表达，不用「待提升」点名式说法）。
    小程序不下发本模块，仅网页老师端与教室桌面使用。 */
 var WKR_OFF = 0;   /* 0=本周 1=上周 */
@@ -40553,7 +40563,9 @@ function wkRCollect(from, to, groupsOverride) {
   });
   /* ② 逐人汇总 */
   var stu = {};
-  function S(nm) { return stu[nm] || (stu[nm] = { name: nm, good: 0, goodItems: [], miss: 0, late: 0, bu: 0, cha: 0, chong: 0, badItems: [], speak: 0, speakNeg: 0, rw: 0, cf: 0, rwList: [], cfList: [], hwDone: 0, hwExpected: 0, qualityN: 0, qualityGood: 0, allGood: false, classPoints: 0, seatPt: 0 }); }
+  /* vT360：最佳个人细则——excellent=作业「优」次数、goodOnly=作业「良」次数，
+     与 good(优良合计) 分开统计，供 30%优 + 20%良 + 30%课堂参与 + 20%其他奖励 加权。 */
+  function S(nm) { return stu[nm] || (stu[nm] = { name: nm, good: 0, excellent: 0, goodOnly: 0, goodItems: [], miss: 0, late: 0, bu: 0, cha: 0, chong: 0, badItems: [], speak: 0, speakNeg: 0, rw: 0, bestRw: 0, cf: 0, rwList: [], cfList: [], hwDone: 0, hwExpected: 0, qualityN: 0, qualityGood: 0, allGood: false, classPoints: 0, seatPt: 0 }); }
   roster.forEach(function (s) { S(s.name).group = s.group; });
   /* vT328 口径修正：作文「重写」只是需要多改几遍，不算作业欠佳（老师 12-04 明确） */
   var BADMAP = { '未交': 'miss', '超时未交': 'late', '补': 'bu', '差': 'cha' };
@@ -40565,7 +40577,9 @@ function wkRCollect(from, to, groupsOverride) {
       if (!lv) { var o1 = S(s.name); o1.miss++; o1.badItems.push(it + '（未交）'); return }
       if (lv === '优' || lv === '良') {
         if (!items[it].quality) return;   /* 达标型列不进质量统计 */
-        var o2 = S(s.name); o2.good++; o2.goodItems.push(it + '·' + hwLvName(lv));
+        var o2 = S(s.name); o2.good++;
+        if (lv === '优') o2.excellent++; else o2.goodOnly++;   /* vT360：优/良分开计数，供最佳个人加权 */
+        o2.goodItems.push(it + '·' + hwLvName(lv));
         return;
       }
       var bk = BADMAP[lv];
@@ -40620,6 +40634,9 @@ function wkRCollect(from, to, groupsOverride) {
       /* 其余 = 老师手动奖惩（含目标达成） */
       if (r.v > 0) { o.rw += r.v; o.rwList.push(r.r) }
       else if (r.v < 0) { o.cf -= r.v; o.cfList.push(r.r) }
+      /* vT360：最佳个人专用「其他奖励」——竞答/作业/课堂已在上方 return 排除，
+         这里再排除诵读奖励，只留老师手动奖励（rwGoal/rwOther 等），不改 o.rw 原口径。 */
+      if (r.v > 0 && r.s !== 'rwRecite') o.bestRw += r.v;
     });
   } catch (e) {}
   /* ④ 小组汇总（vT331 四项加权）：参与率 / 作业完成率 / 作业优良率 / 小组总积分
@@ -40714,24 +40731,34 @@ function wkRCollect(from, to, groupsOverride) {
   } catch (e) {}
   return { from: from, to: to, stu: stu, items: items, cols: cols, order: order, groups: groups, roster: roster, anyQuality: anyQuality };
 }
+/* vT360 最佳个人新细则（老师 12-07 定）：
+   ① 硬门槛：作业等级必须全是「优/良」（无未交/超时/补交/欠佳）
+      且本周必须有课堂参与（课堂加分 speak>0）；不满足者一律不入围。
+   ② 入围者按四项加权赋分（各项先除以本周该项最高值归一，量纲不同才能相加）：
+      作业优秀 excellent ×30% + 作业良好 goodOnly ×20% + 课堂参与 speak ×30% + 其他奖励 rw ×20%。
+      其他奖励 rw 已排除每日竞答(rwQuiz)/作业(rwHw)/课堂(rwClass)加分，只留老师手动奖励。
+   ③ 按加权分降序，最多 15 人；不再对不足 10 人放宽门槛。 */
+function wkRBestScore(o, mx) {
+  return (mx.ex ? o.excellent / mx.ex * 30 : 0)
+    + (mx.go ? o.goodOnly / mx.go * 20 : 0)
+    + (mx.sp ? o.speak / mx.sp * 30 : 0)
+    + (mx.rw ? (o.bestRw > 0 ? o.bestRw : 0) / mx.rw * 20 : 0);
+}
 function wkRBestList(C) {
-  /* 最佳个人：作业无欠佳 + 有优良 + 有发言，按发言与优良折算排序；不足 10 人时放宽发言条件 */
-  var arr = [];
+  var arr = [], mx = { ex: 0, go: 0, sp: 0, rw: 0 };
   for (var n in C.stu) {
     var o = C.stu[n];
+    if (o.excellent > mx.ex) mx.ex = o.excellent;
+    if (o.goodOnly > mx.go) mx.go = o.goodOnly;
+    if (o.speak > mx.sp) mx.sp = o.speak;
+    if (o.bestRw > mx.rw) mx.rw = o.bestRw;
     var bad = o.miss + o.late + o.bu + o.cha;
-    if (bad === 0 && o.good > 0) arr.push(o);
+    /* 硬门槛：无作业欠佳 + 有优良登记 + 必须有课堂参与 */
+    if (bad === 0 && o.good > 0 && o.speak > 0) arr.push(o);
   }
-  arr.sort(function (a, b) { return (b.speak * 2 + b.good) - (a.speak * 2 + a.good) });
-  var hard = arr.filter(function (o) { return o.speak > 0 });
-  var out = hard.slice(0, 15);
-  if (out.length < 10) {
-    arr.forEach(function (o) {
-      if (out.length >= 10) return;
-      if (out.indexOf(o) < 0) out.push(o);
-    });
-  }
-  return out;
+  arr.forEach(function (o) { o._bestScore = Math.round(wkRBestScore(o, mx) * 10) / 10 });
+  arr.sort(function (a, b) { return (b._bestScore - a._bestScore) || (b.speak - a.speak) || (b.excellent - a.excellent) || a.name.localeCompare(b.name) });
+  return arr.slice(0, 15);
 }
 function wkREncourageList(C) {
   /* 重点鼓励名单：欠佳较集中（未交/超时/补交/欠佳/重写按权重排序），取前 10 */
@@ -40808,7 +40835,7 @@ function wkRText(kind, off) {
   if (!kind || kind === 'report') {
     var best = wkRBestList(C).map(function (o) { return o.name });
     out.push('四、表彰与提醒');
-    out.push('🌟 最佳个人（作业和上课都优秀）：' + (best.join('、') || '本周暂无符合条件的人选'));
+    out.push('🌟 最佳个人（作业全为优/良、且有课堂参与；按作业优30%+作业良20%+课堂参与30%+手动奖励20%评定）：' + (best.join('、') || '本周暂无符合条件的人选'));
     var enc = wkREncourageList(C).map(function (o) { return o.name });
     out.push('🌱 重点鼓励名单（下周期待他们更进一步）：' + (enc.join('、') || '无需鼓励，全员达标'));
     if (C.groups.length >= 2) {
@@ -40892,7 +40919,7 @@ function wkRRender() {
   /* 四、表彰与提醒 */
   var best = wkRBestList(C), enc = wkREncourageList(C);
   h += '<h4 class="sbttl">四、🌟 本周表彰与提醒</h4>';
-  h += '<div class="wkrcard wkrgood"><b>🌟 最佳个人（作业和上课都优秀，' + best.length + ' 人）</b><div class="names">' + esc(best.map(function (o) { return o.name }).join('、')) + '</div></div>';
+  h += '<div class="wkrcard wkrgood"><b>🌟 最佳个人（作业全优/良+有课堂参与；作业优30%+良20%+课堂30%+手动奖励20%，' + best.length + ' 人）</b><div class="names">' + esc(best.map(function (o) { return o.name }).join('、')) + '</div></div>';
   h += '<div class="wkrcard wkrwarn"><b>🌱 重点鼓励名单（下周期待他们更进一步' + (enc.length ? '，' + enc.length + ' 人' : '') + '）</b>' +
     (enc.length ? '<table class="sbtable" style="margin-top:6px"><tbody>' +
       enc.map(function (o) { return '<tr><td class="nm">' + esc(o.name) + '</td><td style="color:#76867e">' + esc(wkRBadSeg(o)) + (o.speak === 0 ? ' · 课堂还没发言' : '') + '</td></tr>' }).join('') +
