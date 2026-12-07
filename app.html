@@ -73,7 +73,7 @@ nav button.active{background:linear-gradient(135deg,var(--primary),var(--primary
 
 /* 每日一句 */
 .hm-quote{background:linear-gradient(160deg,#fdfbf3,#f7f3e6);border:1px solid #eee3c8;border-radius:14px;padding:20px 22px;position:relative}
-.hm-quote:before{content:'\\201C';position:absolute;right:14px;top:0;font-size:46px;color:#e9ddbd;font-family:Georgia,serif;line-height:1;opacity:.55;pointer-events:none}
+.hm-quote:before{content:'“';position:absolute;right:14px;top:0;font-size:46px;color:#e9ddbd;font-family:Georgia,serif;line-height:1;opacity:.55;pointer-events:none}
 .hm-quote .qt{font-size:15px;line-height:2;color:#4a4232;padding:0 34px 0 0;font-family:"Songti SC","STSong",serif}
 .hm-quote .qa{font-size:12px;color:#9a8a63;text-align:right;margin-top:10px}
 .hm-quote .qm{font-size:11.5px;color:#a89a78;margin-top:7px;padding-top:8px;border-top:1px dashed #e6dcc2;line-height:1.75;padding-left:0}
@@ -3967,7 +3967,7 @@ html[data-theme] .as-subj-select{background:var(--th-light)!important;color:var(
   window.gdClassPoints = gdClassPoints;
   window.gdTh = gdTh;
   /* --- 玫瑰渲染（提取自预览并 gd 前缀化；阈值可校准） --- */
-  const GD_NS="http://www.w3.org/2000/svg", GD_RCX=150, GD_RCY=170, GD_RMAX=3000;
+  const GD_NS="http://www.w3.org/2000/svg", GD_RCX=150, GD_RCY=150, GD_RMAX=3000;
 const GD_RSTAGES=[
  {name:"🌱 花苞",min:0,scale:.5},
  {name:"🌸 小玫瑰",min:300,scale:.72},
@@ -4004,20 +4004,20 @@ function gdRoseBuild(svg){
   svg.appendChild(defs);
 
   // 柔和投影（不画泥土堆，避免“从地里长出来”的观感）
-  /* vT360：老师反馈花冠大、花杆/叶子偏小不协调。茎 9→13 粗、74→92 长，
-     叶片约放大 50%（40→60），投影同步加宽；均在 300×300 viewBox 内不越界。 */
-  svg.appendChild(gdRel("ellipse",{cx:GD_RCX,cy:GD_RCY+92,rx:82,ry:12,fill:"#000","fill-opacity":.05}));
+  /* vT360：老师澄清「高一点」是花头往上抬、离枝干/叶子更远，不是把枝干往下加长。
+     花心 170→150；枝干底部仍落在 y=262、叶片仍在 y=214/226，形成更长的露茎段。 */
+  svg.appendChild(gdRel("ellipse",{cx:GD_RCX,cy:GD_RCY+112,rx:82,ry:12,fill:"#000","fill-opacity":.05}));
   // 短茎 + 叶（花自己由花苞舒展长大，茎只是承托）
-  svg.appendChild(gdRel("path",{d:`M${GD_RCX} ${GD_RCY} C ${GD_RCX-4} ${GD_RCY+32}, ${GD_RCX+5} ${GD_RCY+68}, ${GD_RCX} ${GD_RCY+92}`,stroke:"url(#gdGLeaf)","stroke-width":13,fill:"none",'stroke-linecap':"round"}));
-  svg.appendChild(gdRel("path",{d:`M${GD_RCX-4} ${GD_RCY+44} q -44 -6 -60 -38 q 44 4 60 26 z`,fill:"url(#gdGLeaf)"}));
-  svg.appendChild(gdRel("path",{d:`M${GD_RCX+4} ${GD_RCY+56} q 44 -6 60 -38 q -44 4 -60 26 z`,fill:"url(#gdGLeaf)"}));
+  svg.appendChild(gdRel("path",{d:`M${GD_RCX} ${GD_RCY} C ${GD_RCX-4} ${GD_RCY+40}, ${GD_RCX+5} ${GD_RCY+82}, ${GD_RCX} ${GD_RCY+112}`,stroke:"url(#gdGLeaf)","stroke-width":13,fill:"none",'stroke-linecap':"round"}));
+  svg.appendChild(gdRel("path",{d:`M${GD_RCX-4} ${GD_RCY+64} q -44 -6 -60 -38 q 44 4 60 26 z`,fill:"url(#gdGLeaf)"}));
+  svg.appendChild(gdRel("path",{d:`M${GD_RCX+4} ${GD_RCY+76} q 44 -6 60 -38 q -44 4 -60 26 z`,fill:"url(#gdGLeaf)"}));
 
   // 暖光（终极阶段）
   const glow=gdRel("circle",{cx:GD_RCX,cy:GD_RCY-4,r:58,fill:"url(#gdGGlow)",opacity:0});svg._glow=glow;svg.appendChild(glow);
 
   // 花冠：同一朵花，0 分是闭合花苞（花瓣聚拢朝上），随积分舒展绽放
   /* vT256：去掉 transform-box/transform-origin —— 它会把 SVG transform 的缩放中心
-     从 (150,170) 挪到花冠包围盒中心，缩放后花被推到茎的右下方「落在地上」。 */
+     从 (150,150) 挪到花冠包围盒中心，缩放后花被推到茎的右下方「落在地上」。 */
   const bg=gdRel("g",{id:"gdBloom"});svg._gdBloom=bg;svg.appendChild(bg);
   // 绿色花萼（花苞/花朵底部的绿托），随花一起缩放
   for(let k=0;k<3;k++){const g=gdRel("g",{transform:`rotate(${k*120} ${GD_RCX} ${GD_RCY})`});g.appendChild(gdRel("path",{d:`M${GD_RCX-4} ${GD_RCY+1} q -15 12 -10 32 q 18 -9 18 -28 z`,fill:"url(#gdGLeaf)"}));bg.appendChild(g);}
@@ -20300,12 +20300,19 @@ var HM_QUOTES=[
   {t:'静待花开。',a:'佚名',m:'有的孩子现在不开花，是因为他是棵树。'}
 ];
 
-/* 取当天那一条：按"年内第几天"轮换，每年循环一圈，同一天永远同一句 */
+/* 取当天那一条：按"年内第几天"轮换，同一天固定不变；记录上次索引，隔天绝不重复昨日那句 */
 function hmQuoteToday(){
   var d=new Date();
+  var key=d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();
   var start=new Date(d.getFullYear(),0,0);
   var n=Math.floor((d-start)/864e5);
-  return HM_QUOTES[n%HM_QUOTES.length];
+  var len=HM_QUOTES.length, idx=n%len, rec=null;
+  try{ var raw=localStorage.getItem('wb_hm_quote_v1'); if(raw)rec=JSON.parse(raw); }catch(e){}
+  if(rec&&rec.date===key&&typeof rec.idx==='number'&&rec.idx>=0&&rec.idx<len)return HM_QUOTES[rec.idx];
+  var prev=(rec&&typeof rec.idx==='number'&&rec.idx>=0&&rec.idx<len)?rec.idx:-1;
+  if(idx===prev)idx=(idx+1)%len;
+  try{ localStorage.setItem('wb_hm_quote_v1',JSON.stringify({date:key,idx:idx})); }catch(e){}
+  return HM_QUOTES[idx];
 }
 
 function hmGreetWord(h){
@@ -23857,9 +23864,9 @@ document.addEventListener('click',function(e){
   if(p.contains(e.target)||(b&&b.contains(e.target)))return;
   p.classList.remove('on');
 });
-var WB_VER_TAG = 'v360';
-var WB_MY_VER = '优化版 vT360 · 工具集合 + 周报交互 + 技能原声 + 玫瑰比例 + 最佳个人';
-var WB_BUILD_DATE = '12-07', WB_BUILD_NO = '2.6.343';
+var WB_VER_TAG = 'v361';
+var WB_MY_VER = '优化版 vT361 · 主题全跟随 + 玫瑰花头抬高 + 白驹原声光柱 + 名言每日不重复';
+var WB_BUILD_DATE = '12-07', WB_BUILD_NO = '2.6.344';
 try{wbPaintVer()}catch(_){}   /* 2.6.60 解析到此处即刷新标题栏版本号 */
 function wbVerPutInline() { return WB_MY_VER; }   /* 发布标记：写回时挂在 doc 顶层 */
 function wbPaintVer(){
@@ -37949,9 +37956,9 @@ function cwInit(){
      vT339：四只体验版（白驹/九尾狐/鹓雏/银霜狼）切到第二批去水印素材 petv3/s01~s12.mp4，
      常态用 s02/s05/s08/s12，互动用 s04/s07/s10/s01；桌面同步做常态展示 + 点按弹出互动。 */
   /* vT345：常态换纯白底去水印 2.5 秒（s02=白驹/s12=银霜狼，720px 纯白），与桌面同 commit */
-  var PT_ANIM_SHA = '9c7aa7cf68fe165cf0706f5ce2e3c040c6665294';
+  var PT_ANIM_SHA = 'ab7f1237a15f3471c281c55118eb7e4dede179b5';
   var PT_ANIM_CDN = 'https://testingcf.jsdelivr.net/gh/Purainlone/workbench-test@' + PT_ANIM_SHA + '/';
-  var PT_ANIM_Q = 'v=136';   /* vT352：s08 鹓雏常态去右下角「小云雀AI」水印（素材 commit 47fa1c1…） */
+  var PT_ANIM_Q = 'v=137';   /* vT352：s08 鹓雏常态去右下角「小云雀AI」水印（素材 commit 47fa1c1…） */
   var PT_TEEN_ANIM = {
     gp014: { idle: 'petv3/s02.mp4', act: 'petv3/s04.mp4' },
     gp017: { idle: 'petv3/s05.mp4', act: 'petv3/s07.mp4' },
