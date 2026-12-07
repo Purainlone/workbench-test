@@ -422,7 +422,7 @@
 
   var GITEE = 'https://gitee.com/api/v5';
   var SNAP = 'wb_parent_snap.json';
-  var PA_PAGE_VER = 'v261';   /* v261：家长端已有幼年态素材的灵宠原位播视频（网页同批素材），未命中的仍用静态图 */
+  var PA_PAGE_VER = 'v262';   /* v262：家长端已有幼年态素材的灵宠原位播视频 + 白驹光柱版素材，未命中的仍用静态图 */
   try { window.PA_PAGE_VER = PA_PAGE_VER; } catch (e) {}
   var K_ACCESS = 'wb_pa_access', K_NAME = 'wb_pa_name', K_CODE = 'wb_pa_code', K_PEND = 'wb_pa_pending';
 
@@ -832,9 +832,9 @@
   function cxUrl(b, rel) { return b + rel + (rel.indexOf('?') >= 0 ? '&' : '?') + CX_Q; }
   /* v261 家长端灵宠动态：与网页 vT360 同一批幼年态素材（白底抠图 MP4）。
      主源 jsDelivr 固定 commit，Pages 直连做降级；没有素材的灵宠继续用静态图。 */
-  var PA_ANIM_SHA = '9c7aa7cf68fe165cf0706f5ce2e3c040c6665294';
+  var PA_ANIM_SHA = 'ab7f1237a15f3471c281c55118eb7e4dede179b5';
   var PA_ANIM_CDN = 'https://testingcf.jsdelivr.net/gh/Purainlone/workbench-test@' + PA_ANIM_SHA + '/';
-  var PA_ANIM_Q = 'v=136';
+  var PA_ANIM_Q = 'v=137';
   var PA_TEEN_ANIM = {
     gp014: 'petv3/s02.mp4',   /* 白驹·腾空 常态 */
     gp017: 'petv3/s05.mp4',   /* 九尾狐·开屏 常态 */
@@ -1684,7 +1684,7 @@
   /* ===== vT270 班级玫瑰（家长端）=====
      和网页老师端「班级守护」/ 教室桌面 / 小程序同一套玫瑰绘制：五阶段、玻璃钟罩、星光。
      讲的是「全班一起养的一朵花」——积分涨一点，花就舒展一点，家长能看到孩子在集体里的位置。 */
-  var PA_NS = 'http://www.w3.org/2000/svg', PA_RCX = 150, PA_RCY = 170, PA_RMAX = 3000;
+  var PA_NS = 'http://www.w3.org/2000/svg', PA_RCX = 150, PA_RCY = 150, PA_RMAX = 3000;
   var PA_RSTAGES = [
     { name: '🌱 花苞', min: 0, scale: .5 },
     { name: '🌸 小玫瑰', min: 300, scale: .72 },
@@ -1738,11 +1738,11 @@
     defs.appendChild(gg);
     svg.appendChild(defs);
 
-    /* v261：与网页/桌面同款——花杆加粗加高、叶片放大，三端班级玫瑰比例一致 */
-    svg.appendChild(paRel('ellipse', { cx: PA_RCX, cy: PA_RCY + 92, rx: 82, ry: 12, fill: '#000', 'fill-opacity': .05 }));
-    svg.appendChild(paRel('path', { d: 'M' + PA_RCX + ' ' + PA_RCY + ' C ' + (PA_RCX - 4) + ' ' + (PA_RCY + 32) + ', ' + (PA_RCX + 5) + ' ' + (PA_RCY + 68) + ', ' + PA_RCX + ' ' + (PA_RCY + 92), stroke: 'url(#paGLeaf)', 'stroke-width': 13, fill: 'none', 'stroke-linecap': 'round' }));
-    svg.appendChild(paRel('path', { d: 'M' + (PA_RCX - 4) + ' ' + (PA_RCY + 44) + ' q -44 -6 -60 -38 q 44 4 60 26 z', fill: 'url(#paGLeaf)' }));
-    svg.appendChild(paRel('path', { d: 'M' + (PA_RCX + 4) + ' ' + (PA_RCY + 56) + ' q 44 -6 60 -38 q -44 4 -60 26 z', fill: 'url(#paGLeaf)' }));
+    /* v261：与网页/桌面同款——花头上抬、枝干叶片留原位，花离枝干更远 */
+    svg.appendChild(paRel('ellipse', { cx: PA_RCX, cy: PA_RCY + 112, rx: 82, ry: 12, fill: '#000', 'fill-opacity': .05 }));
+    svg.appendChild(paRel('path', { d: 'M' + PA_RCX + ' ' + PA_RCY + ' C ' + (PA_RCX - 4) + ' ' + (PA_RCY + 40) + ', ' + (PA_RCX + 5) + ' ' + (PA_RCY + 82) + ', ' + PA_RCX + ' ' + (PA_RCY + 112), stroke: 'url(#paGLeaf)', 'stroke-width': 13, fill: 'none', 'stroke-linecap': 'round' }));
+    svg.appendChild(paRel('path', { d: 'M' + (PA_RCX - 4) + ' ' + (PA_RCY + 64) + ' q -44 -6 -60 -38 q 44 4 60 26 z', fill: 'url(#paGLeaf)' }));
+    svg.appendChild(paRel('path', { d: 'M' + (PA_RCX + 4) + ' ' + (PA_RCY + 76) + ' q 44 -6 60 -38 q -44 4 -60 26 z', fill: 'url(#paGLeaf)' }));
 
     var glow = paRel('circle', { cx: PA_RCX, cy: PA_RCY - 4, r: 58, fill: 'url(#paGGlow)', opacity: 0 });
     svg._glow = glow; svg.appendChild(glow);
