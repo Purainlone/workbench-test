@@ -3756,6 +3756,20 @@ html[data-theme] .as-subj-select{background:var(--th-light)!important;color:var(
       #s-guard .gd-demo{margin-top:10px;font-size:12px;color:#76867e}
       #s-guard .tw{animation:gdTw 1.7s ease-in-out infinite}
       @keyframes gdTw{0%,100%{opacity:.3;transform:scale(.85)}50%{opacity:1;transform:scale(1.15)}}
+      /* vT364 玫瑰自主生命：动画只在新增包裹层上，不碰 JS 每帧写入的 #gdBloom transform */
+      #s-guard #gdSway{transform-origin:150px 276px;transform-box:view-box;animation:gdSwayK 4.6s ease-in-out infinite}
+      @keyframes gdSwayK{0%,100%{transform:rotate(-2.6deg)}50%{transform:rotate(2.6deg)}}
+      #s-guard #gdLeafL{transform-origin:150px 224px;transform-box:view-box;animation:gdLeafLK 3.3s ease-in-out infinite}
+      @keyframes gdLeafLK{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(3deg)}}
+      #s-guard #gdLeafR{transform-origin:150px 240px;transform-box:view-box;animation:gdLeafRK 3.7s ease-in-out infinite -.8s}
+      @keyframes gdLeafRK{0%,100%{transform:rotate(4deg)}50%{transform:rotate(-4deg)}}
+      #s-guard #gdBreath{transform-origin:150px 150px;transform-box:view-box;animation:gdBreathK 3.4s ease-in-out infinite}
+      @keyframes gdBreathK{0%,100%{transform:scale(1)}50%{transform:scale(1.035)}}
+      #s-guard .gd-dew{animation:gdDewK 2.9s ease-in-out infinite}
+      @keyframes gdDewK{0%,100%{opacity:.28}50%{opacity:1}}
+      #s-guard .gd-spark{transform-box:view-box;animation:gdSparkK 3.6s ease-in-out infinite}
+      @keyframes gdSparkK{0%{opacity:0;transform:translate(0,0) scale(.6)}25%{opacity:1;transform:translate(6px,-10px) scale(1.15)}60%{opacity:.85;transform:translate(12px,-18px) scale(.85)}100%{opacity:0;transform:translate(4px,-6px) scale(.6)}}
+      @media (prefers-reduced-motion: reduce){#s-guard #gdSway,#s-guard #gdLeafL,#s-guard #gdLeafR,#s-guard #gdBreath,#s-guard .gd-dew,#s-guard .gd-spark{animation:none!important}}
     </style>
     <h2>🛡️ 班级守护 <span style="font-size:12px;color:#76867e;font-weight:400;margin-left:8px">玫瑰随班级累计积分慢慢长大 · 狐狸与小王子陪伴</span></h2>
     <div class="sub">玫瑰读的是<b>全班所有学生的个人积分总和</b>（作业分 + 科任作业调整 + 奖惩流水：含考试目标达成加分、课堂加分、老师奖惩，不扣灵宠消费），<b>学生抽灵宠 / 集灵杰 / 喂养灵宠的消费不计入</b>，<b>小组积分只在教室桌面每周展示、不进个人账</b>：积分涨、玫瑰就从花苞一点点舒展长大，高分段降下玻璃钟罩、点亮星光。每轮云同步后自动重算，也可点「🔄 立即同步并刷新」。狐狸 / 小王子点按钮切换神态，可投屏到教室当情绪小助手。「启灵图鉴」板块保留在旁边，随时可切回。</div>
@@ -4008,35 +4022,45 @@ function gdRoseBuild(svg){
   svg.appendChild(defs);
 
   // 柔和投影（不画泥土堆，避免“从地里长出来”的观感）
-  /* vT363（V4 协调版）：花冠满级缩到 0.80（sc 0.34+ofac*0.46），花心仍固定 150，
-     茎末与投影 +138、叶片 +78/+94，花叶比例协调、绿叶完整不被花冠遮挡。 */
-  svg.appendChild(gdRel("ellipse",{cx:GD_RCX,cy:GD_RCY+138,rx:70,ry:9,fill:"#000","fill-opacity":.05}));
+  /* vT364（V4 协调比例+自主生命）：花放大（sc 0.68+ofac*0.22，满级 .90），花心仍固定 150，
+     茎末与投影 +126、叶片 +74/+90（杆更短），整株 #gdSway 摇摆 + 花冠 #gdBreath 呼吸 + 露珠/光点闪烁。 */
+  svg.appendChild(gdRel("ellipse",{cx:GD_RCX,cy:GD_RCY+126,rx:70,ry:9,fill:"#000","fill-opacity":.05}));
   // 短茎 + 叶（花自己由花苞舒展长大，茎只是承托）
-  svg.appendChild(gdRel("path",{d:`M${GD_RCX} ${GD_RCY} C ${GD_RCX-3} ${GD_RCY+50}, ${GD_RCX+4} ${GD_RCY+100}, ${GD_RCX} ${GD_RCY+138}`,stroke:"url(#gdGLeaf)","stroke-width":12,fill:"none",'stroke-linecap':"round"}));
-  svg.appendChild(gdRel("path",{d:`M${GD_RCX-6} ${GD_RCY+78} q -48 0 -58 24 q 44 2 58 -12 z`,fill:"url(#gdGLeaf)"}));
-  svg.appendChild(gdRel("path",{d:`M${GD_RCX+6} ${GD_RCY+94} q 48 0 58 24 q -44 2 -58 -12 z`,fill:"url(#gdGLeaf)"}));
+  /* vT364：整株套 #gdSway 做风吹摇摆（CSS 动画只作用在这个新包裹层上），
+     不改任何 JS 每帧写入的 transform，也不会触发 vT256 的缩放中心漂移。 */
+  const gdSway=gdRel("g",{id:"gdSway"});svg.appendChild(gdSway);
+  gdSway.appendChild(gdRel("path",{d:`M${GD_RCX} ${GD_RCY} C ${GD_RCX-3} ${GD_RCY+44}, ${GD_RCX+4} ${GD_RCY+88}, ${GD_RCX} ${GD_RCY+126}`,stroke:"url(#gdGLeaf)","stroke-width":12,fill:"none",'stroke-linecap':"round"}));
+  gdSway.appendChild(gdRel("path",{id:"gdLeafL",d:`M${GD_RCX-6} ${GD_RCY+74} q -48 0 -58 24 q 44 2 58 -12 z`,fill:"url(#gdGLeaf)"}));
+  gdSway.appendChild(gdRel("path",{id:"gdLeafR",d:`M${GD_RCX+6} ${GD_RCY+90} q 48 0 58 24 q -44 2 -58 -12 z`,fill:"url(#gdGLeaf)"}));
 
   // 暖光（终极阶段）
-  const glow=gdRel("circle",{cx:GD_RCX,cy:GD_RCY-4,r:58,fill:"url(#gdGGlow)",opacity:0});svg._glow=glow;svg.appendChild(glow);
+  const glow=gdRel("circle",{cx:GD_RCX,cy:GD_RCY-4,r:58,fill:"url(#gdGGlow)",opacity:0});svg._glow=glow;gdSway.appendChild(glow);
 
   // 花冠：同一朵花，0 分是闭合花苞（花瓣聚拢朝上），随积分舒展绽放
-  /* vT256：去掉 transform-box/transform-origin —— 它会把 SVG transform 的缩放中心
-     从 (150,150) 挪到花冠包围盒中心，缩放后花被推到茎的右下方「落在地上」。 */
-  const bg=gdRel("g",{id:"gdBloom"});svg._gdBloom=bg;svg.appendChild(bg);
+  const bg=gdRel("g",{id:"gdBloom"});svg._gdBloom=bg;gdSway.appendChild(bg);
+  /* vT364 自主生命：呼吸缩放放在独立 #gdBreath 层，
+     与 JS 每帧写入 #gdBloom 的绽放 transform 彻底分离，互不覆盖。 */
+  const breath=gdRel("g",{id:"gdBreath"});bg.appendChild(breath);
   // 绿色花萼（花苞/花朵底部的绿托），随花一起缩放
-  for(let k=0;k<3;k++){const g=gdRel("g",{transform:`rotate(${k*120} ${GD_RCX} ${GD_RCY})`});g.appendChild(gdRel("path",{d:`M${GD_RCX-4} ${GD_RCY+1} q -15 12 -10 32 q 18 -9 18 -28 z`,fill:"url(#gdGLeaf)"}));bg.appendChild(g);}
+  for(let k=0;k<3;k++){const g=gdRel("g",{transform:`rotate(${k*120} ${GD_RCX} ${GD_RCY})`});g.appendChild(gdRel("path",{d:`M${GD_RCX-4} ${GD_RCY+1} q -15 12 -10 32 q 18 -9 18 -28 z`,fill:"url(#gdGLeaf)"}));breath.appendChild(g);}
   const layers=[{n:8,L:76,W:49,grad:"gdGPetalOuter",rot:16,curl:.28,dip:8,oy:5},{n:7,L:62,W:41,grad:"gdGPetalInner",rot:8,curl:.24,dip:6,oy:3},{n:7,L:48,W:32,grad:"gdGPetalOuter",rot:18,curl:.20,dip:5,oy:0},{n:6,L:35,W:24,grad:"gdGPetalInner",rot:2,curl:.16,dip:4,oy:3},{n:5,L:24,W:17,grad:"gdGPetalInner",rot:12,curl:.12,dip:3,oy:7}];
   const total=layers.reduce((a,L)=>a+L.n,0);
   svg._petals=[];let gi=0;
-  layers.forEach((L,li)=>{for(let i=0;i<L.n;i++){const open=L.rot+i*(360/L.n)+(li%2?360/L.n/2:0),closed=(gi-(total-1)/2)*3.2;const g=gdRel("g",{transform:`rotate(${closed} ${GD_RCX} ${GD_RCY})`});const p=gdRel("path",{d:gdPetalPath(L.L,L.W,L.dip,L.curl,L.oy),fill:"url(#"+L.grad+")",opacity:(0.95+li*0.01).toFixed(3),stroke:"rgba(90,6,22,.34)","stroke-width":1.1,"stroke-linejoin":"round"});p._g=g;p._open=open;p._closed=closed;g.appendChild(p);bg.appendChild(g);svg._petals.push(p);gi++;}});
+  layers.forEach((L,li)=>{for(let i=0;i<L.n;i++){const open=L.rot+i*(360/L.n)+(li%2?360/L.n/2:0),closed=(gi-(total-1)/2)*3.2;const g=gdRel("g",{transform:`rotate(${closed} ${GD_RCX} ${GD_RCY})`});const p=gdRel("path",{d:gdPetalPath(L.L,L.W,L.dip,L.curl,L.oy),fill:"url(#"+L.grad+")",opacity:(0.95+li*0.01).toFixed(3),stroke:"rgba(90,6,22,.34)","stroke-width":1.1,"stroke-linejoin":"round"});p._g=g;p._open=open;p._closed=closed;g.appendChild(p);breath.appendChild(g);svg._petals.push(p);gi++;}});
   /* vT363：V4 三轮螺旋卷心（6+5+4 片）+ 露珠，取代旧的「5 片小花瓣+圆点」。最后画=最上层 */
-  bg.appendChild(gdRel("circle",{cx:GD_RCX,cy:GD_RCY-2,r:27,fill:"url(#gdGCenter)"}));
+  breath.appendChild(gdRel("circle",{cx:GD_RCX,cy:GD_RCY-2,r:27,fill:"url(#gdGCenter)"}));
   [[6,16,11,0],[5,11,7,24],[4,7,4,48]].forEach((cl,li)=>{
-    for(let i=0;i<cl[0];i++){const g=gdRel("g",{transform:`rotate(${cl[3]+i*360/cl[0]} ${GD_RCX} ${GD_RCY-2})`});g.appendChild(gdRel("path",{d:gdCurlPetal(cl[1],cl[2]),fill:"url(#"+(li===0?"gdGPetalInner":li===1?"gdGCenter":"gdGPetalOuter")+")",opacity:.97,stroke:"rgba(70,5,18,.4)","stroke-width":.9}));bg.appendChild(g);}
+    for(let i=0;i<cl[0];i++){const g=gdRel("g",{transform:`rotate(${cl[3]+i*360/cl[0]} ${GD_RCX} ${GD_RCY-2})`});g.appendChild(gdRel("path",{d:gdCurlPetal(cl[1],cl[2]),fill:"url(#"+(li===0?"gdGPetalInner":li===1?"gdGCenter":"gdGPetalOuter")+")",opacity:.97,stroke:"rgba(70,5,18,.4)","stroke-width":.9}));breath.appendChild(g);}
   });
-  [[GD_RCX,GD_RCY-58,1.9],[GD_RCX-40,GD_RCY-38,1.5],[GD_RCX+44,GD_RCY-32,1.7],[GD_RCX-26,GD_RCY-14,1.3],[GD_RCX+30,GD_RCY-8,1.4]].forEach(d=>{
-    bg.appendChild(gdRel("circle",{cx:d[0],cy:d[1],r:d[2],fill:"#fff","fill-opacity":.7}));
-    bg.appendChild(gdRel("circle",{cx:d[0]-d[2]*0.3,cy:d[1]-d[2]*0.3,r:d[2]*0.3,fill:"#fff","fill-opacity":.95}));
+  /* vT364 自主生命：露珠加闪烁动画、新增游走光点，都挂在呼吸层内随之缩放 */
+  [[GD_RCX,GD_RCY-58,1.9],[GD_RCX-40,GD_RCY-38,1.5],[GD_RCX+44,GD_RCY-32,1.7],[GD_RCX-26,GD_RCY-14,1.3],[GD_RCX+30,GD_RCY-8,1.4]].forEach((d,i)=>{
+    const dew=gdRel("circle",{class:"gd-dew",cx:d[0],cy:d[1],r:d[2],fill:"#fff","fill-opacity":.7,style:`animation-delay:${(i*0.45).toFixed(2)}s`});
+    breath.appendChild(dew);
+    breath.appendChild(gdRel("circle",{cx:d[0]-d[2]*0.3,cy:d[1]-d[2]*0.3,r:d[2]*0.3,fill:"#fff","fill-opacity":.95}));
+  });
+  [[GD_RCX-20,GD_RCY-40,1.4],[GD_RCX+38,GD_RCY-18,1.6],[GD_RCX-44,GD_RCY+0,1.2],[GD_RCX+18,GD_RCY-62,1.3],[GD_RCX,GD_RCY+25,1.5],[GD_RCX+60,GD_RCY+0,1.1]].forEach((d,i)=>{
+    const s=gdRel("circle",{class:"gd-spark",cx:d[0],cy:d[1],r:d[2],fill:"#fff","fill-opacity":.85,style:`animation-delay:${(i*0.6).toFixed(2)}s;animation-duration:${(3.0+i*0.25).toFixed(2)}s`});
+    breath.appendChild(s);
   });
 
   // 玻璃钟罩（星光/终极阶段降下罩住玫瑰）
@@ -4061,8 +4085,10 @@ function gdRoseUpdate(svg,points){
   points=Math.max(0,points);let st=0;const th=gdTh();for(let i=0;i<th.length;i++)if(points>=th[i])st=i;
   const stage=GD_RSTAGES[st];
   const ofac=Math.max(0,Math.min(1,points/(th[th.length-1]||GD_RMAX)));
-  const e=ofac*ofac*(3-2*ofac); // smoothstep 舒展
-  const sc=0.34+ofac*0.46;      // 花苞很小 -> 完全绽放
+  /* vT364：花瓣展开走「快启」曲线——中低积分（几百～一千）就能基本绽放，
+     避免老师日常看到的总是半开花苞；满级仍到 1，保留成长感。 */
+  const e=Math.min(1,Math.pow(ofac*2.2,0.62));
+  const sc=0.68+ofac*0.22;      // vT364：花放大（起步 .68 -> 满级 .90），杆缩短，贴合预览协调比例
   svg._gdBloom.setAttribute("transform",`translate(${GD_RCX} ${GD_RCY}) scale(${sc}) translate(${-GD_RCX} ${-GD_RCY})`);
   svg._petals.forEach(p=>{const ang=p._closed+(p._open-p._closed)*e;p._g.setAttribute("transform",`rotate(${ang.toFixed(2)} ${GD_RCX} ${GD_RCY})`);});
   svg._gdCloche.setAttribute("opacity",st>=3?0.92:0);
@@ -23874,9 +23900,9 @@ document.addEventListener('click',function(e){
   if(p.contains(e.target)||(b&&b.contains(e.target)))return;
   p.classList.remove('on');
 });
-var WB_VER_TAG = 'v363';
-var WB_MY_VER = '优化版 vT363 · 玫瑰V4层叠花型协调比例 + 深红卷心';
-var WB_BUILD_DATE = '12-07', WB_BUILD_NO = '2.6.346';
+var WB_VER_TAG = 'v364';
+var WB_MY_VER = '优化版 vT364 · 玫瑰放大杆缩短 + 自主生命摇摆呼吸闪光';
+var WB_BUILD_DATE = '12-08', WB_BUILD_NO = '2.6.347';
 try{wbPaintVer()}catch(_){}   /* 2.6.60 解析到此处即刷新标题栏版本号 */
 function wbVerPutInline() { return WB_MY_VER; }   /* 发布标记：写回时挂在 doc 顶层 */
 function wbPaintVer(){
