@@ -12152,7 +12152,7 @@ function actSetRole(nm,role){
   toastMsg('✅ '+nm+' 已设为'+role+'（原'+role+'自动降级为成员）');
 }
 
-function actSave(){try{localStorage.setItem(actStoreKey(),JSON.stringify({gturn:ACT.gturn,mturn:ACT.mturn,order:ACT.order,members:ACT.members,roles:ACT.roles,layers:ACT.layers,seq:ACT.seq,pr:ACT.pr,gridVer:ACT.gridVer,actNo:ACT.actNo,flip:ACT.flip,leadSwap:ACT.leadSwap,freeSeat:!!ACT.freeSeat,fixedMap:(function(fx){var o={};Object.keys(ACT_FIXED_NAMES).forEach(function(nm){o[nm]={s:ACT_FIXED_NAMES[nm],g:ACT_FIXED_GROUP[nm]||0}});return o})()}))}catch(e){}}
+function actSave(){try{localStorage.setItem(actStoreKey(),JSON.stringify({gturn:ACT.gturn,mturn:ACT.mturn,order:ACT.order,members:ACT.members,roles:ACT.roles,layers:ACT.layers,seq:ACT.seq,pr:ACT.pr,gridVer:ACT.gridVer,actNo:ACT.actNo,flip:ACT.flip,leadSwap:ACT.leadSwap,freeSeat:!!ACT.freeSeat,fixedMap:(function(fx){var o={};Object.keys(ACT_FIXED_NAMES).forEach(function(nm){o[nm]={s:ACT_FIXED_NAMES[nm],g:ACT_FIXED_GROUP[nm]||0}});return o})()}))}catch(e){}; try{if(typeof wkHistSnapshotToday==='function')wkHistSnapshotToday()}catch(e){}}
 function actSnap(){return JSON.stringify({gturn:ACT.gturn,mturn:ACT.mturn,order:ACT.order,members:ACT.members,roles:ACT.roles,layers:ACT.layers,seq:ACT.seq,pr:ACT.pr,gridVer:ACT.gridVer,actNo:ACT.actNo,flip:ACT.flip,leadSwap:ACT.leadSwap,freeSeat:!!ACT.freeSeat,fixedMap:(function(fx){var o={};Object.keys(ACT_FIXED_NAMES).forEach(function(nm){o[nm]={s:ACT_FIXED_NAMES[nm],g:ACT_FIXED_GROUP[nm]||0}});return o})()})}
 /* ============ 2.6.47 保存闸门 ============
    所有座位改动只改内存并标记 ACT_DIRTY，点「💾 保存当前座位」才 actSave() 落盘固化；
@@ -23759,9 +23759,9 @@ document.addEventListener('click',function(e){
   if(p.contains(e.target)||(b&&b.contains(e.target)))return;
   p.classList.remove('on');
 });
-var WB_VER_TAG = 'v355';
-var WB_MY_VER = '优化版 vT355 · 图鉴后台新增测试模式（无限技能与放大）';
-var WB_BUILD_DATE = '12-06', WB_BUILD_NO = '2.6.338';
+var WB_VER_TAG = 'v356';
+var WB_MY_VER = '优化版 vT356 · 周报历史可查+分组留底+主题整页换肤';
+var WB_BUILD_DATE = '12-07', WB_BUILD_NO = '2.6.339';
 try{wbPaintVer()}catch(_){}   /* 2.6.60 解析到此处即刷新标题栏版本号 */
 function wbVerPutInline() { return WB_MY_VER; }   /* 发布标记：写回时挂在 doc 顶层 */
 function wbPaintVer(){
@@ -40295,6 +40295,45 @@ function wkHistLoad() {
 function wkHistSave(o) {
   try { localStorage.setItem(WKR_HIST_KEY, JSON.stringify(o)); if (typeof wbDirtyTag === 'function') wbDirtyTag() } catch (e) {}
 }
+/* vT356 分组一保存就留底：actSave() 每次落盘（含随机组队/手动调座）都会调这里，
+   把「当前分组」按本周一日期写进快照。这样每周变动都自动存档，
+   历史周报直接读当周快照，不再依赖「打开周报时顺手存」或有序列转回推。 */
+function wkHistSnapshotToday() {
+  try {
+    var g = wkRSeatGroups();
+    if (!g || !g.length) return;                 /* 分组没就绪（<10人）不写，避免把空档存进去 */
+    var from = wkRRange(0).from;                 /* 本周一 */
+    var h = wkHistLoad();
+    h[from] = g;
+    wkHistSave(h);
+  } catch (e) {}
+}
+/* vT356 上周分组找回：老师提供 12/1（上周一 11/30 那周）第8次小组活动座位表照片并逐名核对。
+   旧逻辑在打开历史周报时若没存档就套用当前分组，把那一周写成了错快照；这里用一次性标记
+   把正确分组覆盖进 2026-11-30 快照，并随 locals 上云给教室桌面。只注入一次，不覆盖老师之后的手工修改。 */
+var WKR_PHOTO_FIX_KEY = 'wb_wk_hist_photo_fix_v1';
+var WKR_PHOTO_GROUPS_1130 = [
+  { no: '1', members: ['刘熙瞳', '陈安然', '刘润', '陈嬿如', '甄俊泓', '王铎玮'] },
+  { no: '2', members: ['邓睿瑜', '王程纬', '倪车晓宇', '廖海雯', '阴宇航', '管萱萱'] },
+  { no: '3', members: ['黄思茹', '陈思睿', '廖俊乐', '吕沛岑', '卓雨菲', '郑竣玮'] },
+  { no: '4', members: ['吴泽锴', '张芷铭', '周子源', '刘睿萱', '林可欣', '林南臻'] },
+  { no: '5', members: ['蔡卓铖', '曾琬茵', '严一马', '谢思羽', '杨佑之', '陈孜铧'] },
+  { no: '6', members: ['黄铎鸿', '吴熙然', '陈钰康', '朱妍菲', '沈妙珂', '徐曼桦'] },
+  { no: '7', members: ['谢谨汐', '黄梓轩', '蒋子霖', '牛子悦', '胡婉芸', '郑思彤'] },
+  { no: '8', members: ['陈发霖', '黄紫琦', '汤静琪', '刘霖霖', '邓睿瑾', '巫钦文'] }
+];
+function wkPhotoRestore() {
+  try {
+    if (localStorage.getItem(WKR_PHOTO_FIX_KEY) === '1') return;
+    var h = wkHistLoad();
+    h['2026-11-30'] = WKR_PHOTO_GROUPS_1130;
+    wkHistSave(h);                              /* 内含 wbDirtyTag，随 locals 上云 */
+    localStorage.setItem(WKR_PHOTO_FIX_KEY, '1');
+  } catch (e) {}
+}
+/* vT356 启动即恢复一次（只写本机并标脏上云；有一次性标记，不会重复覆盖）。
+   用 DOMContentLoaded 确保 wkHistSave 内的 wbDirtyTag 等同步链路已就绪。 */
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',function(){try{wkPhotoRestore()}catch(e){}});else{try{wkPhotoRestore()}catch(e){}}
 function wkRotGroupsAt(no) {
   try {
     if (!no || no < 1 || typeof ACT === 'undefined' || !ACT || typeof ACT_MODE === 'undefined' || ACT_MODE !== 'ordered') return null;
