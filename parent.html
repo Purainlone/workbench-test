@@ -66,6 +66,20 @@
   .pa-tip{font-size:11.5px;color:#8a9b92;line-height:1.8;text-align:center}
   .pa-tw{animation:paTw 1.7s ease-in-out infinite}
   @keyframes paTw{0%,100%{opacity:.3;transform:scale(.85)}50%{opacity:1;transform:scale(1.15)}}
+  /* vT365 玫瑰自主生命：动画只在新增包裹层上，不碰 JS 每帧写入的 #paBloom transform */
+  #paSway{transform-origin:150px 276px;transform-box:view-box;animation:paSwayK 4.6s ease-in-out infinite}
+  @keyframes paSwayK{0%,100%{transform:rotate(-2.6deg)}50%{transform:rotate(2.6deg)}}
+  #paLeafL{transform-origin:150px 224px;transform-box:view-box;animation:paLeafLK 3.3s ease-in-out infinite}
+  @keyframes paLeafLK{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(3deg)}}
+  #paLeafR{transform-origin:150px 240px;transform-box:view-box;animation:paLeafRK 3.7s ease-in-out infinite -.8s}
+  @keyframes paLeafRK{0%,100%{transform:rotate(4deg)}50%{transform:rotate(-4deg)}}
+  #paBreath{transform-origin:150px 150px;transform-box:view-box;animation:paBreathK 3.4s ease-in-out infinite}
+  @keyframes paBreathK{0%,100%{transform:scale(1)}50%{transform:scale(1.035)}}
+  .pa-dew{animation:paDewK 2.9s ease-in-out infinite}
+  @keyframes paDewK{0%,100%{opacity:.28}50%{opacity:1}}
+  .pa-spark{transform-box:view-box;animation:paSparkK 3.6s ease-in-out infinite}
+  @keyframes paSparkK{0%{opacity:0;transform:translate(0,0) scale(.6)}25%{opacity:1;transform:translate(6px,-10px) scale(1.15)}60%{opacity:.85;transform:translate(12px,-18px) scale(.85)}100%{opacity:0;transform:translate(4px,-6px) scale(.6)}}
+  @media (prefers-reduced-motion: reduce){#paSway,#paLeafL,#paLeafR,#paBreath,.pa-dew,.pa-spark{animation:none!important}}
   .kpis{display:flex;gap:8px;margin-top:12px}
   .kpi{flex:1;background:#f7faf8;border-radius:12px;padding:9px 10px;text-align:center}
   .kpi b{display:block;font-size:18px;color:var(--ink)}
@@ -422,7 +436,7 @@
 
   var GITEE = 'https://gitee.com/api/v5';
   var SNAP = 'wb_parent_snap.json';
-  var PA_PAGE_VER = 'v264';   /* v264：家长端玫瑰同步 V4 层叠花型 + 协调比例 */
+  var PA_PAGE_VER = 'v265';   /* v265：家长端玫瑰放大杆缩短 + 自主生命摇摆呼吸闪光 */
   try { window.PA_PAGE_VER = PA_PAGE_VER; } catch (e) {}
   var K_ACCESS = 'wb_pa_access', K_NAME = 'wb_pa_name', K_CODE = 'wb_pa_code', K_PEND = 'wb_pa_pending';
 
@@ -1749,20 +1763,24 @@
     svg.appendChild(defs);
 
     /* v261：与网页/桌面同款——花头上抬、枝干叶片留原位，花离枝干更远 */
-    /* v264：V4 协调版——花冠满级缩到0.80，花心仍150，叶片 +78/+94、茎末与投影 +138 */
-    svg.appendChild(paRel('ellipse', { cx: PA_RCX, cy: PA_RCY + 138, rx: 70, ry: 9, fill: '#000', 'fill-opacity': .05 }));
-    svg.appendChild(paRel('path', { d: 'M' + PA_RCX + ' ' + PA_RCY + ' C ' + (PA_RCX - 3) + ' ' + (PA_RCY + 50) + ', ' + (PA_RCX + 4) + ' ' + (PA_RCY + 100) + ', ' + PA_RCX + ' ' + (PA_RCY + 138), stroke: 'url(#paGLeaf)', 'stroke-width': 12, fill: 'none', 'stroke-linecap': 'round' }));
-    svg.appendChild(paRel('path', { d: 'M' + (PA_RCX - 6) + ' ' + (PA_RCY + 78) + ' q -48 0 -58 24 q 44 2 58 -12 z', fill: 'url(#paGLeaf)' }));
-    svg.appendChild(paRel('path', { d: 'M' + (PA_RCX + 6) + ' ' + (PA_RCY + 94) + ' q 48 0 58 24 q -44 2 -58 -12 z', fill: 'url(#paGLeaf)' }));
+    /* v265：V4 协调比例+自主生命——花放大(.68->.90)、花心仍150，叶片 +74/+90、茎末与投影 +126，露珠/光点闪烁 */
+    svg.appendChild(paRel('ellipse', { cx: PA_RCX, cy: PA_RCY + 126, rx: 70, ry: 9, fill: '#000', 'fill-opacity': .05 }));
+    /* vT365：整株套 #paSway 做风吹摇摆（CSS 动画只作用在这个新包裹层上） */
+    var paSway = paRel('g', { id: 'paSway' }); svg.appendChild(paSway);
+    paSway.appendChild(paRel('path', { d: 'M' + PA_RCX + ' ' + PA_RCY + ' C ' + (PA_RCX - 3) + ' ' + (PA_RCY + 44) + ', ' + (PA_RCX + 4) + ' ' + (PA_RCY + 88) + ', ' + PA_RCX + ' ' + (PA_RCY + 126), stroke: 'url(#paGLeaf)', 'stroke-width': 12, fill: 'none', 'stroke-linecap': 'round' }));
+    paSway.appendChild(paRel('path', { id: 'paLeafL', d: 'M' + (PA_RCX - 6) + ' ' + (PA_RCY + 74) + ' q -48 0 -58 24 q 44 2 58 -12 z', fill: 'url(#paGLeaf)' }));
+    paSway.appendChild(paRel('path', { id: 'paLeafR', d: 'M' + (PA_RCX + 6) + ' ' + (PA_RCY + 90) + ' q 48 0 58 24 q -44 2 -58 -12 z', fill: 'url(#paGLeaf)' }));
 
     var glow = paRel('circle', { cx: PA_RCX, cy: PA_RCY - 4, r: 58, fill: 'url(#paGGlow)', opacity: 0 });
-    svg._glow = glow; svg.appendChild(glow);
+    svg._glow = glow; paSway.appendChild(glow);
 
-    var bg = paRel('g', { id: 'paBloom' }); svg._bloom = bg; svg.appendChild(bg);
+    var bg = paRel('g', { id: 'paBloom' }); svg._bloom = bg; paSway.appendChild(bg);
+    /* vT365 自主生命：呼吸缩放放独立 #paBreath 层，与 JS 每帧写入的 #paBloom transform 分离 */
+    var breath = paRel('g', { id: 'paBreath' }); bg.appendChild(breath);
     for (var k = 0; k < 3; k++) {
       var gp = paRel('g', { transform: 'rotate(' + (k * 120) + ' ' + PA_RCX + ' ' + PA_RCY + ')' });
       gp.appendChild(paRel('path', { d: 'M' + (PA_RCX - 3) + ' ' + (PA_RCY + 1) + ' q -11 9 -7 24 q 13 -7 13 -21 z', fill: 'url(#paGLeaf)' }));
-      bg.appendChild(gp);
+      breath.appendChild(gp);
     }
     var layers = [{ n: 8, L: 76, W: 49, grad: 'paGPetalOuter', rot: 16, curl: .28, dip: 8, oy: 5 },
                   { n: 7, L: 62, W: 41, grad: 'paGPetalInner', rot: 8, curl: .24, dip: 6, oy: 3 },
@@ -1777,21 +1795,25 @@
         var g2 = paRel('g', { transform: 'rotate(' + closed + ' ' + PA_RCX + ' ' + PA_RCY + ')' });
         var p = paRel('path', { d: paPetalPath(L0.L, L0.W, L0.dip, L0.curl, L0.oy), fill: 'url(#' + L0.grad + ')', opacity: (0.95 + li * 0.01).toFixed(3), stroke: 'rgba(90,6,22,.34)', 'stroke-width': 1.1, 'stroke-linejoin': 'round' });
         p._g = g2; p._open = open; p._closed = closed;
-        g2.appendChild(p); bg.appendChild(g2); svg._petals.push(p); gi++;
+        g2.appendChild(p); breath.appendChild(g2); svg._petals.push(p); gi++;
       }
     });
     /* vT363：V4 三轮螺旋卷心 + 露珠 */
-    bg.appendChild(paRel('circle', { cx: PA_RCX, cy: PA_RCY - 2, r: 27, fill: 'url(#paGCenter)' }));
+    breath.appendChild(paRel('circle', { cx: PA_RCX, cy: PA_RCY - 2, r: 27, fill: 'url(#paGCenter)' }));
     [[6,16,11,0],[5,11,7,24],[4,7,4,48]].forEach(function (cl, li) {
       for (var i = 0; i < cl[0]; i++) {
         var g3 = paRel('g', { transform: 'rotate(' + (cl[3] + i * 360 / cl[0]) + ' ' + PA_RCX + ' ' + (PA_RCY - 2) + ')' });
         g3.appendChild(paRel('path', { d: paCurlPetal(cl[1], cl[2]), fill: 'url(#' + (li === 0 ? 'paGPetalInner' : li === 1 ? 'paGCenter' : 'paGPetalOuter') + ')', opacity: .97, stroke: 'rgba(70,5,18,.4)', 'stroke-width': .9 }));
-        bg.appendChild(g3);
+        breath.appendChild(g3);
       }
     });
-    [[PA_RCX,PA_RCY-58,1.9],[PA_RCX-40,PA_RCY-38,1.5],[PA_RCX+44,PA_RCY-32,1.7],[PA_RCX-26,PA_RCY-14,1.3],[PA_RCX+30,PA_RCY-8,1.4]].forEach(function (d) {
-      bg.appendChild(paRel('circle', { cx: d[0], cy: d[1], r: d[2], fill: '#fff', 'fill-opacity': .7 }));
-      bg.appendChild(paRel('circle', { cx: d[0] - d[2] * 0.3, cy: d[1] - d[2] * 0.3, r: d[2] * 0.3, fill: '#fff', 'fill-opacity': .95 }));
+    /* vT365 自主生命：露珠闪烁 + 游走光点，挂在呼吸层内随之缩放 */
+    [[PA_RCX,PA_RCY-58,1.9],[PA_RCX-40,PA_RCY-38,1.5],[PA_RCX+44,PA_RCY-32,1.7],[PA_RCX-26,PA_RCY-14,1.3],[PA_RCX+30,PA_RCY-8,1.4]].forEach(function (d, di) {
+      breath.appendChild(paRel('circle', { class: 'pa-dew', cx: d[0], cy: d[1], r: d[2], fill: '#fff', 'fill-opacity': .7, style: 'animation-delay:' + (di * 0.45).toFixed(2) + 's' }));
+      breath.appendChild(paRel('circle', { cx: d[0] - d[2] * 0.3, cy: d[1] - d[2] * 0.3, r: d[2] * 0.3, fill: '#fff', 'fill-opacity': .95 }));
+    });
+    [[PA_RCX-20,PA_RCY-40,1.4],[PA_RCX+38,PA_RCY-18,1.6],[PA_RCX-44,PA_RCY+0,1.2],[PA_RCX+18,PA_RCY-62,1.3],[PA_RCX,PA_RCY+25,1.5],[PA_RCX+60,PA_RCY+0,1.1]].forEach(function (d, di2) {
+      breath.appendChild(paRel('circle', { class: 'pa-spark', cx: d[0], cy: d[1], r: d[2], fill: '#fff', 'fill-opacity': .85, style: 'animation-delay:' + (di2 * 0.6).toFixed(2) + 's;animation-duration:' + (3.0 + di2 * 0.25).toFixed(2) + 's' }));
     });
 
     var cl = paRel('g', { id: 'paCloche', style: 'transition:opacity .8s ease' }); svg._cloche = cl;
@@ -1824,8 +1846,9 @@
     for (var i = 0; i < th.length; i++) if (points >= th[i]) st = i;
     var stage = PA_RSTAGES[st];
     var ofac = Math.max(0, Math.min(1, points / (th[th.length - 1] || PA_RMAX)));
-    var e = ofac * ofac * (3 - 2 * ofac);
-    var sc = 0.34 + ofac * 0.46;
+    /* vT365：快启绽放，中低积分就能基本绽放，保留成长感 */
+    var e = Math.min(1, Math.pow(ofac * 2.2, 0.62));
+    var sc = 0.68 + ofac * 0.22;
     svg._bloom.setAttribute('transform', 'translate(' + PA_RCX + ' ' + PA_RCY + ') scale(' + sc + ') translate(' + (-PA_RCX) + ' ' + (-PA_RCY) + ')');
     svg._petals.forEach(function (p) {
       var ang = p._closed + (p._open - p._closed) * e;
