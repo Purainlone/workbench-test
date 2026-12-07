@@ -23759,9 +23759,9 @@ document.addEventListener('click',function(e){
   if(p.contains(e.target)||(b&&b.contains(e.target)))return;
   p.classList.remove('on');
 });
-var WB_VER_TAG = 'v356';
-var WB_MY_VER = '优化版 vT356 · 周报历史可查+分组留底+主题整页换肤';
-var WB_BUILD_DATE = '12-07', WB_BUILD_NO = '2.6.339';
+var WB_VER_TAG = 'v357';
+var WB_MY_VER = '优化版 vT357 · 更正上周分组名单错字';
+var WB_BUILD_DATE = '12-07', WB_BUILD_NO = '2.6.340';
 try{wbPaintVer()}catch(_){}   /* 2.6.60 解析到此处即刷新标题栏版本号 */
 function wbVerPutInline() { return WB_MY_VER; }   /* 发布标记：写回时挂在 doc 顶层 */
 function wbPaintVer(){
@@ -40310,12 +40310,13 @@ function wkHistSnapshotToday() {
 }
 /* vT356 上周分组找回：老师提供 12/1（上周一 11/30 那周）第8次小组活动座位表照片并逐名核对。
    旧逻辑在打开历史周报时若没存档就套用当前分组，把那一周写成了错快照；这里用一次性标记
-   把正确分组覆盖进 2026-11-30 快照，并随 locals 上云给教室桌面。只注入一次，不覆盖老师之后的手工修改。 */
-var WKR_PHOTO_FIX_KEY = 'wb_wk_hist_photo_fix_v1';
+   把正确分组覆盖进 2026-11-30 快照，并随 locals 上云给教室桌面。只注入一次，不覆盖老师之后的手工修改。
+   vT357：老师更正第3组「廖俊乐」→「廖峻乐」，标记升 v2 让已注入过 v1 的浏览器强刷后重新覆盖一次。 */
+var WKR_PHOTO_FIX_KEY = 'wb_wk_hist_photo_fix_v2';
 var WKR_PHOTO_GROUPS_1130 = [
   { no: '1', members: ['刘熙瞳', '陈安然', '刘润', '陈嬿如', '甄俊泓', '王铎玮'] },
   { no: '2', members: ['邓睿瑜', '王程纬', '倪车晓宇', '廖海雯', '阴宇航', '管萱萱'] },
-  { no: '3', members: ['黄思茹', '陈思睿', '廖俊乐', '吕沛岑', '卓雨菲', '郑竣玮'] },
+  { no: '3', members: ['黄思茹', '陈思睿', '廖峻乐', '吕沛岑', '卓雨菲', '郑竣玮'] },
   { no: '4', members: ['吴泽锴', '张芷铭', '周子源', '刘睿萱', '林可欣', '林南臻'] },
   { no: '5', members: ['蔡卓铖', '曾琬茵', '严一马', '谢思羽', '杨佑之', '陈孜铧'] },
   { no: '6', members: ['黄铎鸿', '吴熙然', '陈钰康', '朱妍菲', '沈妙珂', '徐曼桦'] },
