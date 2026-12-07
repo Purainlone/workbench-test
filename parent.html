@@ -422,7 +422,7 @@
 
   var GITEE = 'https://gitee.com/api/v5';
   var SNAP = 'wb_parent_snap.json';
-  var PA_PAGE_VER = 'v263';   /* v263：家长端同步新素材 commit + 玫瑰花叶拉开距离 */
+  var PA_PAGE_VER = 'v264';   /* v264：家长端玫瑰同步 V4 层叠花型 + 协调比例 */
   try { window.PA_PAGE_VER = PA_PAGE_VER; } catch (e) {}
   var K_ACCESS = 'wb_pa_access', K_NAME = 'wb_pa_name', K_CODE = 'wb_pa_code', K_PEND = 'wb_pa_pending';
 
@@ -1710,11 +1710,15 @@
     }
     return d + 'Z';
   }
-  function paPetalPath(L, Wd) {
-    var bx = PA_RCX, by = PA_RCY, tx = PA_RCX, ty = PA_RCY - L;
-    return 'M' + bx + ' ' + by + ' C ' + (bx - Wd) + ' ' + (by - L * 0.42) + ', ' + (bx - Wd * 0.5) + ' ' + ty + ', ' + tx + ' ' + ty +
-      ' C ' + (bx + Wd * 0.5) + ' ' + ty + ', ' + (bx + Wd) + ' ' + (by - L * 0.42) + ', ' + bx + ' ' + by + ' Z';
-  }
+  function paPetalPath(L,Wd,dip,curl,oy){
+  /* vT363（V4 定案）：仿真玫瑰层叠花瓣，顶端微凹+外卷+基部收拢。 */
+  var bx=PA_RCX,by=PA_RCY+(oy||0),t=by-L,d=dip==null?6:dip,c=curl==null?0.22:curl;
+  return 'M'+bx+' '+(by+L*0.12)+' C '+(bx-Wd*0.32)+' '+(by-L*0.04)+', '+(bx-Wd*0.94)+' '+(by-L*0.34)+', '+(bx-Wd)+' '+(t+L*0.34)+' '+
+    'C '+(bx-Wd*1.06)+' '+(t+L*0.06)+', '+(bx-Wd*0.68)+' '+(t-L*c)+', '+(bx-Wd*0.30)+' '+(t+d)+' '+
+    'Q '+bx+' '+(t-L*0.06)+', '+(bx+Wd*0.30)+' '+(t+d)+' '+
+    'C '+(bx+Wd*0.68)+' '+(t-L*c)+', '+(bx+Wd*1.06)+' '+(t+L*0.06)+', '+(bx+Wd)+' '+(t+L*0.34)+' '+
+    'C '+(bx+Wd*0.94)+' '+(by-L*0.34)+', '+(bx+Wd*0.32)+' '+(by-L*0.04)+', '+bx+' '+(by+L*0.12)+' Z';
+}
   function paSpiralPath(cx, cy, turns, r0, r1) {
     var d = '', steps = turns * 24;
     for (var i = 0; i <= steps; i++) {
@@ -1723,12 +1727,18 @@
     }
     return d + 'Z';
   }
+  function paCurlPetal(L,Wd){
+    var bx=PA_RCX,by=PA_RCY-2;
+    return 'M'+bx+' '+(by+L*0.5)+' C '+(bx-Wd)+' '+(by+L*0.2)+', '+(bx-Wd*0.9)+' '+(by-L*0.5)+', '+(bx-Wd*0.2)+' '+(by-L*0.9)+' '+
+      'C '+(bx-Wd*0.02)+' '+(by-L*0.7)+', '+(bx+Wd*0.15)+' '+(by-L*0.6)+', '+(bx+Wd*0.36)+' '+(by-L*0.78)+' '+
+      'C '+(bx+Wd*0.9)+' '+(by-L*0.4)+', '+(bx+Wd)+' '+(by+L*0.2)+', '+bx+' '+(by+L*0.5)+' Z';
+  }
   function paRoseBuild(svg) {
     svg.innerHTML = '';
     var defs = paRel('defs', {});
-    defs.appendChild(paRgrad('paGPetalOuter', [['0%', '#e98aa6'], ['55%', '#f3b3c6'], ['100%', '#fbeede']]));
-    defs.appendChild(paRgrad('paGPetalInner', [['0%', '#cf5b78'], ['60%', '#e98aa6'], ['100%', '#f7c9d6']]));
-    defs.appendChild(paRgrad('paGCenter', [['0%', '#b8324f'], ['70%', '#e0607e'], ['100%', '#f6c34d']]));
+    defs.appendChild(paRgrad('paGPetalOuter', [["0%","#8c0d22"],["40%","#c41732"],["78%","#e8384c"],["100%","#ff9aa4"]]));
+    defs.appendChild(paRgrad('paGPetalInner', [["0%","#6d0819"],["45%","#b5122c"],["100%","#ef6273"]]));
+    defs.appendChild(paRgrad('paGCenter', [["0%","#4a0512"],["55%","#970d25"],["100%","#c91d3b"]]));
     defs.appendChild(paRgrad('paGGlow', [['0%', '#ffd9a0', 0.62], ['100%', '#ffd9a0', 0]]));
     defs.appendChild(paRgrad('paGLeaf', [['0%', '#7cc079'], ['100%', '#4f9d5b']]));
     var gg = paRel('linearGradient', { id: 'paGGlass', x1: '0%', y1: '0%', x2: '22%', y2: '100%' });
@@ -1739,11 +1749,11 @@
     svg.appendChild(defs);
 
     /* v261：与网页/桌面同款——花头上抬、枝干叶片留原位，花离枝干更远 */
-    /* v263：花心保持 150，叶片下移 +92/+108、茎末与投影延长到 +140，拉开花与绿叶距离 */
-    svg.appendChild(paRel('ellipse', { cx: PA_RCX, cy: PA_RCY + 140, rx: 82, ry: 12, fill: '#000', 'fill-opacity': .05 }));
-    svg.appendChild(paRel('path', { d: 'M' + PA_RCX + ' ' + PA_RCY + ' C ' + (PA_RCX - 4) + ' ' + (PA_RCY + 50) + ', ' + (PA_RCX + 5) + ' ' + (PA_RCY + 104) + ', ' + PA_RCX + ' ' + (PA_RCY + 140), stroke: 'url(#paGLeaf)', 'stroke-width': 13, fill: 'none', 'stroke-linecap': 'round' }));
-    svg.appendChild(paRel('path', { d: 'M' + (PA_RCX - 4) + ' ' + (PA_RCY + 92) + ' q -44 -6 -60 -38 q 44 4 60 26 z', fill: 'url(#paGLeaf)' }));
-    svg.appendChild(paRel('path', { d: 'M' + (PA_RCX + 4) + ' ' + (PA_RCY + 108) + ' q 44 -6 60 -38 q -44 4 -60 26 z', fill: 'url(#paGLeaf)' }));
+    /* v264：V4 协调版——花冠满级缩到0.80，花心仍150，叶片 +78/+94、茎末与投影 +138 */
+    svg.appendChild(paRel('ellipse', { cx: PA_RCX, cy: PA_RCY + 138, rx: 70, ry: 9, fill: '#000', 'fill-opacity': .05 }));
+    svg.appendChild(paRel('path', { d: 'M' + PA_RCX + ' ' + PA_RCY + ' C ' + (PA_RCX - 3) + ' ' + (PA_RCY + 50) + ', ' + (PA_RCX + 4) + ' ' + (PA_RCY + 100) + ', ' + PA_RCX + ' ' + (PA_RCY + 138), stroke: 'url(#paGLeaf)', 'stroke-width': 12, fill: 'none', 'stroke-linecap': 'round' }));
+    svg.appendChild(paRel('path', { d: 'M' + (PA_RCX - 6) + ' ' + (PA_RCY + 78) + ' q -48 0 -58 24 q 44 2 58 -12 z', fill: 'url(#paGLeaf)' }));
+    svg.appendChild(paRel('path', { d: 'M' + (PA_RCX + 6) + ' ' + (PA_RCY + 94) + ' q 48 0 58 24 q -44 2 -58 -12 z', fill: 'url(#paGLeaf)' }));
 
     var glow = paRel('circle', { cx: PA_RCX, cy: PA_RCY - 4, r: 58, fill: 'url(#paGGlow)', opacity: 0 });
     svg._glow = glow; svg.appendChild(glow);
@@ -1754,26 +1764,35 @@
       gp.appendChild(paRel('path', { d: 'M' + (PA_RCX - 3) + ' ' + (PA_RCY + 1) + ' q -11 9 -7 24 q 13 -7 13 -21 z', fill: 'url(#paGLeaf)' }));
       bg.appendChild(gp);
     }
-    var layers = [{ n: 8, L: 56, W: 29, grad: 'paGPetalOuter', rot: 0 }, { n: 8, L: 45, W: 24, grad: 'paGPetalOuter', rot: 22.5 },
-                  { n: 6, L: 32, W: 19, grad: 'paGPetalInner', rot: 11 }, { n: 5, L: 20, W: 14, grad: 'paGPetalInner', rot: 0 }];
+    var layers = [{ n: 8, L: 76, W: 49, grad: 'paGPetalOuter', rot: 16, curl: .28, dip: 8, oy: 5 },
+                  { n: 7, L: 62, W: 41, grad: 'paGPetalInner', rot: 8, curl: .24, dip: 6, oy: 3 },
+                  { n: 7, L: 48, W: 32, grad: 'paGPetalOuter', rot: 18, curl: .20, dip: 5, oy: 0 },
+                  { n: 6, L: 35, W: 24, grad: 'paGPetalInner', rot: 2, curl: .16, dip: 4, oy: 3 },
+                  { n: 5, L: 24, W: 17, grad: 'paGPetalInner', rot: 12, curl: .12, dip: 3, oy: 7 }];
     var total = 0; layers.forEach(function (L0) { total += L0.n; });
     svg._petals = []; var gi = 0;
-    layers.forEach(function (L0) {
+    layers.forEach(function (L0, li) {
       for (var i = 0; i < L0.n; i++) {
-        var open = L0.rot + i * (360 / L0.n), closed = (gi - (total - 1) / 2) * 3.2;
+        var open = L0.rot + i * (360 / L0.n) + (li % 2 ? 360 / L0.n / 2 : 0), closed = (gi - (total - 1) / 2) * 3.2;
         var g2 = paRel('g', { transform: 'rotate(' + closed + ' ' + PA_RCX + ' ' + PA_RCY + ')' });
-        var p = paRel('path', { d: paPetalPath(L0.L, L0.W), fill: 'url(#' + L0.grad + ')', opacity: .98, stroke: 'rgba(198,110,135,0.18)', 'stroke-width': 1 });
+        var p = paRel('path', { d: paPetalPath(L0.L, L0.W, L0.dip, L0.curl, L0.oy), fill: 'url(#' + L0.grad + ')', opacity: (0.95 + li * 0.01).toFixed(3), stroke: 'rgba(90,6,22,.34)', 'stroke-width': 1.1, 'stroke-linejoin': 'round' });
         p._g = g2; p._open = open; p._closed = closed;
         g2.appendChild(p); bg.appendChild(g2); svg._petals.push(p); gi++;
       }
     });
-    bg.appendChild(paRel('circle', { cx: PA_RCX, cy: PA_RCY - 4, r: 14, fill: 'url(#paGCenter)' }));
-    for (var k2 = 0; k2 < 3; k2++) {
-      var g3 = paRel('g', { transform: 'rotate(' + (k2 * 120) + ' ' + PA_RCX + ' ' + (PA_RCY - 4) + ')' });
-      g3.appendChild(paRel('path', { d: paPetalPath(18, 12), fill: 'url(#paGPetalInner)', opacity: .95, stroke: 'rgba(180,80,110,.25)', 'stroke-width': 1 }));
-      bg.appendChild(g3);
-    }
-    bg.appendChild(paRel('path', { d: paSpiralPath(PA_RCX, PA_RCY - 4, 2.3, 2, 12), fill: 'none', stroke: '#9c2746', 'stroke-width': 2.4, 'stroke-opacity': .55, 'stroke-linecap': 'round' }));
+    /* vT363：V4 三轮螺旋卷心 + 露珠 */
+    bg.appendChild(paRel('circle', { cx: PA_RCX, cy: PA_RCY - 2, r: 27, fill: 'url(#paGCenter)' }));
+    [[6,16,11,0],[5,11,7,24],[4,7,4,48]].forEach(function (cl, li) {
+      for (var i = 0; i < cl[0]; i++) {
+        var g3 = paRel('g', { transform: 'rotate(' + (cl[3] + i * 360 / cl[0]) + ' ' + PA_RCX + ' ' + (PA_RCY - 2) + ')' });
+        g3.appendChild(paRel('path', { d: paCurlPetal(cl[1], cl[2]), fill: 'url(#' + (li === 0 ? 'paGPetalInner' : li === 1 ? 'paGCenter' : 'paGPetalOuter') + ')', opacity: .97, stroke: 'rgba(70,5,18,.4)', 'stroke-width': .9 }));
+        bg.appendChild(g3);
+      }
+    });
+    [[PA_RCX,PA_RCY-58,1.9],[PA_RCX-40,PA_RCY-38,1.5],[PA_RCX+44,PA_RCY-32,1.7],[PA_RCX-26,PA_RCY-14,1.3],[PA_RCX+30,PA_RCY-8,1.4]].forEach(function (d) {
+      bg.appendChild(paRel('circle', { cx: d[0], cy: d[1], r: d[2], fill: '#fff', 'fill-opacity': .7 }));
+      bg.appendChild(paRel('circle', { cx: d[0] - d[2] * 0.3, cy: d[1] - d[2] * 0.3, r: d[2] * 0.3, fill: '#fff', 'fill-opacity': .95 }));
+    });
 
     var cl = paRel('g', { id: 'paCloche', style: 'transition:opacity .8s ease' }); svg._cloche = cl;
     var topY = PA_RCY - 120, botY = PA_RCY + 96, rx = 104;
@@ -1806,7 +1825,7 @@
     var stage = PA_RSTAGES[st];
     var ofac = Math.max(0, Math.min(1, points / (th[th.length - 1] || PA_RMAX)));
     var e = ofac * ofac * (3 - 2 * ofac);
-    var sc = 0.34 + ofac * 0.80;
+    var sc = 0.34 + ofac * 0.46;
     svg._bloom.setAttribute('transform', 'translate(' + PA_RCX + ' ' + PA_RCY + ') scale(' + sc + ') translate(' + (-PA_RCX) + ' ' + (-PA_RCY) + ')');
     svg._petals.forEach(function (p) {
       var ang = p._closed + (p._open - p._closed) * e;
