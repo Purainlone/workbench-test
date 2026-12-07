@@ -1174,6 +1174,9 @@ table.hw.viewonly td.cell:not(.g):not(.y):not(.r):not(.z):not(.p):not(.x):not(.u
 .gpcard .lb{font-size:11.5px;color:var(--muted)}
 .gpcard .hist{font-size:11.5px;color:var(--muted);margin-top:8px;border-top:1px dashed var(--line);padding-top:7px;line-height:1.6}
 .gpset{display:flex;gap:9px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
+/* vT360：学生管理工具栏的搜索框/下拉原本继承 .search 的 margin-bottom，视觉上比按钮高一截 */
+.gpset .btn2.sm,.gpset input,.gpset select{height:34px;box-sizing:border-box;line-height:20px;vertical-align:middle}
+.gpset input.search{margin-bottom:0}
 
 /* ---------- 小组：成员方块（照座位表的做法） ---------- */
 .gpmem{display:grid;grid-template-columns:repeat(auto-fill,minmax(62px,1fr));gap:6px;margin:4px 0 8px}
@@ -3743,8 +3746,9 @@ html[data-theme] .as-subj-select{background:var(--th-light)!important;color:var(
       #s-guard .gd-pts{font-size:12px;color:#76867e;margin-top:2px}
       #s-guard .gd-bar{height:8px;border-radius:6px;background:#f0e6ea;margin:8px auto 0;max-width:200px;overflow:hidden}
       #s-guard .gd-bar i{display:block;height:100%;background:linear-gradient(90deg,#e98aa6,#b8324f);border-radius:6px;transition:width .6s ease}
-      #s-guard .gd-img{height:150px;display:flex;align-items:center;justify-content:center}
-      #s-guard .gd-img img{max-height:150px;max-width:150px}
+      /* vT360：狐狸/小王子与玫瑰卡同一视觉基线，避免图片贴顶、下方空一大截 */
+      #s-guard .gd-img{height:220px;display:flex;align-items:center;justify-content:center}
+      #s-guard .gd-img img{max-height:180px;max-width:180px;object-fit:contain}
       #s-guard .gd-btns{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin-top:10px}
       #s-guard .gd-btns button{cursor:pointer;border:1px solid #d4dde6;background:#fff;border-radius:9px;padding:5px 10px;font-size:12px;color:#33424f}
       #s-guard .gd-btns button.on{background:#1f6feb;color:#fff;border-color:#1f6feb}
@@ -4000,13 +4004,13 @@ function gdRoseBuild(svg){
   svg.appendChild(defs);
 
   // 柔和投影（不画泥土堆，避免“从地里长出来”的观感）
-  /* vT360：老师反馈花冠大、花杆/叶子偏小不协调。茎 9→13 粗、74→84 长，
+  /* vT360：老师反馈花冠大、花杆/叶子偏小不协调。茎 9→13 粗、74→92 长，
      叶片约放大 50%（40→60），投影同步加宽；均在 300×300 viewBox 内不越界。 */
-  svg.appendChild(gdRel("ellipse",{cx:GD_RCX,cy:GD_RCY+84,rx:82,ry:12,fill:"#000","fill-opacity":.05}));
+  svg.appendChild(gdRel("ellipse",{cx:GD_RCX,cy:GD_RCY+92,rx:82,ry:12,fill:"#000","fill-opacity":.05}));
   // 短茎 + 叶（花自己由花苞舒展长大，茎只是承托）
-  svg.appendChild(gdRel("path",{d:`M${GD_RCX} ${GD_RCY} C ${GD_RCX-4} ${GD_RCY+28}, ${GD_RCX+5} ${GD_RCY+60}, ${GD_RCX} ${GD_RCY+84}`,stroke:"url(#gdGLeaf)","stroke-width":13,fill:"none",'stroke-linecap':"round"}));
-  svg.appendChild(gdRel("path",{d:`M${GD_RCX-4} ${GD_RCY+40} q -44 -6 -60 -38 q 44 4 60 26 z`,fill:"url(#gdGLeaf)"}));
-  svg.appendChild(gdRel("path",{d:`M${GD_RCX+4} ${GD_RCY+52} q 44 -6 60 -38 q -44 4 -60 26 z`,fill:"url(#gdGLeaf)"}));
+  svg.appendChild(gdRel("path",{d:`M${GD_RCX} ${GD_RCY} C ${GD_RCX-4} ${GD_RCY+32}, ${GD_RCX+5} ${GD_RCY+68}, ${GD_RCX} ${GD_RCY+92}`,stroke:"url(#gdGLeaf)","stroke-width":13,fill:"none",'stroke-linecap':"round"}));
+  svg.appendChild(gdRel("path",{d:`M${GD_RCX-4} ${GD_RCY+44} q -44 -6 -60 -38 q 44 4 60 26 z`,fill:"url(#gdGLeaf)"}));
+  svg.appendChild(gdRel("path",{d:`M${GD_RCX+4} ${GD_RCY+56} q 44 -6 60 -38 q -44 4 -60 26 z`,fill:"url(#gdGLeaf)"}));
 
   // 暖光（终极阶段）
   const glow=gdRel("circle",{cx:GD_RCX,cy:GD_RCY-4,r:58,fill:"url(#gdGGlow)",opacity:0});svg._glow=glow;svg.appendChild(glow);
