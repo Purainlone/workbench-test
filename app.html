@@ -4004,13 +4004,13 @@ function gdRoseBuild(svg){
   svg.appendChild(defs);
 
   // 柔和投影（不画泥土堆，避免“从地里长出来”的观感）
-  /* vT360：老师澄清「高一点」是花头往上抬、离枝干/叶子更远，不是把枝干往下加长。
-     花心 170→150；枝干底部仍落在 y=262、叶片仍在 y=214/226，形成更长的露茎段。 */
-  svg.appendChild(gdRel("ellipse",{cx:GD_RCX,cy:GD_RCY+112,rx:82,ry:12,fill:"#000","fill-opacity":.05}));
+  /* vT362：老师反馈花仍紧贴下方绿叶。花心保持 150，把叶片下移到 +92/+108、
+     茎末与投影延长到 +140，让绽放的花冠与绿叶之间留出明显露茎段。 */
+  svg.appendChild(gdRel("ellipse",{cx:GD_RCX,cy:GD_RCY+140,rx:82,ry:12,fill:"#000","fill-opacity":.05}));
   // 短茎 + 叶（花自己由花苞舒展长大，茎只是承托）
-  svg.appendChild(gdRel("path",{d:`M${GD_RCX} ${GD_RCY} C ${GD_RCX-4} ${GD_RCY+40}, ${GD_RCX+5} ${GD_RCY+82}, ${GD_RCX} ${GD_RCY+112}`,stroke:"url(#gdGLeaf)","stroke-width":13,fill:"none",'stroke-linecap':"round"}));
-  svg.appendChild(gdRel("path",{d:`M${GD_RCX-4} ${GD_RCY+64} q -44 -6 -60 -38 q 44 4 60 26 z`,fill:"url(#gdGLeaf)"}));
-  svg.appendChild(gdRel("path",{d:`M${GD_RCX+4} ${GD_RCY+76} q 44 -6 60 -38 q -44 4 -60 26 z`,fill:"url(#gdGLeaf)"}));
+  svg.appendChild(gdRel("path",{d:`M${GD_RCX} ${GD_RCY} C ${GD_RCX-4} ${GD_RCY+50}, ${GD_RCX+5} ${GD_RCY+104}, ${GD_RCX} ${GD_RCY+140}`,stroke:"url(#gdGLeaf)","stroke-width":13,fill:"none",'stroke-linecap':"round"}));
+  svg.appendChild(gdRel("path",{d:`M${GD_RCX-4} ${GD_RCY+92} q -44 -6 -60 -38 q 44 4 60 26 z`,fill:"url(#gdGLeaf)"}));
+  svg.appendChild(gdRel("path",{d:`M${GD_RCX+4} ${GD_RCY+108} q 44 -6 60 -38 q -44 4 -60 26 z`,fill:"url(#gdGLeaf)"}));
 
   // 暖光（终极阶段）
   const glow=gdRel("circle",{cx:GD_RCX,cy:GD_RCY-4,r:58,fill:"url(#gdGGlow)",opacity:0});svg._glow=glow;svg.appendChild(glow);
@@ -23864,9 +23864,9 @@ document.addEventListener('click',function(e){
   if(p.contains(e.target)||(b&&b.contains(e.target)))return;
   p.classList.remove('on');
 });
-var WB_VER_TAG = 'v361';
-var WB_MY_VER = '优化版 vT361 · 主题全跟随 + 玫瑰花头抬高 + 白驹原声光柱 + 名言每日不重复';
-var WB_BUILD_DATE = '12-07', WB_BUILD_NO = '2.6.344';
+var WB_VER_TAG = 'v362';
+var WB_MY_VER = '优化版 vT362 · 白驹技能换名防旧缓存 + 工具菜单默认收起 + 花叶拉开距离';
+var WB_BUILD_DATE = '12-07', WB_BUILD_NO = '2.6.345';
 try{wbPaintVer()}catch(_){}   /* 2.6.60 解析到此处即刷新标题栏版本号 */
 function wbVerPutInline() { return WB_MY_VER; }   /* 发布标记：写回时挂在 doc 顶层 */
 function wbPaintVer(){
@@ -37956,11 +37956,11 @@ function cwInit(){
      vT339：四只体验版（白驹/九尾狐/鹓雏/银霜狼）切到第二批去水印素材 petv3/s01~s12.mp4，
      常态用 s02/s05/s08/s12，互动用 s04/s07/s10/s01；桌面同步做常态展示 + 点按弹出互动。 */
   /* vT345：常态换纯白底去水印 2.5 秒（s02=白驹/s12=银霜狼，720px 纯白），与桌面同 commit */
-  var PT_ANIM_SHA = 'ab7f1237a15f3471c281c55118eb7e4dede179b5';
+  var PT_ANIM_SHA = '4a16289cc31411588dacf9b26e3735eb99c85f7e';
   var PT_ANIM_CDN = 'https://testingcf.jsdelivr.net/gh/Purainlone/workbench-test@' + PT_ANIM_SHA + '/';
-  var PT_ANIM_Q = 'v=137';   /* vT352：s08 鹓雏常态去右下角「小云雀AI」水印（素材 commit 47fa1c1…） */
+  var PT_ANIM_Q = 'v=138';   /* vT362：白驹技能换名 s04b，绕开旧缓存 */
   var PT_TEEN_ANIM = {
-    gp014: { idle: 'petv3/s02.mp4', act: 'petv3/s04.mp4' },
+    gp014: { idle: 'petv3/s02.mp4', act: 'petv3/s04b.mp4' },
     gp017: { idle: 'petv3/s05.mp4', act: 'petv3/s07.mp4' },
     gp071: { idle: 'petv3/s08.mp4', act: 'petv3/s10.mp4' },
     gp060: { idle: 'petv3/s12.mp4', act: 'petv3/s01.mp4' }
