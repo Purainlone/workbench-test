@@ -3978,21 +3978,25 @@ const GD_RSTAGES=[
 function gdRel(t,a){const e=document.createElementNS(GD_NS,t);for(const k in a)e.setAttribute(k,a[k]);return e;}
 function gdRgrad(id,stops){const g=gdRel("radialGradient",{id:id,cx:"50%",cy:"38%",r:"70%"});stops.forEach(s=>{const st=gdRel("stop",{offset:s[0],"stop-color":s[1]});if(s[2]!=null)st.setAttribute("stop-opacity",s[2]);g.appendChild(st);});return g;}
 function gdStarPath(x,y,r){let d="";for(let i=0;i<10;i++){const rr=i%2?r*.45:r,a=-Math.PI/2+i*Math.PI/5,px=x+rr*Math.cos(a),py=y+rr*Math.sin(a);d+=(i?"L":"M")+px.toFixed(1)+" "+py.toFixed(1)+" ";}return d+"Z";}
-function gdPetalPath(L,Wd,curl){
-  /* 40.1.63 写实玫瑰花瓣：顶端微凹 + 两侧外卷 + 基部收窄成杯状（旧版是尖水滴=莲花）。
-     curl 控制顶端卷曲幅度，外层大、内层小，层层包住。 */
-  const bx=GD_RCX,by=GD_RCY,t=by-L,nl=L*0.16,c=curl==null?0.22:curl;
-  return `M${bx} ${by+L*0.06} C ${bx-Wd*0.62} ${by-L*0.16}, ${bx-Wd*1.05} ${by-L*0.58}, ${bx-Wd*0.86} ${t+L*0.16} C ${bx-Wd*0.72} ${t-L*c}, ${bx-Wd*0.30} ${t-L*c*0.5}, ${bx} ${t+nl} C ${bx+Wd*0.30} ${t-L*c*0.5}, ${bx+Wd*0.72} ${t-L*c}, ${bx+Wd*0.86} ${t+L*0.16} C ${bx+Wd*1.05} ${by-L*0.58}, ${bx+Wd*0.62} ${by-L*0.16}, ${bx} ${by+L*0.06} Z`;
+function gdPetalPath(L,Wd,dip,curl,oy){
+  /* vT363（V4 定案）：仿真玫瑰层叠花瓣——顶端微凹+两侧外卷+基部收拢，由内而外一圈圈包卷。 */
+  const bx=GD_RCX,by=GD_RCY+(oy||0),t=by-L,d=dip==null?6:dip,c=curl==null?0.22:curl;
+  return `M${bx} ${by+L*0.12} C ${bx-Wd*0.32} ${by-L*0.04}, ${bx-Wd*0.94} ${by-L*0.34}, ${bx-Wd} ${t+L*0.34} C ${bx-Wd*1.06} ${t+L*0.06}, ${bx-Wd*0.68} ${t-L*c}, ${bx-Wd*0.30} ${t+d} Q ${bx} ${t-L*0.06}, ${bx+Wd*0.30} ${t+d} C ${bx+Wd*0.68} ${t-L*c}, ${bx+Wd*1.06} ${t+L*0.06}, ${bx+Wd} ${t+L*0.34} C ${bx+Wd*0.94} ${by-L*0.34}, ${bx+Wd*0.32} ${by-L*0.04}, ${bx} ${by+L*0.12} Z`;
 }
 function gdSpiralPath(cx,cy,turns,r0,r1){let d="";const steps=turns*24;for(let i=0;i<=steps;i++){const t=i/steps,ang=t*turns*2*Math.PI,a=r0+(r1-r0)*t;d+=(i?"L":"M")+(cx+Math.cos(ang)*a).toFixed(1)+" "+(cy+Math.sin(ang)*a).toFixed(1)+" ";}return d+"Z";}
+function gdCurlPetal(L,Wd,oy){
+  /* V4 卷心：螺旋卷曲小花瓣，围成玫瑰花心 */
+  const bx=GD_RCX,by=GD_RCY-2+(oy||0);
+  return `M${bx} ${by+L*0.5} C ${bx-Wd} ${by+L*0.2}, ${bx-Wd*0.9} ${by-L*0.5}, ${bx-Wd*0.2} ${by-L*0.9} C ${bx-Wd*0.02} ${by-L*0.7}, ${bx+Wd*0.15} ${by-L*0.6}, ${bx+Wd*0.36} ${by-L*0.78} C ${bx+Wd*0.9} ${by-L*0.4}, ${bx+Wd} ${by+L*0.2}, ${bx} ${by+L*0.5} Z`;
+}
 
 function gdRoseBuild(svg){
   svg.innerHTML="";
   const defs=gdRel("defs",{});
   // 花瓣渐变：中心深玫红 -> 边缘奶油（借鉴视频里粉玫瑰的奶白边）
-  defs.appendChild(gdRgrad("gdGPetalOuter",[["0%","#e98aa6"],["55%","#f3b3c6"],["100%","#fbeede"]]));
-  defs.appendChild(gdRgrad("gdGPetalInner",[["0%","#cf5b78"],["60%","#e98aa6"],["100%","#f7c9d6"]]));
-  defs.appendChild(gdRgrad("gdGCenter",[["0%","#b8324f"],["70%","#e0607e"],["100%","#f6c34d"]]));
+  defs.appendChild(gdRgrad("gdGPetalOuter",[["0%","#8c0d22"],["40%","#c41732"],["78%","#e8384c"],["100%","#ff9aa4"]]));
+  defs.appendChild(gdRgrad("gdGPetalInner",[["0%","#6d0819"],["45%","#b5122c"],["100%","#ef6273"]]));
+  defs.appendChild(gdRgrad("gdGCenter",[["0%","#4a0512"],["55%","#970d25"],["100%","#c91d3b"]]));
   defs.appendChild(gdRgrad("gdGGlow",[["0%","#ffd9a0",0.62],["100%","#ffd9a0",0]]));
   defs.appendChild(gdRgrad("gdGLeaf",[["0%","#7cc079"],["100%","#4f9d5b"]]));
   // 玻璃钟罩渐变
@@ -4004,13 +4008,13 @@ function gdRoseBuild(svg){
   svg.appendChild(defs);
 
   // 柔和投影（不画泥土堆，避免“从地里长出来”的观感）
-  /* vT362：老师反馈花仍紧贴下方绿叶。花心保持 150，把叶片下移到 +92/+108、
-     茎末与投影延长到 +140，让绽放的花冠与绿叶之间留出明显露茎段。 */
-  svg.appendChild(gdRel("ellipse",{cx:GD_RCX,cy:GD_RCY+140,rx:82,ry:12,fill:"#000","fill-opacity":.05}));
+  /* vT363（V4 协调版）：花冠满级缩到 0.80（sc 0.34+ofac*0.46），花心仍固定 150，
+     茎末与投影 +138、叶片 +78/+94，花叶比例协调、绿叶完整不被花冠遮挡。 */
+  svg.appendChild(gdRel("ellipse",{cx:GD_RCX,cy:GD_RCY+138,rx:70,ry:9,fill:"#000","fill-opacity":.05}));
   // 短茎 + 叶（花自己由花苞舒展长大，茎只是承托）
-  svg.appendChild(gdRel("path",{d:`M${GD_RCX} ${GD_RCY} C ${GD_RCX-4} ${GD_RCY+50}, ${GD_RCX+5} ${GD_RCY+104}, ${GD_RCX} ${GD_RCY+140}`,stroke:"url(#gdGLeaf)","stroke-width":13,fill:"none",'stroke-linecap':"round"}));
-  svg.appendChild(gdRel("path",{d:`M${GD_RCX-4} ${GD_RCY+92} q -44 -6 -60 -38 q 44 4 60 26 z`,fill:"url(#gdGLeaf)"}));
-  svg.appendChild(gdRel("path",{d:`M${GD_RCX+4} ${GD_RCY+108} q 44 -6 60 -38 q -44 4 -60 26 z`,fill:"url(#gdGLeaf)"}));
+  svg.appendChild(gdRel("path",{d:`M${GD_RCX} ${GD_RCY} C ${GD_RCX-3} ${GD_RCY+50}, ${GD_RCX+4} ${GD_RCY+100}, ${GD_RCX} ${GD_RCY+138}`,stroke:"url(#gdGLeaf)","stroke-width":12,fill:"none",'stroke-linecap':"round"}));
+  svg.appendChild(gdRel("path",{d:`M${GD_RCX-6} ${GD_RCY+78} q -48 0 -58 24 q 44 2 58 -12 z`,fill:"url(#gdGLeaf)"}));
+  svg.appendChild(gdRel("path",{d:`M${GD_RCX+6} ${GD_RCY+94} q 48 0 58 24 q -44 2 -58 -12 z`,fill:"url(#gdGLeaf)"}));
 
   // 暖光（终极阶段）
   const glow=gdRel("circle",{cx:GD_RCX,cy:GD_RCY-4,r:58,fill:"url(#gdGGlow)",opacity:0});svg._glow=glow;svg.appendChild(glow);
@@ -4021,13 +4025,19 @@ function gdRoseBuild(svg){
   const bg=gdRel("g",{id:"gdBloom"});svg._gdBloom=bg;svg.appendChild(bg);
   // 绿色花萼（花苞/花朵底部的绿托），随花一起缩放
   for(let k=0;k<3;k++){const g=gdRel("g",{transform:`rotate(${k*120} ${GD_RCX} ${GD_RCY})`});g.appendChild(gdRel("path",{d:`M${GD_RCX-4} ${GD_RCY+1} q -15 12 -10 32 q 18 -9 18 -28 z`,fill:"url(#gdGLeaf)"}));bg.appendChild(g);}
-  const layers=[{n:7,L:70,W:40,grad:"gdGPetalOuter",rot:10},{n:8,L:56,W:35,grad:"gdGPetalOuter",rot:0},{n:7,L:42,W:28,grad:"gdGPetalInner",rot:18},{n:6,L:30,W:21,grad:"gdGPetalInner",rot:6},{n:5,L:20,W:15,grad:"gdGPetalInner",rot:14}];
+  const layers=[{n:8,L:76,W:49,grad:"gdGPetalOuter",rot:16,curl:.28,dip:8,oy:5},{n:7,L:62,W:41,grad:"gdGPetalInner",rot:8,curl:.24,dip:6,oy:3},{n:7,L:48,W:32,grad:"gdGPetalOuter",rot:18,curl:.20,dip:5,oy:0},{n:6,L:35,W:24,grad:"gdGPetalInner",rot:2,curl:.16,dip:4,oy:3},{n:5,L:24,W:17,grad:"gdGPetalInner",rot:12,curl:.12,dip:3,oy:7}];
   const total=layers.reduce((a,L)=>a+L.n,0);
   svg._petals=[];let gi=0;
-  layers.forEach((L,li)=>{for(let i=0;i<L.n;i++){const open=L.rot+i*(360/L.n)+(li%2?360/L.n/2:0),closed=(gi-(total-1)/2)*3.2;const sc=1-li*0.015;const g=gdRel("g",{transform:`rotate(${closed} ${GD_RCX} ${GD_RCY})`});const p=gdRel("path",{d:gdPetalPath(L.L*sc,L.W*sc,0.22),fill:"url(#"+L.grad+")",opacity:(0.92+li*0.014).toFixed(3),stroke:"rgba(175,85,110,.22)","stroke-width":1});p._g=g;p._open=open;p._closed=closed;g.appendChild(p);bg.appendChild(g);svg._petals.push(p);gi++;}});
-  /* 40.1.63 包心：5 片紧密卷曲小花瓣 + 小暖芯，取代旧的「圆点+螺旋线」（那是莲花心不是玫瑰） */
-  for(let k=0;k<5;k++){const g=gdRel("g",{transform:`rotate(${k*72+10} ${GD_RCX} ${GD_RCY-4})`});g.appendChild(gdRel("path",{d:gdPetalPath(15,10,0.2),fill:"url(#gdGPetalInner)",opacity:.96}));bg.appendChild(g);}
-  const center=gdRel("circle",{cx:GD_RCX,cy:GD_RCY-5,r:6,fill:"url(#gdGCenter)"});bg.appendChild(center);
+  layers.forEach((L,li)=>{for(let i=0;i<L.n;i++){const open=L.rot+i*(360/L.n)+(li%2?360/L.n/2:0),closed=(gi-(total-1)/2)*3.2;const g=gdRel("g",{transform:`rotate(${closed} ${GD_RCX} ${GD_RCY})`});const p=gdRel("path",{d:gdPetalPath(L.L,L.W,L.dip,L.curl,L.oy),fill:"url(#"+L.grad+")",opacity:(0.95+li*0.01).toFixed(3),stroke:"rgba(90,6,22,.34)","stroke-width":1.1,"stroke-linejoin":"round"});p._g=g;p._open=open;p._closed=closed;g.appendChild(p);bg.appendChild(g);svg._petals.push(p);gi++;}});
+  /* vT363：V4 三轮螺旋卷心（6+5+4 片）+ 露珠，取代旧的「5 片小花瓣+圆点」。最后画=最上层 */
+  bg.appendChild(gdRel("circle",{cx:GD_RCX,cy:GD_RCY-2,r:27,fill:"url(#gdGCenter)"}));
+  [[6,16,11,0],[5,11,7,24],[4,7,4,48]].forEach((cl,li)=>{
+    for(let i=0;i<cl[0];i++){const g=gdRel("g",{transform:`rotate(${cl[3]+i*360/cl[0]} ${GD_RCX} ${GD_RCY-2})`});g.appendChild(gdRel("path",{d:gdCurlPetal(cl[1],cl[2]),fill:"url(#"+(li===0?"gdGPetalInner":li===1?"gdGCenter":"gdGPetalOuter")+")",opacity:.97,stroke:"rgba(70,5,18,.4)","stroke-width":.9}));bg.appendChild(g);}
+  });
+  [[GD_RCX,GD_RCY-58,1.9],[GD_RCX-40,GD_RCY-38,1.5],[GD_RCX+44,GD_RCY-32,1.7],[GD_RCX-26,GD_RCY-14,1.3],[GD_RCX+30,GD_RCY-8,1.4]].forEach(d=>{
+    bg.appendChild(gdRel("circle",{cx:d[0],cy:d[1],r:d[2],fill:"#fff","fill-opacity":.7}));
+    bg.appendChild(gdRel("circle",{cx:d[0]-d[2]*0.3,cy:d[1]-d[2]*0.3,r:d[2]*0.3,fill:"#fff","fill-opacity":.95}));
+  });
 
   // 玻璃钟罩（星光/终极阶段降下罩住玫瑰）
   const cl=gdRel("g",{id:"gdCloche",style:"transition:opacity .8s ease"});svg._gdCloche=cl;
@@ -4052,7 +4062,7 @@ function gdRoseUpdate(svg,points){
   const stage=GD_RSTAGES[st];
   const ofac=Math.max(0,Math.min(1,points/(th[th.length-1]||GD_RMAX)));
   const e=ofac*ofac*(3-2*ofac); // smoothstep 舒展
-  const sc=0.34+ofac*0.80;      // 花苞很小 -> 完全绽放
+  const sc=0.34+ofac*0.46;      // 花苞很小 -> 完全绽放
   svg._gdBloom.setAttribute("transform",`translate(${GD_RCX} ${GD_RCY}) scale(${sc}) translate(${-GD_RCX} ${-GD_RCY})`);
   svg._petals.forEach(p=>{const ang=p._closed+(p._open-p._closed)*e;p._g.setAttribute("transform",`rotate(${ang.toFixed(2)} ${GD_RCX} ${GD_RCY})`);});
   svg._gdCloche.setAttribute("opacity",st>=3?0.92:0);
@@ -23864,9 +23874,9 @@ document.addEventListener('click',function(e){
   if(p.contains(e.target)||(b&&b.contains(e.target)))return;
   p.classList.remove('on');
 });
-var WB_VER_TAG = 'v362';
-var WB_MY_VER = '优化版 vT362 · 白驹技能换名防旧缓存 + 工具菜单默认收起 + 花叶拉开距离';
-var WB_BUILD_DATE = '12-07', WB_BUILD_NO = '2.6.345';
+var WB_VER_TAG = 'v363';
+var WB_MY_VER = '优化版 vT363 · 玫瑰V4层叠花型协调比例 + 深红卷心';
+var WB_BUILD_DATE = '12-07', WB_BUILD_NO = '2.6.346';
 try{wbPaintVer()}catch(_){}   /* 2.6.60 解析到此处即刷新标题栏版本号 */
 function wbVerPutInline() { return WB_MY_VER; }   /* 发布标记：写回时挂在 doc 顶层 */
 function wbPaintVer(){
