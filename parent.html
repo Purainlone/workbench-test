@@ -1738,10 +1738,11 @@
     defs.appendChild(gg);
     svg.appendChild(defs);
 
-    svg.appendChild(paRel('ellipse', { cx: PA_RCX, cy: PA_RCY + 74, rx: 74, ry: 11, fill: '#000', 'fill-opacity': .05 }));
-    svg.appendChild(paRel('path', { d: 'M' + PA_RCX + ' ' + PA_RCY + ' C ' + (PA_RCX - 3) + ' ' + (PA_RCY + 24) + ', ' + (PA_RCX + 4) + ' ' + (PA_RCY + 52) + ', ' + PA_RCX + ' ' + (PA_RCY + 74), stroke: 'url(#paGLeaf)', 'stroke-width': 9, fill: 'none', 'stroke-linecap': 'round' }));
-    svg.appendChild(paRel('path', { d: 'M' + (PA_RCX - 3) + ' ' + (PA_RCY + 34) + ' q -30 -2 -40 -26 q 30 2 40 18 z', fill: 'url(#paGLeaf)' }));
-    svg.appendChild(paRel('path', { d: 'M' + (PA_RCX + 3) + ' ' + (PA_RCY + 44) + ' q 30 -2 40 -26 q -30 2 -40 18 z', fill: 'url(#paGLeaf)' }));
+    /* v261：与网页/桌面同款——花杆加粗加高、叶片放大，三端班级玫瑰比例一致 */
+    svg.appendChild(paRel('ellipse', { cx: PA_RCX, cy: PA_RCY + 92, rx: 82, ry: 12, fill: '#000', 'fill-opacity': .05 }));
+    svg.appendChild(paRel('path', { d: 'M' + PA_RCX + ' ' + PA_RCY + ' C ' + (PA_RCX - 4) + ' ' + (PA_RCY + 32) + ', ' + (PA_RCX + 5) + ' ' + (PA_RCY + 68) + ', ' + PA_RCX + ' ' + (PA_RCY + 92), stroke: 'url(#paGLeaf)', 'stroke-width': 13, fill: 'none', 'stroke-linecap': 'round' }));
+    svg.appendChild(paRel('path', { d: 'M' + (PA_RCX - 4) + ' ' + (PA_RCY + 44) + ' q -44 -6 -60 -38 q 44 4 60 26 z', fill: 'url(#paGLeaf)' }));
+    svg.appendChild(paRel('path', { d: 'M' + (PA_RCX + 4) + ' ' + (PA_RCY + 56) + ' q 44 -6 60 -38 q -44 4 -60 26 z', fill: 'url(#paGLeaf)' }));
 
     var glow = paRel('circle', { cx: PA_RCX, cy: PA_RCY - 4, r: 58, fill: 'url(#paGGlow)', opacity: 0 });
     svg._glow = glow; svg.appendChild(glow);
