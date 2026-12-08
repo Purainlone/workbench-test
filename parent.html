@@ -436,7 +436,7 @@
 
   var GITEE = 'https://gitee.com/api/v5';
   var SNAP = 'wb_parent_snap.json';
-  var PA_PAGE_VER = 'v265';   /* v265：家长端玫瑰放大杆缩短 + 自主生命摇摆呼吸闪光 */
+  var PA_PAGE_VER = 'v266';   /* v266：家长端读云端素材映射，新增灵宠素材免重打包即可播动态视频（含成年态） */
   try { window.PA_PAGE_VER = PA_PAGE_VER; } catch (e) {}
   var K_ACCESS = 'wb_pa_access', K_NAME = 'wb_pa_name', K_CODE = 'wb_pa_code', K_PEND = 'wb_pa_pending';
 
@@ -855,12 +855,39 @@
     gp071: 'petv3/s08.mp4',   /* 鹓雏·破空 常态 */
     gp060: 'petv3/s12.mp4'    /* 银霜狼·扑霜 常态 */
   };
+  /* v266 云端素材映射（免打包上线）：家长快照 ST.snap.petAnimMap 由老师端随快照下发，
+     新增素材只更新云端映射即可生效。写死的 PA_TEEN_ANIM 仅作老4只兜底。 */
+  function paAnimMap() {
+    var m = (ST.snap && ST.snap.petAnimMap) || null;
+    return (m && m.items && typeof m.items === 'object') ? m : null;
+  }
+  function paAnimUrl(f, plain) {
+    if (!f) return '';
+    if (/^https?:\/\//i.test(f)) {
+      return plain
+        ? f.replace(/^https:\/\/(?:testingcf|fastly|cdn)\.jsdelivr\.net\/gh\/Purainlone\/workbench-test@[^/]+\//i, 'https://purainlone.github.io/workbench-test/')
+        : f;
+    }
+    return (plain ? 'https://purainlone.github.io/workbench-test/' : PA_ANIM_CDN) + f + '?' + PA_ANIM_Q;
+  }
   function paTeenAnimSrcs(p, stage) {
-    if (stage !== 'teen') return [];
+    if (stage !== 'teen' && stage !== 'adult') return [];
     var raw = String((p && p.defId) || '');
     var keys = [raw, raw && !/^gp/i.test(raw) ? 'gp' + raw : '', 'gp' + String((p && p.id) || '').slice(-3)];
+    var i;
+    /* 1) 云端映射优先（teen / adult 两段） */
+    var M = paAnimMap();
+    if (M) {
+      for (i = 0; i < keys.length; i++) {
+        var e = M.items[keys[i]]; if (!e) continue;
+        var se = e[stage]; if (!se || !se.idle) continue;
+        return [paAnimUrl(se.idle), paAnimUrl(se.idle, true)];
+      }
+    }
+    /* 2) 兜底：写死的老4只（仅 teen） */
+    if (stage !== 'teen') return [];
     var rel = '';
-    for (var i = 0; i < keys.length; i++) { if (PA_TEEN_ANIM[keys[i]]) { rel = PA_TEEN_ANIM[keys[i]]; break; } }
+    for (i = 0; i < keys.length; i++) { if (PA_TEEN_ANIM[keys[i]]) { rel = PA_TEEN_ANIM[keys[i]]; break; } }
     if (!rel) return [];
     return [PA_ANIM_CDN + rel + '?' + PA_ANIM_Q, 'https://purainlone.github.io/workbench-test/' + rel + '?' + PA_ANIM_Q];
   }
@@ -890,7 +917,9 @@
     var tier = (ispet && p.tier && p.tier !== '普通') ? ('<span class="tier">' + esc(p.tier) + '</span>') : '';
     /* vT210：img 加 data-pi 供看门狗定位；loaded 类在加载成功后由 onload 打上 */
     /* v261 已做幼年态素材的灵宠原位播视频，其它仍用静态图；视频两级失败后回退到静态图 */
-    var vs = (ispet && p.stage === 'teen') ? paTeenAnimSrcs(p, p.stage) : [];
+    /* v266：幼年(teen)与成年(adult)都允许播动态视频（有云端映射才有），其余阶段仍静态图 */
+    var vs = (ispet && (p.stage === 'teen' || p.stage === 'adult' || p.stage === 'grad'))
+      ? paTeenAnimSrcs(p, p.stage === 'grad' ? 'adult' : p.stage) : [];
     var inner = vs.length
       ? '<video src="' + esc(vs[0]) + '" data-alt="' + esc(vs[1] || '') + '" data-level="0" data-pi="' + i + '" data-fallback="' + esc(srcs[0] || '') + '" poster="' + esc(srcs[0] || '') + '" autoplay loop muted playsinline preload="auto" onerror="window.__paVideoErr(this)" alt=""></video>'
       : srcs.length
