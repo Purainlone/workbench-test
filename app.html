@@ -1409,6 +1409,8 @@ table.paper td.l{text-align:left;font-weight:600}
 .sbchip{border:1px solid var(--line);background:#fff;border-radius:18px;padding:5px 12px;font-size:12.5px;color:#41544c;cursor:pointer;font-family:inherit;transition:.12s}
 .sbchip:hover{border-color:var(--primary2);color:var(--primary)}
 .sbchip.on{background:var(--primary);border-color:var(--primary);color:#fff;font-weight:600}
+.wkr-sel{border:1px solid var(--line);background:#fff;color:#33473f;border-radius:9px;padding:5px 10px;font-size:12.5px;font-family:inherit;cursor:pointer;max-width:280px}
+.wkr-sel:focus{outline:2px solid rgba(45,143,99,.28);border-color:var(--primary)}
 .sbdate{border:1px solid var(--line);border-radius:8px;padding:4px 7px;font-size:12.5px;font-family:inherit;color:#41544c;background:#fff}
 .sbkpis{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:4px}
 .sbkpi{background:#fbfdfc;border:1px solid var(--line);border-radius:12px;padding:10px 13px}
@@ -23900,9 +23902,9 @@ document.addEventListener('click',function(e){
   if(p.contains(e.target)||(b&&b.contains(e.target)))return;
   p.classList.remove('on');
 });
-var WB_VER_TAG = 'v364';
-var WB_MY_VER = '优化版 vT364 · 玫瑰放大杆缩短 + 自主生命摇摆呼吸闪光';
-var WB_BUILD_DATE = '12-08', WB_BUILD_NO = '2.6.347';
+var WB_VER_TAG = 'v365';
+var WB_MY_VER = '优化版 vT365 · 周报任意周下拉(第14周起)';
+var WB_BUILD_DATE = '12-08', WB_BUILD_NO = '2.6.348';
 try{wbPaintVer()}catch(_){}   /* 2.6.60 解析到此处即刷新标题栏版本号 */
 function wbVerPutInline() { return WB_MY_VER; }   /* 发布标记：写回时挂在 doc 顶层 */
 function wbPaintVer(){
@@ -40431,6 +40433,17 @@ function wkRRange(off) {
   var b = new Date(a.getTime()); b.setDate(b.getDate() + 6);
   return { from: ymd(a), to: ymd(b) };
 }
+/* vT365：与教室桌面同源的「任意周下拉」——第 14 周起每周可选。
+   周次用真实日历（与顶栏 schoolWeekOf 同源），off = 当前周 - 目标周，
+   与 wkRRange(off) / wkGroupsForOff(off) 完全对齐。 */
+function wkRWeekOpts() {
+  var cur = 0;
+  try { cur = schoolWeekOf(new Date()); } catch (e) {}
+  if (!cur || cur < 14) return [];
+  var out = [];
+  for (var w = cur; w >= 14; w--) out.push({ w: w, off: cur - w });
+  return out;
+}
 /* ===== vT349 每周分组快照：历史周报要用「当时」的分组，不能套本周座位表 =====
    ① 打开周报时把该周分组按周一日期存进 wb_wk_group_hist_v1，并随 locals 上云；
    ② 已存档的周次直接读档（老师手动随机组队也能记住）；
@@ -41000,24 +41013,28 @@ function wkROpen() {
           '<button class="btn2 sm ghost" id="wkrX">关闭</button>' +
         '</span></div>' +
       '<div class="sbrange">' +
-        '<span style="font-size:12.5px;color:#5c6b63;font-weight:600;margin-right:2px">统计周期</span>' +
-        '<button class="sbchip' + (WKR_OFF === 0 ? ' on' : '') + '" data-o="0">本周</button>' +
-        '<button class="sbchip' + (WKR_OFF === 1 ? ' on' : '') + '" data-o="1">上周</button>' +
-        '<button class="sbchip' + (WKR_OFF === 2 ? ' on' : '') + '" data-o="2">前2周</button>' +
-        '<button class="sbchip' + (WKR_OFF === 3 ? ' on' : '') + '" data-o="3">前3周</button>' +
+        (function () {
+          var opts = wkRWeekOpts();
+          if (!opts.length) return '<span style="font-size:12px;color:#9aa79f">第 14 周起暂无可选周次</span>';
+          return '<label for="wkrWeekSel" style="font-size:12.5px;color:#5c6b63;font-weight:600">查看周次</label>'
+            + '<select id="wkrWeekSel" class="wkr-sel">' + opts.map(function (o) {
+                return '<option value="' + o.off + '"' + (WKR_OFF === o.off ? ' selected' : '') + '>'
+                  + '第 ' + o.w + ' 周（' + wkRRange(o.off).from + ' 起）' + (o.off === 0 ? ' · 本周' : '')
+                  + '</option>';
+              }).join('') + '</select>';
+        })() +
       '</div>' +
       '<div id="wkrBody"></div>' +
     '</div>';
   document.body.appendChild(ov);
   document.getElementById('wkrX').onclick = wkRClose;
   ov.onclick = function (e) { if (e.target === ov) wkRClose() };
-  Array.prototype.forEach.call(ov.querySelectorAll('.sbchip'), function (b) {
-    b.onclick = function () {
-      WKR_OFF = Number(b.getAttribute('data-o')) || 0;
-      Array.prototype.forEach.call(ov.querySelectorAll('.sbchip'), function (x) { x.className = 'sbchip' + (x === b ? ' on' : '') });
-      wkRRender();
-    };
-  });
+  var wkSel = document.getElementById('wkrWeekSel');
+  if (wkSel) wkSel.onchange = function (e) {
+    e.stopPropagation();
+    WKR_OFF = Number(e.target.value) || 0;
+    wkROpen();   /* 重开弹窗，让 wkGroupsForOff 按新周次取存档分组并重渲染 */
+  };
   document.getElementById('wkrCopy').onclick = wkRCopy;
   wkRRender();
 }
