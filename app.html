@@ -2333,7 +2333,7 @@ html[data-theme] .as-subj-select{background:var(--th-light)!important;color:var(
   <!-- ============ 学生管理 ============ -->
   <section class="section" id="s-stu">
     <h2>学生管理</h2>
-    <div class="sub">学生档案 · 作业积分 + 小组积分 + 手动奖惩 自动汇总 · 点任意一行看积分流水并快速加减分</div>
+    <div class="sub">学生档案 · 作业积分 + 小组积分 + 手动奖惩 自动汇总 · 勾选多行可批量加减分 · 点任意一行看积分流水并快速加减分</div>
     <div class="clsbar" id="clsBar">
       <span class="clsbar-lb">🏫 当前班级</span>
       <select id="clsSel" onchange="clsSwitch(this.value)"></select>
@@ -2345,11 +2345,12 @@ html[data-theme] .as-subj-select{background:var(--th-light)!important;color:var(
     <div class="gpset">
       <button class="btn2 sm" onclick="stuBindPanel()" style="margin-right:8px">🔐 家长绑定码</button><input class="search" id="stuQ" placeholder="搜索姓名 / 组别…" oninput="renderStu()" style="border:1px solid var(--line);border-radius:9px;padding:8px 11px;font-size:13.5px;font-family:inherit;width:200px">
       <button class="btn2 sm" id="stuEditBtn" onclick="stuToggleEdit()" title="开启后点任意一行的「奖惩分」可直接改成目标值">✏️ 编辑积分</button>
+      <button class="btn2 sm" id="stuBatchBtn" onclick="stuBatchOpen()" title="勾选多名学生后一次性加减分，写入同一套奖惩流水并同步云端">☑️ 批量加减分</button>
       <button class="btn2 sm" onclick="stuClearPoints()" title="把全班积分清零（可撤回）">🧹 清空积分</button>
       <button class="btn2 sm" id="stuUndoBtn" onclick="stuUndoClear()" style="display:none" title="恢复上一次清空前全部积分记录">↩️ 撤回清空</button>
       <button class="btn2 sm" onclick="wbPointsReconcile()" title="逐人对比「学生管理」与「小程序 / 教室桌面」显示的积分，并指出云端哪里多算或少算">🔍 积分对账</button>
       <button class="btn2 sm" onclick="stuBoardOpen()" title="按分类看学生的加分 / 扣罚 / 排名（灵宠消费单独统计），可按本周、本月、本学期或自定义区间看">📊 数据看板</button>
-      <button class="btn2 sm" onclick="wkROpen()" title="每周周报：作业情况 / 上课发言 / 手动奖惩 / 最佳个人与最佳小组表彰，可复制全文发家长群">📰 本周周报</button>
+      <button class="btn2 sm" onclick="wkROpen()" title="每周周报：作业情况 / 上课发言 / 手动奖惩 / 最佳个人·进步明显·待提升·最佳小组，可复制全文发家长群">📰 本周周报</button>
       <select id="stuGroup" onchange="renderStu()" style="border:1px solid var(--line);border-radius:9px;padding:8px 11px;font-size:13.5px;font-family:inherit">
         <option value="">全部小组</option>
       </select>
@@ -19695,6 +19696,8 @@ window.stuBoardAgg = stuBoardAgg; window.stuBoardRows = stuBoardRows;
 window.stuBoardPickCat = stuBoardPickCat; window.stuBoardPickSort = stuBoardPickSort;
 window.stuBoardRankMore = stuBoardRankMore; window.sbRankRows = sbRankRows;
 
+/* vT366 学生管理批量加减分：勾选状态只存姓名，跨搜索/筛选保留；写账走与单人同一张奖惩流水表。 */
+var STU_MULTI_SEL = {};
 function renderStu(){
   var box=document.getElementById('stuTable');
   if(!box)return;
@@ -19767,25 +19770,38 @@ function renderStu(){
   }
   var thead=el('thead'),tr=el('tr');
   /* vT269 表头：三分类替代旧的作业/奖惩/收入/支出（合计总分不变） */
-  [['rk','名次'],['nm','姓名'],['no','学号'],['gp','组别'],['role','职务'],
+  [['sel','☑'],['rk','名次'],['nm','姓名'],['no','学号'],['gp','组别'],['role','职务'],
    ['rw','奖励'],['pn','扣罚'],['cs','消费'],['tt','合计']].forEach(function(h){
     var th=el('th',null,h[1]);
-    th.onclick=function(){stuSortBy(h[0])};
-    th.style.cursor='pointer';
-    th.title='点一下按'+h[1]+'排序，再点一下反着排';
-    if(STU_SORT===h[0]){
-      th.style.color='var(--primary)';
-      th.textContent=h[1]+(STU_DIR>0?' ↑':' ↓');
+    if(h[0]==='sel'){
+      th.title='全选 / 清空当前筛选列出的学生';
+      th.style.cursor='pointer';
+      th.onclick=function(ev){ev.stopPropagation();stuBatchToggleAll()};
+    } else {
+      th.onclick=function(){stuSortBy(h[0])};
+      th.style.cursor='pointer';
+      th.title='点一下按'+h[1]+'排序，再点一下反着排';
+      if(STU_SORT===h[0]){
+        th.style.color='var(--primary)';
+        th.textContent=h[1]+(STU_DIR>0?' ↑':' ↓');
+      }
     }
     tr.appendChild(th);
   });
   thead.appendChild(tr);
   var tbody=el('tbody');
   if(!sorted.length){
-    var tr0=el('tr');var td0=el('td','empty','没有符合条件的学生');td0.colSpan=9;tr0.appendChild(td0);tbody.appendChild(tr0);
+    var tr0=el('tr');var td0=el('td','empty','没有符合条件的学生');td0.colSpan=10;tr0.appendChild(td0);tbody.appendChild(tr0);
   }
   sorted.forEach(function(s){
     var r=el('tr');
+    var cSel=el('td');
+    var cb=document.createElement('input');
+    cb.type='checkbox';
+    cb.checked=!!STU_MULTI_SEL[s.姓名];
+    cb.title='勾选后可批量加减分';
+    cb.onclick=function(ev){ev.stopPropagation();if(cb.checked)STU_MULTI_SEL[s.姓名]=1;else delete STU_MULTI_SEL[s.姓名];stuBatchRefresh()};
+    cSel.appendChild(cb);r.appendChild(cSel);
     var c0=el('td');
     var badge=el('span','rk'+(s.rank<=3?(' top'+s.rank):''),String(s.rank));
     c0.appendChild(badge);r.appendChild(c0);
@@ -19810,7 +19826,131 @@ function renderStu(){
   box.textContent='';
   box.appendChild(thead);box.appendChild(tbody);
   var tip=document.getElementById('stuTip');
-  if(tip)tip.textContent='点任意一行看积分流水 · 共 '+sorted.length+' 人';
+  if(tip)tip.textContent='点任意一行看积分流水 · 共 '+sorted.length+' 人'+(Object.keys(STU_MULTI_SEL).length?(' · 已勾选 '+Object.keys(STU_MULTI_SEL).length+' 人'):'');
+}
+/* ===== vT366 学生管理批量加减分 ===== */
+function stuBatchNames(){return Object.keys(STU_MULTI_SEL)}
+function stuBatchVisibleNames(){
+  var stu=stuRoster();
+  var q=(document.getElementById('stuQ').value||'').trim();
+  var gf=(document.getElementById('stuGroup')||{}).value||'';
+  return stu.filter(function(s){
+    if(gf&&(s.组别||'')!==gf)return false;
+    if(q&&s.姓名.indexOf(q)<0&&String(s.学号).indexOf(q)<0&&(s.组别||'').indexOf(q)<0)return false;
+    return true;
+  }).map(function(s){return s.姓名});
+}
+function stuBatchToggleAll(){
+  var names=stuBatchVisibleNames();
+  var all=names.length>0&&names.every(function(nm){return !!STU_MULTI_SEL[nm]});
+  names.forEach(function(nm){if(all)delete STU_MULTI_SEL[nm];else STU_MULTI_SEL[nm]=1});
+  renderStu();stuBatchRefresh();
+}
+function stuBatchClear(){
+  STU_MULTI_SEL={};renderStu();stuBatchRefresh();
+}
+function stuBatchRefresh(){
+  var names=stuBatchNames();
+  var meta=document.getElementById('stuBatchMeta');
+  if(meta)meta.textContent='已勾选 '+names.length+' 人'+(names.length?('：'+names.join('、')):'（请到表格第一列勾选）');
+  var list=document.getElementById('stuBatchList');
+  if(list){
+    fill(list);
+    if(!names.length)list.appendChild(el('div','sub','还没有勾选学生'));
+    else names.forEach(function(nm){
+      var row=el('div');
+      row.style.cssText='display:flex;align-items:center;gap:8px;padding:4px 2px;border-bottom:1px solid var(--line);font-size:13px';
+      row.appendChild(el('span',null,nm));
+      var x=el('button',null,'移除');
+      x.style.cssText='margin-left:auto;border:0;background:none;color:#b91c1c;cursor:pointer;font-family:inherit;font-size:12px';
+      x.onclick=function(){delete STU_MULTI_SEL[nm];renderStu();stuBatchRefresh()};
+      row.appendChild(x);list.appendChild(row);
+    });
+  }
+  var tip=document.getElementById('stuTip');
+  if(tip)tip.textContent='点任意一行看积分流水 · 共 '+(document.querySelectorAll('#stuTable tbody tr').length||0)+' 行'+(names.length?(' · 已勾选 '+names.length+' 人'):'');
+}
+function stuBatchOpen(){
+  var old=document.getElementById('stuBatchModal');if(old)old.remove();
+  var mask=el('div','stpanel');mask.id='stuBatchModal';
+  mask.style.cssText+=';display:flex;align-items:center;justify-content:center';
+  var panel=el('div','panel');
+  panel.style.cssText='position:relative;left:auto;top:auto;width:min(500px,94vw);max-height:88vh;overflow:auto';
+  panel.appendChild(el('h3',null,'☑️ 批量加减分'));
+  var meta=el('div','meta');meta.id='stuBatchMeta';panel.appendChild(meta);
+  var list=el('div');list.id='stuBatchList';
+  list.style.cssText='max-height:180px;overflow:auto;margin:8px 0;border:1px solid var(--line);border-radius:10px;padding:8px';
+  panel.appendChild(list);
+  var form=el('div','rw');
+  form.style.cssText='align-items:center';
+  form.appendChild(el('span',null,'事项'));
+  var title=document.createElement('input');
+  title.id='stuBatchTitle';title.type='text';title.placeholder='如：批量奖励 / 课堂表现';
+  title.style.cssText='flex:1;min-width:150px;border:1px solid var(--line);border-radius:8px;padding:7px 9px;font-family:inherit;font-size:13px';
+  form.appendChild(title);
+  var val=document.createElement('input');
+  val.id='stuBatchVal';val.type='number';val.step='any';val.placeholder='分值';val.style.width='88px';
+  val.style.cssText='width:88px;border:1px solid var(--line);border-radius:8px;padding:7px 9px;font-family:inherit;font-size:13px';
+  form.appendChild(val);
+  panel.appendChild(form);
+  var ops=el('div','rw');
+  function btn(txt,fn,cls){
+    var b=el('button',cls||null,txt);b.onclick=fn;ops.appendChild(b);return b;
+  }
+  btn('全选当前',stuBatchToggleAll);
+  btn('清空勾选',stuBatchClear);
+  btn('批量加分',function(){stuBatchApply(1)},'add');
+  btn('批量扣分',function(){stuBatchApply(-1)},'sub');
+  btn('关闭',function(){mask.remove();renderStu()});
+  panel.appendChild(ops);
+  mask.appendChild(panel);
+  mask.onclick=function(e){if(e.target===mask){mask.remove();renderStu()}};
+  document.body.appendChild(mask);
+  stuBatchRefresh();
+}
+function stuBatchApply(sign){
+  var title=(document.getElementById('stuBatchTitle').value||'').trim();
+  var raw=Number(document.getElementById('stuBatchVal').value);
+  var val=Math.abs(raw)*sign;
+  var names=stuBatchNames();
+  if(!names.length){toastMsg('请先在表格第一列勾选学生');return}
+  if(!title){toastMsg('请填写奖惩事项');return}
+  if(!isFinite(val)||!val){toastMsg('请填写有效分值');return}
+  if(Math.abs(val)>100){toastMsg('单次分值不能超过 100');return}
+  if(!dbReady){toastMsg('⚠️ 未连接数据表');return}
+  if(!confirm('确认给 '+names.length+' 人'+(val>0?'加':'扣')+' '+Math.abs(val)+' 分？\n事项：'+title+'\n'+names.join('、'))){return}
+  stuBatchWrite(names,title,val).then(function(ok){
+    if(ok){STU_MULTI_SEL={};renderStu();stuBatchRefresh()}
+  });
+}
+/* 与单人 stuAddRw 同一张奖惩流水表 / 同一套 stMarkCreated + loadST + kickSyncAfterScore；
+   只是批量写完后只刷新一次，不逐个弹单人抽屉。 */
+function stuBatchWrite(names,title,val){
+  var gk='batch|'+names.slice().sort().join(',')+'|'+title+'|'+val;
+  var now=Date.now();
+  if(STU_RW_GUARD[gk]&&(now-STU_RW_GUARD[gk])<3000){toastMsg('⏳ 刚才已经批量加过了，这次重复点击已忽略');return Promise.resolve(false)}
+  STU_RW_GUARD[gk]=now;
+  var date=ymd(new Date()),okNames=[],failNames=[];
+  return names.reduce(function(chain,name){
+    return chain.then(function(){
+      return db.addRecord({databaseId:'2mthbbHsJeABzmnerNt6sK',properties:{
+        '学号':{text:(stuRosterInfo(name)||{}).学号||''},'姓名':{text:name},
+        '组别':{text:(stuRosterInfo(name)||{}).组别||''},'职务':{text:(stuRosterInfo(name)||{}).职务||''},
+        '奖惩事项':{text:title},'奖惩分值':{number:val},'日期':{date:date},'备注':{text:'batch'}
+      }});
+    }).then(function(r){
+      if(!(r&&r.id))throw new Error('addRecord 未返回 id');
+      try{stMarkCreated(name,title,date,val)}catch(e){}
+      okNames.push(name);
+    }).catch(function(e){console.error('[database] 批量奖惩写入失败:',name,e);failNames.push(name)});
+  },Promise.resolve()).then(function(){
+    if(!okNames.length){toastMsg('⚠️ 批量写入失败');delete STU_RW_GUARD[gk];return false}
+    return loadST().then(function(){
+      kickSyncAfterScore();
+      toastMsg('已批量'+(val>0?'加':'扣')+' '+Math.abs(val)+' 分：'+okNames.length+' 人'+(failNames.length?('，失败 '+failNames.length+' 人'):''));
+      return true;
+    });
+  });
 }
 /* 学生详情抽屉：积分流水 + 快捷奖惩 */
 function openStuPanel(name){
@@ -23902,9 +24042,9 @@ document.addEventListener('click',function(e){
   if(p.contains(e.target)||(b&&b.contains(e.target)))return;
   p.classList.remove('on');
 });
-var WB_VER_TAG = 'v365';
-var WB_MY_VER = '优化版 vT365 · 周报任意周下拉(第14周起)';
-var WB_BUILD_DATE = '12-08', WB_BUILD_NO = '2.6.348';
+var WB_VER_TAG = 'v366';
+var WB_MY_VER = '优化版 vT366 · 批量加减分与每周四档评价';
+var WB_BUILD_DATE = '12-08', WB_BUILD_NO = '2.6.349';
 try{wbPaintVer()}catch(_){}   /* 2.6.60 解析到此处即刷新标题栏版本号 */
 function wbVerPutInline() { return WB_MY_VER; }   /* 发布标记：写回时挂在 doc 顶层 */
 function wbPaintVer(){
@@ -40390,10 +40530,11 @@ function cwInit(){
         「全部优良」几乎不可达 → 八个组必然全是 0%，老师连看两周都是 0 就是这么来的。
      ② 小组总积分 = 座位表组头「本周 +N」口径：只算座位悬浮球 / 课堂加分扣分 / 小组活动加减分
         + 整组加分（Gitee 同步表 ga，按 id 去重），目标达成与奖惩不再混进小组总积分。
-   · 最佳个人（vT360 新细则）= 硬门槛「作业全为优/良，无欠佳 + 本周有课堂参与」，入围后按权重赋分：
+   · 最佳个人（vT366 四档细则）= 硬门槛「作业全为优/良，无欠佳 + 本周有课堂参与」，入围后按权重赋分：
      作业优秀 30% + 作业良好 20% + 课堂参与 30% + 其他奖励 20%（老师手动奖励，不含每日竞答/诵读加分），
-     各项先除以本周该项最高值归一再加权，取前 15 人；
-     「重点鼓励名单」= 欠佳较集中的同学（周报里用鼓励表达，不用「待提升」点名式说法）。
+     各项先除以本周该项最高值归一再加权；默认约 15 人，评分达到最高分 60% 的多人可放宽到最多 25 人，不硬凑；
+   · 进步明显 = 与上周同一学生对比，作业欠佳次数下降 / 优良率提升 / 课堂参与提升，最多 5 人，不硬凑；
+   · 待提升 = 作业未交/欠交/拖交/欠佳/补交合计 ≥2 次；其余为表现一般，不逐一点名。
    小程序不下发本模块，仅网页老师端与教室桌面使用。 */
 var WKR_OFF = 0;   /* 0=本周 1=上周 */
 var WKR_NO_HW = ['柯骏豪', '方浩轩'];   /* 不参与作业统计的两位（与未交播报同口径） */
@@ -40791,18 +40932,27 @@ function wkRCollect(from, to, groupsOverride) {
   } catch (e) {}
   return { from: from, to: to, stu: stu, items: items, cols: cols, order: order, groups: groups, roster: roster, anyQuality: anyQuality };
 }
-/* vT360 最佳个人新细则（老师 12-07 定）：
-   ① 硬门槛：作业等级必须全是「优/良」（无未交/超时/补交/欠佳）
-      且本周必须有课堂参与（课堂加分 speak>0）；不满足者一律不入围。
-   ② 入围者按四项加权赋分（各项先除以本周该项最高值归一，量纲不同才能相加）：
-      作业优秀 excellent ×30% + 作业良好 goodOnly ×20% + 课堂参与 speak ×30% + 其他奖励 rw ×20%。
-      其他奖励 rw 已排除每日竞答(rwQuiz)/作业(rwHw)/课堂(rwClass)加分，只留老师手动奖励。
-   ③ 按加权分降序，最多 15 人；不再对不足 10 人放宽门槛。 */
+/* vT366 每周个人四档（老师 12-08 定）：
+   ① 最佳个人：沿用 vT360 硬门槛 + 四项加权；默认约 15 人，评分达到最高分 60% 的可放宽到最多 25 人，不硬凑；
+   ② 进步明显：与上周同一学生对比，作业欠佳下降 / 优良率提升 / 课堂参与提升，约 5 人，不硬凑；
+   ③ 待提升：作业未交/欠交/拖交/欠佳/补交合计 ≥2 次；
+   ④ 其余：表现一般。四档互斥，均留在周报里给出数据依据。 */
+var WKR_BEST_TARGET = 15, WKR_BEST_MAX = 25, WKR_BEST_RATE = 0.6;
+var WKR_PROGRESS_TARGET = 5, WKR_PROGRESS_MIN = 10;
+function wkRBadCount(o) { return (o.miss || 0) + (o.late || 0) + (o.bu || 0) + (o.cha || 0) }
+function wkRRate(o) { return o && o.qualityN ? o.qualityGood / o.qualityN : 0 }
+function wkRPct(v) { return Math.round((v || 0) * 100) + '%' }
+function wkRBestParts(o, mx) {
+  return {
+    ex: mx.ex ? o.excellent / mx.ex * 30 : 0,
+    go: mx.go ? o.goodOnly / mx.go * 20 : 0,
+    sp: mx.sp ? o.speak / mx.sp * 30 : 0,
+    rw: mx.rw ? (o.bestRw > 0 ? o.bestRw : 0) / mx.rw * 20 : 0
+  };
+}
 function wkRBestScore(o, mx) {
-  return (mx.ex ? o.excellent / mx.ex * 30 : 0)
-    + (mx.go ? o.goodOnly / mx.go * 20 : 0)
-    + (mx.sp ? o.speak / mx.sp * 30 : 0)
-    + (mx.rw ? (o.bestRw > 0 ? o.bestRw : 0) / mx.rw * 20 : 0);
+  var p = wkRBestParts(o, mx);
+  return p.ex + p.go + p.sp + p.rw;
 }
 function wkRBestList(C) {
   var arr = [], mx = { ex: 0, go: 0, sp: 0, rw: 0 };
@@ -40812,24 +40962,95 @@ function wkRBestList(C) {
     if (o.goodOnly > mx.go) mx.go = o.goodOnly;
     if (o.speak > mx.sp) mx.sp = o.speak;
     if (o.bestRw > mx.rw) mx.rw = o.bestRw;
-    var bad = o.miss + o.late + o.bu + o.cha;
-    /* 硬门槛：无作业欠佳 + 有优良登记 + 必须有课堂参与 */
+    var bad = wkRBadCount(o);
     if (bad === 0 && o.good > 0 && o.speak > 0) arr.push(o);
   }
-  arr.forEach(function (o) { o._bestScore = Math.round(wkRBestScore(o, mx) * 10) / 10 });
+  arr.forEach(function (o) {
+    o._bestParts = wkRBestParts(o, mx);
+    o._bestScore = Math.round(wkRBestScore(o, mx) * 10) / 10;
+  });
   arr.sort(function (a, b) { return (b._bestScore - a._bestScore) || (b.speak - a.speak) || (b.excellent - a.excellent) || a.name.localeCompare(b.name) });
-  return arr.slice(0, 15);
+  var top = arr.length ? arr[0]._bestScore : 0;
+  var cut = Math.round(top * WKR_BEST_RATE * 10) / 10;
+  var picked = arr.filter(function (o) { return o._bestScore > 0 && o._bestScore >= cut }).slice(0, WKR_BEST_MAX);
+  picked.topScore = top; picked.cutScore = cut; picked.qualified = arr.length;
+  picked.target = WKR_BEST_TARGET; picked.max = WKR_BEST_MAX;
+  return picked;
 }
-function wkREncourageList(C) {
-  /* 重点鼓励名单：欠佳较集中（未交/超时/补交/欠佳/重写按权重排序），取前 10 */
-  var arr = [];
+/* 进步明显：只在有上周可比数据时产生，且与最佳个人互斥。 */
+function wkRProgressList(C, off) {
+  var prev = null, curOff = Number(off) || 0;
+  try {
+    var pr = wkRRange(curOff + 1);
+    prev = wkRCollect(pr.from, pr.to, wkGroupsForOff(curOff + 1));
+  } catch (e) {}
+  if (!prev || !Object.keys(prev.stu).length) return [];
+  var best = {}, out = [];
+  wkRBestList(C).forEach(function (o) { best[o.name] = 1 });
   for (var n in C.stu) {
-    var o = C.stu[n];
-    var w = o.miss * 2 + o.late * 2 + o.cha * 2 + o.bu + (o.speak === 0 ? 1 : 0) + (o.cf > 0 ? 1 : 0);
-    if (w >= 2) arr.push({ o: o, w: w });
+    var now = C.stu[n], before = prev.stu[n];
+    if (!before || best[n]) continue;
+    var bad0 = wkRBadCount(before), bad1 = wkRBadCount(now);
+    var rate0 = wkRRate(before), rate1 = wkRRate(now);
+    var sp0 = before.speak || 0, sp1 = now.speak || 0;
+    var hadData = before.qualityN > 0 || bad0 > 0 || sp0 > 0;
+    if (!hadData) continue;
+    var dBad = bad0 - bad1, dRate = rate1 - rate0, dSp = sp1 - sp0;
+    if (dBad < 0 || dRate < -0.05) continue;   /* 作业退步不评进步 */
+    var score = dBad * 30 + Math.max(0, dRate) * 100 * 0.5 + Math.min(Math.max(0, dSp), 5) * 4;
+    if (score < WKR_PROGRESS_MIN) continue;
+    if (!(dBad > 0 || dRate >= 0.1 || dSp >= 2)) continue;
+    out.push({
+      name: n, o: now, score: Math.round(score * 10) / 10,
+      detail: '作业欠佳 ' + bad0 + '→' + bad1 + '次；优良率 ' + wkRPct(rate0) + '→' + wkRPct(rate1) + '；发言 ' + sp0 + '→' + sp1 + '次'
+    });
   }
-  arr.sort(function (a, b) { return b.w - a.w || (a.o.speak - b.o.speak) });
-  return arr.slice(0, 10).map(function (x) { return x.o });
+  out.sort(function (a, b) { return (b.score - a.score) || (b.o.speak - a.o.speak) || a.name.localeCompare(b.name) });
+  return out.slice(0, WKR_PROGRESS_TARGET);
+}
+/* 待提升：合计 ≥2 次；与最佳个人、进步明显互斥。 */
+function wkRImproveList(C, progress) {
+  var skip = {};
+  (progress || []).forEach(function (x) { skip[x.name] = 1 });
+  var out = [];
+  for (var n in C.stu) {
+    var o = C.stu[n], bad = wkRBadCount(o);
+    if (skip[n] || bad < 2) continue;
+    out.push(o);
+  }
+  out.sort(function (a, b) { return (wkRBadCount(b) - wkRBadCount(a)) || (b.cha - a.cha) || a.name.localeCompare(b.name) });
+  return out;
+}
+function wkRNormalCount(C, best, progress, improve) {
+  var skip = {}, n = 0;
+  (best || []).forEach(function (o) { skip[o.name] = 1 });
+  (progress || []).forEach(function (x) { skip[x.name] = 1 });
+  (improve || []).forEach(function (o) { skip[o.name] = 1 });
+  for (var k in C.stu) if (!skip[k]) n++;
+  return n;
+}
+function wkRGroupLeader(g) {
+  var arr = (g && g.members) || [];
+  try {
+    if (typeof ACT !== 'undefined' && ACT.pr) {
+      for (var i = 0; i < arr.length; i++) if (ACT.pr[arr[i]] === '组长') return arr[i];
+    }
+    if (typeof ACT !== 'undefined' && ACT.seq) {
+      var s = ACT.seq[String(g && g.no)];
+      if (s && s.leader && arr.indexOf(s.leader) >= 0) return s.leader;
+    }
+  } catch (e) {}
+  return '';
+}
+function wkRWeakGroup(C, improve) {
+  var names = {};
+  (improve || []).forEach(function (o) { names[o.name] = 1 });
+  var top = null;
+  (C.groups || []).forEach(function (g) {
+    var n = (g.members || []).filter(function (nm) { return names[nm] }).length;
+    if (n > 0 && (!top || n > top.n || (n === top.n && g.score < top.g.score))) top = { g: g, n: n };
+  });
+  return top;
 }
 function wkRBadSeg(o) {
   var seg = [];
@@ -40891,20 +41112,43 @@ function wkRText(kind, off) {
     out.push('获得奖励加分：' + (rw.join('、') || '本周暂无'));
     out.push('被扣分的同学：' + (cf.join('、') || '本周暂无'));
   }
-  /* 四、表彰与提醒 */
+  /* 四、表彰与提醒（vT366 四档：最佳个人 / 进步明显 / 待提升 / 表现一般） */
   if (!kind || kind === 'report') {
-    var best = wkRBestList(C).map(function (o) { return o.name });
+    var best = wkRBestList(C);
+    var prog = wkRProgressList(C, off);
+    var improve = wkRImproveList(C, prog);
+    var normalN = wkRNormalCount(C, best, prog, improve);
     out.push('四、表彰与提醒');
-    out.push('🌟 最佳个人（作业全为优/良、且有课堂参与；按作业优30%+作业良20%+课堂参与30%+手动奖励20%评定）：' + (best.join('、') || '本周暂无符合条件的人选'));
-    var enc = wkREncourageList(C).map(function (o) { return o.name });
-    out.push('🌱 重点鼓励名单（下周期待他们更进一步）：' + (enc.join('、') || '无需鼓励，全员达标'));
+    out.push('🌟 最佳个人（作业全优/良+有课堂参与；作业优30%+良20%+课堂30%+手动奖励20%；评分≥' + best.cutScore + '分/最高' + best.topScore + '分，' + best.length + '人）：' +
+      (best.map(function (o) { return o.name + '（' + o._bestScore + '分：优' + (o.excellent || 0) + '/良' + (o.goodOnly || 0) + '/发言' + (o.speak || 0) + '/手动+' + (o.bestRw || 0) + '）' }).join('、') || '本周暂无符合条件的人选'));
+    out.push('🌱 进步明显（对比上周，进步分≥' + WKR_PROGRESS_MIN + '，' + prog.length + '人）：' +
+      (prog.map(function (x) { return x.name + '（' + x.score + '分：' + x.detail + '）' }).join('；') || '本周暂无可比进步数据'));
+    out.push('🔔 待提升（作业未交/欠交/拖交/欠佳/补交合计≥2次，' + improve.length + '人）：' +
+      (improve.map(function (o) { return o.name + '（' + wkRBadSeg(o) + '，合计' + wkRBadCount(o) + '次）' }).join('；') || '本周没有需提醒的同学'));
+    out.push('其余表现一般：' + normalN + ' 人（未进入以上三类）');
     if (C.groups.length >= 2) {
-      out.push('🏆 最佳小组：第' + C.groups[0].no + '组（小组分 ' + C.groups[0].score + '，成员：' + C.groups[0].members.join('、') + '）');
-      var last = C.groups[C.groups.length - 1];
-      out.push('💪 加油小组：第' + last.no + '组（下周一起加油，小组分 ' + last.score + '）');
+      out.push('🏆 最佳小组：第' + C.groups[0].no + '组（小组分 ' + C.groups[0].score + '，组长：' + (wkRGroupLeader(C.groups[0]) || '暂无岗位记录') + '；成员：' + C.groups[0].members.join('、') + '）');
+      var weak = wkRWeakGroup(C, improve);
+      out.push('💪 待提升小组：' + (weak ? '第' + weak.g.no + '组（待提升成员 ' + weak.n + ' 人，小组分 ' + weak.g.score + '，下周一起加油并准备接受课堂小惩罚）' : '本周各组表现平稳，暂不设待提升小组'));
     }
   }
   return out.join('\n');
+}
+/* vT366 周报语音播报专用：最佳个人 / 进步明显 / 最佳小组（含组长和成员）/ 待提升个人（含姓名与依据）/ 待提升小组（只报组别，不报名单）。 */
+function wkRBroadcastText(off) {
+  var C = wkRCollect(wkRRange(off).from, wkRRange(off).to, wkGroupsForOff(off));
+  var best = wkRBestList(C), prog = wkRProgressList(C, off), improve = wkRImproveList(C, prog);
+  var weak = wkRWeakGroup(C, improve), wn = off ? wkRTitle(off).replace('周报', '') : '本周';
+  var p = [];
+  p.push(wn + '最佳个人' + (best.length ? '（' + best.length + '人）：' + best.map(function (o) { return o.name }).join('、') : '：暂无符合条件人选'));
+  p.push('进步明显' + (prog.length ? '（' + prog.length + '人）：' + prog.map(function (x) { return x.name + '（进步分' + x.score + '）' }).join('、') : '：暂无可比数据'));
+  if (C.groups.length >= 2) {
+    var g0 = C.groups[0];
+    p.push('最佳小组第' + g0.no + '组，组长' + (wkRGroupLeader(g0) || '暂无岗位记录') + '，成员' + g0.members.join('、') + '。');
+  }
+  p.push('待提升个人' + (improve.length ? '：' + improve.map(function (o) { return o.name + '（' + wkRBadSeg(o) + '，合计' + wkRBadCount(o) + '次）' }).join('；') : '：无'));
+  if (weak) p.push('待提升小组第' + weak.g.no + '组，请加油并准备接受课堂小惩罚。');
+  return p.join('').slice(0, 600);
 }
 function wkRCopy() {
   var txt = wkRText('report', WKR_OFF);
@@ -40976,18 +41220,29 @@ function wkRRender() {
   }
   h += '</tbody></table>';
   h += '<div class="sbnote">口径：老师手动登记的奖惩流水（含目标达成加分）；每日竞答、灵宠消费不计入。</div>';
-  /* 四、表彰与提醒 */
-  var best = wkRBestList(C), enc = wkREncourageList(C);
+  /* 四、表彰与提醒（vT366 四档，互斥且有数据依据） */
+  var best = wkRBestList(C), prog = wkRProgressList(C, WKR_OFF), improve = wkRImproveList(C, prog);
+  var normalN = wkRNormalCount(C, best, prog, improve);
   h += '<h4 class="sbttl">四、🌟 本周表彰与提醒</h4>';
-  h += '<div class="wkrcard wkrgood"><b>🌟 最佳个人（作业全优/良+有课堂参与；作业优30%+良20%+课堂30%+手动奖励20%，' + best.length + ' 人）</b><div class="names">' + esc(best.map(function (o) { return o.name }).join('、')) + '</div></div>';
-  h += '<div class="wkrcard wkrwarn"><b>🌱 重点鼓励名单（下周期待他们更进一步' + (enc.length ? '，' + enc.length + ' 人' : '') + '）</b>' +
-    (enc.length ? '<table class="sbtable" style="margin-top:6px"><tbody>' +
-      enc.map(function (o) { return '<tr><td class="nm">' + esc(o.name) + '</td><td style="color:#76867e">' + esc(wkRBadSeg(o)) + (o.speak === 0 ? ' · 课堂还没发言' : '') + '</td></tr>' }).join('') +
-      '</tbody></table>' : '<div class="names">无需鼓励，全员达标 🎉</div>') + '</div>';
+  h += '<div class="wkrcard wkrgood"><b>🌟 最佳个人（作业全优/良+有课堂参与；作业优30%+良20%+课堂30%+手动奖励20%；评分≥' + best.cutScore + '分/最高' + best.topScore + '分，' + best.length + ' 人）</b>' +
+    (best.length ? '<table class="sbtable" style="margin-top:6px"><thead><tr><th>同学</th><th>作业优</th><th>作业良</th><th>发言</th><th>手动奖励</th><th>加权分</th></tr></thead><tbody>' +
+      best.map(function (o) {
+        return '<tr><td class="nm">' + esc(o.name) + '</td><td>' + (o.excellent || 0) + '</td><td>' + (o.goodOnly || 0) + '</td><td>' + (o.speak || 0) + '</td><td>' + (o.bestRw || 0) + '</td><td style="font-weight:700">' + o._bestScore + '</td></tr>';
+      }).join('') + '</tbody></table>' : '<div class="names">本周暂无符合条件的人选</div>') + '</div>';
+  h += '<div class="wkrcard wkrgood"><b>🌱 进步明显（对比上周；进步分≥' + WKR_PROGRESS_MIN + '，' + prog.length + ' 人）</b>' +
+    (prog.length ? '<table class="sbtable" style="margin-top:6px"><thead><tr><th>同学</th><th>进步分</th><th>上周→本周数据</th></tr></thead><tbody>' +
+      prog.map(function (x) { return '<tr><td class="nm">' + esc(x.name) + '</td><td style="font-weight:700">' + x.score + '</td><td>' + esc(x.detail) + '</td></tr>' }).join('') +
+      '</tbody></table>' : '<div class="names">本周暂无可比的进步数据，不硬凑</div>') + '</div>';
+  h += '<div class="wkrcard wkrwarn"><b>🔔 待提升（作业未交/欠交/拖交/欠佳/补交合计≥2次，' + improve.length + ' 人）</b>' +
+    (improve.length ? '<table class="sbtable" style="margin-top:6px"><thead><tr><th>同学</th><th>未交</th><th>超时</th><th>补交</th><th>欠佳</th><th>合计</th><th>明细</th></tr></thead><tbody>' +
+      improve.map(function (o) {
+        return '<tr><td class="nm">' + esc(o.name) + '</td><td>' + (o.miss || '—') + '</td><td>' + (o.late || '—') + '</td><td>' + (o.bu || '—') + '</td><td>' + (o.cha || '—') + '</td><td style="font-weight:700">' + wkRBadCount(o) + '</td><td style="color:#76867e;font-size:12px">' + esc(o.badItems.slice(0, 3).join('；')) + '</td></tr>';
+      }).join('') + '</tbody></table>' : '<div class="names">本周没有需提醒的同学 🎉</div>') + '</div>';
+  h += '<div class="wkrcard"><b>🙂 表现一般：' + normalN + ' 人</b><div class="names">未进入以上三类，暂不逐一点名。</div></div>';
   if (C.groups.length >= 2) {
-    var g0 = C.groups[0], gl = C.groups[C.groups.length - 1];
-    h += '<div class="wkrcard wkrgood"><b>🏆 最佳小组：第' + esc(g0.no) + '组（小组分 ' + g0.score + '）</b><div class="names">' + esc(g0.members.join('、')) + '</div></div>';
-    h += '<div class="wkrcard wkrwarn"><b>💪 加油小组：第' + esc(gl.no) + '组（小组分 ' + gl.score + '，下周一起加油）</b><div class="names">' + esc(gl.members.join('、')) + '</div></div>';
+    var g0 = C.groups[0], weak = wkRWeakGroup(C, improve);
+    h += '<div class="wkrcard wkrgood"><b>🏆 最佳小组：第' + esc(g0.no) + '组（小组分 ' + g0.score + '）</b><div class="names">组长：' + esc(wkRGroupLeader(g0) || '暂无岗位记录') + '；成员：' + esc(g0.members.join('、')) + '</div></div>';
+    h += '<div class="wkrcard wkrwarn"><b>💪 待提升小组：' + (weak ? '第' + esc(weak.g.no) + '组（待提升成员 ' + weak.n + ' 人，小组分 ' + weak.g.score + '）' : '本周各组表现平稳，暂不设') + '</b><div class="names">' + (weak ? '下周一起加油，并准备接受课堂小惩罚（此处不展示组员名单）' : '全员继续加油 🎉') + '</div></div>';
     h += '<table class="sbtable"><thead><tr><th>小组</th><th>参与率</th><th>作业完成率</th><th>作业优良率</th><th>小组总积分</th><th>加权分</th></tr></thead><tbody>' +
       C.groups.map(function (g) {
         var ex = g.excellence == null ? '<span style="color:#9aa79f">—</span>' : Math.round(g.excellence * 10) / 10 + '%';
@@ -41284,7 +41539,7 @@ window.wkROpen = wkROpen; window.wkRText = wkRText;
       '7 发放图鉴 {"type":"codex_grant","codex":"灵杰名字(必须来自上面的名录)","students":["姓名"]；students 省略表示全班每人一份}',
       '8 留堂名单 {"type":"detain","students":["姓名"],"date":"YYYY-MM-DD 可省略默认今天","mode":"add|set|clear"；mode 省略=add 在当天名单上追加}',
       '9 本周周报 / 本周统计 {"type":"query_week","topic":"report|homework|speaking|manual","week":"this|last 可省略默认本周","speak":true}',
-      '   topic=report 完整周报（作业+发言+奖惩+最佳个人/重点鼓励名单/最佳小组）；homework=本周作业情况；speaking=本周发言情况；manual=本周手动奖惩。',
+      '   topic=report 完整周报（作业+发言+奖惩+最佳个人/进步明显/待提升/最佳小组）；homework=本周作业情况；speaking=本周发言情况；manual=本周手动奖惩。',
       '   speak=true 表示同时用语音通知把要点播报出来（长名单会精简）。老师说「周报」「本周作业情况」「谁没交作业最多」「发言统计」「本周奖惩」「表彰名单」「上周周报」都输出这个动作。',
       '注意：不要编造学生姓名；姓名必须来自上面名单；一次可以有多个动作；数字用阿拉伯数字。'
     ].join('\n');
@@ -41490,13 +41745,8 @@ window.wkROpen = wkROpen; window.wkRText = wkRText;
     var txt = wkRText(topic, off);
     if (a.speak) {
       try {
-        var _sp = txt.split('\n');
-        /* 播报要点：标题 + 最佳个人 / 最佳小组 / 作业欠佳名单（长名单精简到 300 字内） */
-        var pick = [];
-        for (var i = 0; i < _sp.length; i++) {
-          if (/^一、|2\. 有未交|^四、|最佳个人|最佳小组|加油小组/.test(_sp[i])) pick.push(_sp[i]);
-        }
-        var speech = (pick.join('；') || txt).replace(/：/g, '。').slice(0, 300);
+        /* vT366 播报只取四档要点：待提升小组不报组员名单 */
+        var speech = (typeof wkRBroadcastText === 'function' ? wkRBroadcastText(off) : txt).slice(0, 600);
         var rN = doNotice({ text: speech, arrive: 'now', prio: '普通', tts: true });
         if (rN && rN.ok) txt = '（📢 语音播报已发出）\n' + txt;
       } catch (e) {}
