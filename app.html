@@ -21986,7 +21986,10 @@ var CLOUD_LOCALS_KEYS = ['seat_base_v1','seat_base_week','seat_data_v1','seat_fi
   /* vT349：每周分组快照（按周一日期存当时的座位组），随 locals 上云给教室桌面读历史周报 */
   'wb_wk_group_hist_v1',
   /* vT354：桌面灵宠权限（技能冷却四档分钟数 + 双击放大每天次数），图鉴后台配置 → 上云给教室桌面读 */
-  'wb_pet_rules_v1'];
+  'wb_pet_rules_v1',
+  /* vT367：云端灵宠素材映射表（免打包上线）——新增素材只更新云端这一键，三端读到即用，
+     不用重新打包/发版。结构 items[defId][stage]={idle,act,acts:[{label,f}]}，见 _sync_pet_anim_map.js。 */
+  'wb_pet_anim_map_v1'];
 /* 读/写本机"电脑侧数据最后同步时间" */
 function cloudLocalsAt(v){
   try{
@@ -22083,6 +22086,10 @@ function cloudApplyLocals(o){
       }catch(_e){ seatTouched = true; continue; }
     }
     try{ localStorage.setItem(k, kv[k]); n++ }catch(e){}
+    /* vT367 云端素材映射跟手：收到新映射立刻重画灵宠面板，无需刷新页面 */
+    if(k === 'wb_pet_anim_map_v1'){
+      try{ if(typeof ptRenderAll === 'function') ptRenderAll() }catch(e){}
+    }
     /* vT307 制度开关跟手：别的端切了 4/6 人制，本机 ACT_SYS 同步刷新（actLoad/actRender 随后按新制渲染） */
     if(k === 'seat_sys_v1'){
       try{ ACT_SYS = (kv[k]==='g4')?'g4':'g6' }catch(e){}
@@ -24042,9 +24049,9 @@ document.addEventListener('click',function(e){
   if(p.contains(e.target)||(b&&b.contains(e.target)))return;
   p.classList.remove('on');
 });
-var WB_VER_TAG = 'v366';
-var WB_MY_VER = '优化版 vT366 · 批量加减分与每周四档评价';
-var WB_BUILD_DATE = '12-08', WB_BUILD_NO = '2.6.349';
+var WB_VER_TAG = 'v367';
+var WB_MY_VER = '优化版 vT367 · 云端素材映射免打包上线';
+var WB_BUILD_DATE = '12-08', WB_BUILD_NO = '2.6.350';
 try{wbPaintVer()}catch(_){}   /* 2.6.60 解析到此处即刷新标题栏版本号 */
 function wbVerPutInline() { return WB_MY_VER; }   /* 发布标记：写回时挂在 doc 顶层 */
 function wbPaintVer(){
@@ -38143,17 +38150,52 @@ function cwInit(){
     gp071: { idle: 'petv3/s08.mp4', act: 'petv3/s10.mp4' },
     gp060: { idle: 'petv3/s12.mp4', act: 'petv3/s01.mp4' }
   };
+  /* vT367 云端素材映射（免打包上线）：网页从 locals.kv 同步来的 wb_pet_anim_map_v1 读取，
+     新增素材只更新云端这一键即可全端生效。写死的 PT_TEEN_ANIM 仅作老4只兜底。 */
+  var WB_PET_ANIM_MAP_KEY = 'wb_pet_anim_map_v1';
+  function wbPetAnimMap() {
+    try {
+      var raw = localStorage.getItem(WB_PET_ANIM_MAP_KEY);
+      if (!raw) return null;
+      var m = JSON.parse(raw);
+      return (m && m.items && typeof m.items === 'object') ? m : null;
+    } catch (e) { return null }
+  }
+  /* 云端条目 f 可能是绝对 CDN URL（新素材）或随包相对路径（老4只）；统一归一。
+     plain=降级源：jsDelivr @commit → Pages 同源直连；相对路径沿用 PT_CODEX_BASE。 */
+  function wbAnimSrc(f, plain) {
+    if (!f) return '';
+    if (/^https?:\/\//i.test(f)) {
+      return plain
+        ? f.replace(/^https:\/\/(?:testingcf|fastly|cdn)\.jsdelivr\.net\/gh\/Purainlone\/workbench-test@[^/]+\//i, 'https://purainlone.github.io/workbench-test/')
+        : f;
+    }
+    return (plain ? PT_CODEX_BASE : PT_ANIM_CDN) + f + '?' + PT_ANIM_Q;
+  }
   function ptTeenAnimUrl(p, stage, kind, plain) {
-    if (stage !== 'teen') return '';
+    if (stage !== 'teen' && stage !== 'adult') return '';
     /* vT341 修复：品种编号在 defId（真实数据 gp014），实例 id 是 p_xxxxxxxx，用 slice(-3) 拼 gp560 永远匹配不上。
        defId 兼容 gp014 / 014 两种写法；最后回退老式 id=gp014。 */
     var raw = String((p && p.defId) || '');
     var keys = [raw, raw && !/^gp/i.test(raw) ? 'gp' + raw : '', 'gp' + String((p && p.id) || '').slice(-3)];
+    var M = wbPetAnimMap(), ki;
+    /* 1) 云端映射优先（teen / adult 两段都读；act 缺省取 acts[0]） */
+    if (M) {
+      for (ki = 0; ki < keys.length; ki++) {
+        var e = M.items[keys[ki]]; if (!e) continue;
+        var se = e[stage]; if (!se) continue;
+        var f = (kind === 'act')
+          ? (se.act || (se.acts && se.acts[0] && se.acts[0].f) || '')
+          : (se.idle || '');
+        if (f) return wbAnimSrc(f, plain);
+      }
+    }
+    /* 2) 兜底：写死的老4只（仅 teen） */
+    if (stage !== 'teen') return '';
     var it = null;
-    for (var ki = 0; ki < keys.length; ki++) { if (PT_TEEN_ANIM[keys[ki]]) { it = PT_TEEN_ANIM[keys[ki]]; break; } }
+    for (ki = 0; ki < keys.length; ki++) { if (PT_TEEN_ANIM[keys[ki]]) { it = PT_TEEN_ANIM[keys[ki]]; break; } }
     var rel = it && (kind === 'act' ? it.act : it.idle);
-    if (!rel) return '';
-    return (plain ? PT_CODEX_BASE : PT_ANIM_CDN) + rel + '?' + PT_ANIM_Q;
+    return rel ? wbAnimSrc(rel, plain) : '';
   }
   function ptTeenAnimBtn(v) {
     try { return v && v.parentNode && v.parentNode.querySelector ? v.parentNode.querySelector('.pt-vact') : null; }
@@ -39795,7 +39837,16 @@ function cwInit(){
       codexPool: codexPool, codexPets: codexPets,
       weekly: weekly, weeklyFrom: lim14,
       guard: guardSnap,   /* vT270 班级玫瑰：全班累计积分 + 五阶段阈值 */
-      ptFlow: ptFlowMap   /* vT262 家长端积分流水（按姓名分组，随加密块下发各自孩子的） */
+      ptFlow: ptFlowMap,  /* vT262 家长端积分流水（按姓名分组，随加密块下发各自孩子的） */
+      /* vT367 云端灵宠素材映射：随快照下发，家长端据此播动态视频（新增素材免重打包）。
+         从本机由 locals 同步来的 wb_pet_anim_map_v1 读整份对象；没有则留空，家长端回退旧4只。 */
+      petAnimMap: (function () {
+        try {
+          var raw = localStorage.getItem('wb_pet_anim_map_v1');
+          var m = raw ? JSON.parse(raw) : null;
+          return (m && m.items) ? m : null;
+        } catch (e) { return null }
+      })()
     };
   }
 
