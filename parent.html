@@ -436,7 +436,7 @@
 
   var GITEE = 'https://gitee.com/api/v5';
   var SNAP = 'wb_parent_snap.json';
-  var PA_PAGE_VER = 'v266';   /* v266：家长端读云端素材映射，新增灵宠素材免重打包即可播动态视频（含成年态） */
+  var PA_PAGE_VER = 'v267';   /* v267：灵宠三阶段图换手抠无白边版（336张，CX_Q v=122） */
   try { window.PA_PAGE_VER = PA_PAGE_VER; } catch (e) {}
   var K_ACCESS = 'wb_pa_access', K_NAME = 'wb_pa_name', K_CODE = 'wb_pa_code', K_PEND = 'wb_pa_pending';
 
@@ -837,12 +837,12 @@
 
   /* ---------- 图鉴图源（与小程序 codeximg.js 一致的三级回退） ---------- */
   var MIRRORS = [
-    'https://testingcf.jsdelivr.net/gh/Purainlone/workbench-test@766fad806f3943230d54a46145ca318a5ee10acf/',
-    'https://fastly.jsdelivr.net/gh/Purainlone/workbench-test@766fad806f3943230d54a46145ca318a5ee10acf/',
+    'https://testingcf.jsdelivr.net/gh/Purainlone/workbench-test@d0a52d648c713f5dfa951d57bec9a512568bd962/',
+    'https://fastly.jsdelivr.net/gh/Purainlone/workbench-test@d0a52d648c713f5dfa951d57bec9a512568bd962/',
     'https://purainlone.github.io/workbench-test/'
   ];
   /* vT116：卡面换血后 CDN 主源仍缓存旧图，URL 加版本号强制回源 */
-  var CX_Q = 'v=121';
+  var CX_Q = 'v=122';
   function cxUrl(b, rel) { return b + rel + (rel.indexOf('?') >= 0 ? '&' : '?') + CX_Q; }
   /* v261 家长端灵宠动态：与网页 vT360 同一批幼年态素材（白底抠图 MP4）。
      主源 jsDelivr 固定 commit，Pages 直连做降级；没有素材的灵宠继续用静态图。 */
