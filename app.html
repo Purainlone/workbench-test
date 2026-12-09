@@ -24049,9 +24049,9 @@ document.addEventListener('click',function(e){
   if(p.contains(e.target)||(b&&b.contains(e.target)))return;
   p.classList.remove('on');
 });
-var WB_VER_TAG = 'v368';
-var WB_MY_VER = '优化版 vT368 · 灵宠三阶段图换手抠无白边版';
-var WB_BUILD_DATE = '12-09', WB_BUILD_NO = '2.6.351';
+var WB_VER_TAG = 'v369';
+var WB_MY_VER = '优化版 vT369 · 71鹓雏成年态换展翅版';
+var WB_BUILD_DATE = '12-09', WB_BUILD_NO = '2.6.352';
 try{wbPaintVer()}catch(_){}   /* 2.6.60 解析到此处即刷新标题栏版本号 */
 function wbVerPutInline() { return WB_MY_VER; }   /* 发布标记：写回时挂在 doc 顶层 */
 function wbPaintVer(){
@@ -38130,8 +38130,8 @@ function cwInit(){
      之前后台图鉴一片空白/发灰，图片加载失败也是原因之一。 */
   var PT_CODEX_BASE = 'https://purainlone.github.io/workbench-test/';
   var PT_CODEX_MIRRORS = [
-    'https://testingcf.jsdelivr.net/gh/Purainlone/workbench-test@d0a52d648c713f5dfa951d57bec9a512568bd962/',
-    'https://fastly.jsdelivr.net/gh/Purainlone/workbench-test@d0a52d648c713f5dfa951d57bec9a512568bd962/',
+    'https://testingcf.jsdelivr.net/gh/Purainlone/workbench-test@e67c3ad5350271f92839996c991ff8306b856315/',
+    'https://fastly.jsdelivr.net/gh/Purainlone/workbench-test@e67c3ad5350271f92839996c991ff8306b856315/',
     PT_CODEX_BASE
   ];
   /* vT330 灵宠幼年态动态素材试点：只放已完成的 3 只；常态循环在进面板时原位播放。
@@ -38275,7 +38275,7 @@ function cwInit(){
      故镜像源锁定到含新卡的 commit；换卡面时同步改这里的 SHA 与 PT_CX_Q。
      卡面 URL 再加版本参数（最长 12h），
      给候选 URL 加版本参数，CDN 当作全新资源回源，保证立刻看到新图。 */
-  var PT_CX_Q = 'v=124';   /* 12-09 三阶段全部换手抠白底转透明版（336张，无白边），换图必须改这个键 */
+  var PT_CX_Q = 'v=125';   /* 12-09 三阶段全部换手抠白底转透明版（336张，无白边），换图必须改这个键 */
   function ptCxUrl(b, rel) { return b + rel + (rel.indexOf('?') >= 0 ? '&' : '?') + PT_CX_Q; }
   /* vT78 隐藏/典藏卡优先加载动态卡面 codeximg/NNN.gif（vT78 生成的光效版），
      404 时按候选顺序自动回落静态 png；普通卡不产生多余请求。 */
