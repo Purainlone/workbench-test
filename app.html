@@ -2084,7 +2084,7 @@ html[data-theme] .as-subj-select{background:var(--th-light)!important;color:var(
   <!-- ============ 作业登记 ============ -->
   <section class="section" id="s-hw">
     <h2>作业登记 <span style="font-size:13px;font-weight:400;color:#2d8f63;background:#e8f4ee;border-radius:8px;padding:2px 10px;vertical-align:middle">班主任兼语文</span> <span id="hwWeekTip" style="font-size:12px;font-weight:400;color:#6b7f74;background:#f4f7f5;border:1px solid #e3ede7;border-radius:8px;padding:2px 9px;vertical-align:middle;margin-left:6px;letter-spacing:.3px"></span></h2>
-    <div class="sub">布置作业的科目可选 <b>语文 / 道德与法治 / 班务</b>（班务用于布置班级任务） · 先选等级 优秀 / 不错 / 合格 / 欠佳 / 补交，再点格子给学生涂色 · 优秀 +2 分，不错 +1 分，合格 0 分，欠佳 −1 分，补交 −1 分 · 登记实时同步到资料库，积分自动累计到学生管理<br><b style="color:#7a4a12">作文（三次登记）</b>：一次生成三列 —— 第1次「收齐」只记 已交 / 未交；第2次「批改」记 优秀 / 不错 / 修改 / 重写 / 未交；第3次「修改后」记 优秀 / 合格 / 未交，<b>第2次评为优秀的同学自动免登记</b>（第3次显示「免」）。各端未交名单按当前这一列自动汇总。</div>
+    <div class="sub">布置作业的科目可选 <b>语文 / 道德与法治 / 班务</b>（班务用于布置班级任务） · 先选等级 优秀 / 不错 / 合格 / 欠佳 / 补交，再点格子给学生涂色 · 优秀 +2 分，不错 +1 分，合格 0 分，欠佳 −1 分，补交 −1 分 · 登记实时同步到资料库，积分自动累计到学生管理<br><b style="color:#7a4a12">作文（三次登记）</b>：一次生成三列 —— 第1次「收齐」只记 已交 / 未交；第2次「批改」记 优秀 / 不错 / 修改 / 重写 / 未交；第3次「修改后」记 优秀 / 合格 / 欠佳 / 超时未交 / 未交，<b>第2次评为优秀或不错的同学第3次自动记「合格」</b>（无需再逐个点）。各端未交名单按当前这一列自动汇总。</div>
     <div class="rcmode browse" id="hwMode">
       <span id="hwModeTxt">👀 浏览模式 · 格子只读，不会误改</span>
       <button class="btn2 sm primary" id="hwModeBtn" onclick="toggleHWMode()">✍️ 开始登记</button>
@@ -15969,18 +15969,19 @@ function rcClearAll(){
 var HW_DB='fCfl0cuMIVzFDi0iDuAEv2';
 var GA_DB='6WdxjXnbbwiitPJTmlS55m';
 var ST_DB='2mthbbHsJeABzmnerNt6sK';
-var HW_SCORE={'优':2,'良':1,'中':0,'差':-1,'补':-1,'超时未交':-2,'未交':0,'已交':0,'修改':0,'重写':0,'免登记':0};   /* 2.6.35 四级赋分 + 超时未交；vT154 + 补交（与欠佳同为 −1）；vT306 + 未交（0 分，与超时未交并列，均算未交作业）；vT317 + 作文三次登记专用 已交/修改/重写/免登记（均 0 分） */
-var HW_CLS={'优':'g','良':'y','中':'z','差':'r','补':'p','超时未交':'x','未交':'u','已交':'e','修改':'m','重写':'w','免登记':'f'};
-var HW_MARK={'优':'优秀','良':'不错','中':'合格','差':'欠佳','补':'补交','超时未交':'✕','未交':'未交','已交':'已交','修改':'修改','重写':'重写','免登记':'免'};
+var HW_SCORE={'优':2,'良':1,'中':0,'差':-1,'补':-1,'超时未交':-2,'未交':0,'已交':0,'修改':0,'重写':0,'免登记':0};   /* 2.6.35 四级赋分 + 超时未交；vT154 + 补交（与欠佳同为 −1）；vT306 + 未交（0 分，与超时未交并列，均算未交作业）；vT317 + 作文三次登记专用 已交/修改/重写/免登记（均 0 分）；vT370 第3次加 欠佳−1 / 超时未交−2 */
+var HW_CLS={'优':'g','良':'y','中':'z','差':'r','补':'p','超时未交':'x','未交':'u','已交':'e','修改':'m','重写':'w','免登记':'z'};
+var HW_MARK={'优':'优秀','良':'不错','中':'合格','差':'欠佳','补':'补交','超时未交':'✕','未交':'未交','已交':'已交','修改':'修改','重写':'重写','免登记':'合格'};
 /* vT146 作业等级改名：界面统一叫 优秀 / 不错 / 合格 / 欠佳，
    但数据表「等级」是飞书单选字段，历史记录与积分/统计都以 优良中差 为键，
    所以只做「显示名映射 + 新词输入归一化」，绝不改存储值。 */
-var HW_LV_NAME={'优':'优秀','良':'不错','中':'合格','差':'欠佳','补':'补交','超时未交':'超时未交','未交':'未交','已交':'已交','修改':'修改','重写':'重写','免登记':'免登记'};
+var HW_LV_NAME={'优':'优秀','良':'不错','中':'合格','差':'欠佳','补':'补交','超时未交':'超时未交','未交':'未交','已交':'已交','修改':'修改','重写':'重写','免登记':'合格'};
 var HW_LV_ALIAS={'优秀':'优','不错':'良','合格':'中','欠佳':'差','补交':'补'};
 /* vT317 作文三次登记：三个阶段各自只允许一组等级（键 0 = 普通作业）。
-   第1次收齐（vT325 加 补交−1/超时−2）；第2次批改（优秀/不错/修改/重写/未交）；第3次修改后（优秀/合格/未交）。
-   「免登记」不提供给老师手动点，只由「第2次优秀」自动写入第3次列。 */
-var HW_LV_SET={0:['优','良','中','差','补','超时未交','未交'],1:['已交','补','超时未交','未交'],2:['优','良','修改','重写','未交'],3:['优','中','未交']};
+   第1次收齐（vT325 加 补交−1/超时−2）；第2次批改（优秀/不错/修改/重写/未交）；
+   第3次修改后（vT370 加 欠佳−1/超时未交−2）：优秀/合格/欠佳/超时未交/未交。
+   「免登记」不提供给老师手动点，只由「第2次优秀或不错」自动写入第3次列（vT370 显示名改「合格」）。 */
+var HW_LV_SET={0:['优','良','中','差','补','超时未交','未交'],1:['已交','补','超时未交','未交'],2:['优','良','修改','重写','未交'],3:['优','中','差','超时未交','未交']};
 var HW_LV_LABEL={'优':'优秀 +2','良':'不错 +1','中':'合格 0','差':'欠佳 −1','补':'补交 −1','超时未交':'超时 −2','未交':'未交 0','已交':'已交 0','修改':'修改 0','重写':'重写 0','免登记':'免登记'};
 /* 算「已交」的档位（未交不计）；作文各阶段三个档位都算已交 */
 var HW_DONE_LV=['优','良','中','差','补','超时未交','已交','修改','重写','免登记'];
@@ -16891,12 +16892,13 @@ function hwBatchFill(){
   var keep=parseInt(cur,10);
   if(isFinite(keep)&&keep>=0&&keep<items.length)sel.value=String(keep);
 }
-/* ===== vT317 作文第2次「优秀」→ 第3次自动「免登记」 =====
-   规则：第3次收上来只改错，第2次已判优秀的不用再交。
-   · 第2次点优秀 → 第3次列该生自动写一条「免登记」（0 分，有记录 = 已交，各端未交名单都不会算他）
-   · 第2次改判非优秀 / 取消 → 撤掉第3次那条免登记（第3次已由老师手工登了别的等级就不动）
-   · 绝不覆盖第3次已有记录，避免老师先登第3次再补改第2次时把结果冲掉 */
-function hwEssayFreeSync(name,item,isExcellent){
+/* ===== vT317 作文第2次「优秀/不错」→ 第3次自动「合格」 =====
+   规则（vT370 放宽）：第3次收上来只改错，第2次已判优秀或不错的不用再改。
+   · 第2次点优秀/不错 → 第3次列该生自动写一条「免登记」内部标记（界面显示「合格」，0 分，有记录 = 已交，各端未交名单都不会算他）
+   · 第2次改判为修改/重写/未交 / 取消 → 撤掉第3次那条自动合格（第3次已由老师手工登了别的等级就不动）
+   · 绝不覆盖第3次已有记录，避免老师先登第3次再补改第2次时把结果冲掉
+   内部仍存「免登记」键（不改数据结构、不改历史记录），只把显示名映射成「合格」，这样撤销判定精确、不误伤老师手登的合格 */
+function hwEssayFreeSync(name,item,isGood){
   var st=hwEssayStage(item&&item.name);
   if(st!==2||!dbReady||!db)return Promise.resolve(false);
   var n3=hwEssayStageName(item.name,3);
@@ -16905,7 +16907,7 @@ function hwEssayFreeSync(name,item,isExcellent){
   var m=hwMapRows();
   var had=m[hwKey(name,it3)];
   var lv3=had?hwLvNorm(fval(had,'等级')):'';
-  if(isExcellent){
+  if(isGood){
     if(had)return Promise.resolve(false);   /* 已有记录（免登记或老师手登）都不覆盖 */
     return db.addRecord({databaseId:HW_DB,properties:{
       '日期':{date:hwDateOnly(it3.date)||ymd(new Date())},
@@ -16966,7 +16968,7 @@ function hwBatchRun(item,plan,okMsg){
       hwSubjSet(item.name,item.date,item.subject||'语文');
       hwTomDropRec(x.name,item.name,item.date);
       hwStampWebWrite(x.name,item,HW_LV,HW_SCORE[HW_LV],'');   /* vT305 */
-      if(hwEssayStage(item.name)===2&&hwLvNorm(HW_LV)==='优')return hwEssayFreeSync(x.name,item,true);   /* vT317 批量优秀 → 第3次免登记 */
+      if(hwEssayStage(item.name)===2&&(hwLvNorm(HW_LV)==='优'||hwLvNorm(HW_LV)==='良'))return hwEssayFreeSync(x.name,item,true);   /* vT370 批量优秀/不错 → 第3次自动合格 */
       return true;
     });
   });
@@ -17346,9 +17348,10 @@ function hwToggleCell(td,name,item){
       setTimeout(function(){try{renderHome()}catch(e){}},0);
       try{wbPushNow()}catch(e){}   /* vT210 秒级上云：作业登记写完立即推 Gitee + 通知桌面 */
     };
-    /* vT317 第2次列：优秀 → 第3次自动写「免登记」；改判非优秀/取消 → 撤掉那条免登记 */
+    /* vT370 第2次列：优秀/不错 → 第3次自动写「合格」；改判为修改/重写/未交或取消 → 撤掉那条自动合格 */
     if(st===2){
-      hwEssayFreeSync(name,item,!isCancel&&hwLvNorm(HW_LV)==='优').then(after,function(){after()});
+      var _good=(hwLvNorm(HW_LV)==='优'||hwLvNorm(HW_LV)==='良');
+      hwEssayFreeSync(name,item,!isCancel&&_good).then(after,function(){after()});
     }else{
       after();
     }
@@ -17565,9 +17568,11 @@ function hwRenderStat(stu,m,items){
       card.appendChild(el('b',null,c['修改']||0));card.appendChild(document.createTextNode(' 修改 · '));
       card.appendChild(el('b',null,c['重写']||0));card.appendChild(document.createTextNode(' 重写'));
     }else if(_st===3){
+      /* vT370：中(手登合格) + 免登记(第2次优/良自动合格) 合并显示「合格」 */
       card.appendChild(el('b',null,c['优']||0));card.appendChild(document.createTextNode(' 优秀 · '));
-      card.appendChild(el('b',null,c['中']||0));card.appendChild(document.createTextNode(' 合格'));
-      if(c['免登记']){card.appendChild(document.createTextNode(' · '));card.appendChild(el('b',null,c['免登记']));card.appendChild(document.createTextNode(' 免登记'))}
+      card.appendChild(el('b',null,(c['中']||0)+(c['免登记']||0)));card.appendChild(document.createTextNode(' 合格 · '));
+      card.appendChild(el('b',null,c['差']||0));card.appendChild(document.createTextNode(' 欠佳 · '));
+      card.appendChild(el('b',null,c['超时未交']||0));card.appendChild(document.createTextNode(' 超时未交'));
     }else{
       card.appendChild(el('b',null,c['优']||0));card.appendChild(document.createTextNode(' 优秀 · '));
       card.appendChild(el('b',null,c['良']||0));card.appendChild(document.createTextNode(' 不错 · '));
@@ -24049,9 +24054,9 @@ document.addEventListener('click',function(e){
   if(p.contains(e.target)||(b&&b.contains(e.target)))return;
   p.classList.remove('on');
 });
-var WB_VER_TAG = 'v369';
-var WB_MY_VER = '优化版 vT369 · 71鹓雏成年态换展翅版';
-var WB_BUILD_DATE = '12-09', WB_BUILD_NO = '2.6.352';
+var WB_VER_TAG = 'v370';
+var WB_MY_VER = '优化版 vT370 · 作文三次登记改版';
+var WB_BUILD_DATE = '12-10', WB_BUILD_NO = '2.6.353';
 try{wbPaintVer()}catch(_){}   /* 2.6.60 解析到此处即刷新标题栏版本号 */
 function wbVerPutInline() { return WB_MY_VER; }   /* 发布标记：写回时挂在 doc 顶层 */
 function wbPaintVer(){
