@@ -1104,6 +1104,7 @@ table.sct td .del:hover{color:#c2410c}
 .hwlv button.on.m{background:#0e9f9f}   /* vT317 第2次「修改」；vT331 改青色，避免与「良/不错」同黄混淆 */
 .hwlv button.on.w{background:#dc2626}   /* vT317 第2次「重写」 */
 .hwlv button.on.f{background:#94a3b8}   /* vT317 第3次「免登记」 */
+.hwlv button.on.q{background:#5b8fa8}   /* vT377 请假（0 分，蓝灰，与未交灰/达标蓝区分） */
 table.hw{border-collapse:separate;border-spacing:0;font-size:13px;width:100%}
 table.hw th,table.hw td{border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:0;text-align:center}
 table.hw th{background:#eaf5ef;font-weight:600;padding:8px 6px;position:sticky;top:0;z-index:3;white-space:nowrap;min-width:74px}
@@ -1121,7 +1122,7 @@ table.hw td.spacer,table.hw th.spacer{border-right:0;border-bottom:1px solid var
 table.hw td.nm{position:sticky;left:0;z-index:2;background:#fff;text-align:left;padding:0 10px;white-space:nowrap;width:112px;min-width:112px;max-width:112px;overflow:hidden;text-overflow:ellipsis}
 table.hw tbody tr:nth-child(even) td.nm{background:#fafcfb}
 table.hw td.cell{height:38px;cursor:pointer;position:relative;background:#fff}
-table.hw td.cell:not(.g):not(.y):not(.r):not(.z):not(.p):not(.x):not(.u):not(.e):not(.m):not(.w):not(.f):after{content:"";position:absolute;inset:7px;border:1px dashed #d5e5dd;border-radius:5px}
+table.hw td.cell:not(.g):not(.y):not(.r):not(.z):not(.p):not(.x):not(.u):not(.e):not(.m):not(.w):not(.f):not(.q):after{content:"";position:absolute;inset:7px;border:1px dashed #d5e5dd;border-radius:5px}
 table.hw td.cell:hover{box-shadow:inset 0 0 0 1px #a9d9bf}
 table.hw td.cell .mk{font-size:11px;letter-spacing:-.5px;font-weight:800;line-height:1;display:block;color:#fff}   /* vT146 两字等级名 */
 table.hw td.cell.g{background:#1a9c5b}
@@ -1140,12 +1141,14 @@ table.hw td.cell.m{background:#0e9f9f}   /* vT317 修改；vT332 改青底，与
 table.hw td.cell.w{background:#dc2626}   /* vT317 重写 = 红底 */
 table.hw td.cell.f{background:#eef2f6}   /* vT317 免登记 = 浅灰蓝底，虚线不再显示 */
 table.hw td.cell.f .mk{color:#64748b}
+table.hw td.cell.q{background:#dceaf1}   /* vT377 请假 = 蓝灰底深蓝字，不算未交 */
+table.hw td.cell.q .mk{color:#2c5d75}
 table.hw td.cell.busy{opacity:.5;cursor:progress}
 table.hw td.sum{background:#f7fbf9;font-weight:700;color:var(--primary);width:56px}
 /* 浏览模式：作业格子只读，不响应点击，避免翻名单时误涂 */
 table.hw.viewonly td.cell{cursor:default}
 table.hw.viewonly td.cell:hover{box-shadow:none}
-table.hw.viewonly td.cell:not(.g):not(.y):not(.r):not(.z):not(.p):not(.x):not(.u):not(.e):not(.m):not(.w):not(.f):after{border-color:#eef4f1}
+table.hw.viewonly td.cell:not(.g):not(.y):not(.r):not(.z):not(.p):not(.x):not(.u):not(.e):not(.m):not(.w):not(.f):not(.q):after{border-color:#eef4f1}
 /* 浏览模式时等级按钮置灰，提示先开始登记 */
 .hwlv.dim{opacity:.45;pointer-events:none}
 .hwstat{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:10px;font-size:12.5px}
@@ -2084,7 +2087,7 @@ html[data-theme] .as-subj-select{background:var(--th-light)!important;color:var(
   <!-- ============ 作业登记 ============ -->
   <section class="section" id="s-hw">
     <h2>作业登记 <span style="font-size:13px;font-weight:400;color:#2d8f63;background:#e8f4ee;border-radius:8px;padding:2px 10px;vertical-align:middle">班主任兼语文</span> <span id="hwWeekTip" style="font-size:12px;font-weight:400;color:#6b7f74;background:#f4f7f5;border:1px solid #e3ede7;border-radius:8px;padding:2px 9px;vertical-align:middle;margin-left:6px;letter-spacing:.3px"></span></h2>
-    <div class="sub">布置作业的科目可选 <b>语文 / 道德与法治 / 班务</b>（班务用于布置班级任务） · 先选等级 优秀 / 不错 / 合格 / 欠佳 / 补交，再点格子给学生涂色 · 优秀 +2 分，不错 +1 分，合格 0 分，欠佳 −1 分，补交 −1 分 · 登记实时同步到资料库，积分自动累计到学生管理<br><b style="color:#7a4a12">作文（三次登记）</b>：一次生成三列 —— 第1次「收齐」只记 已交 / 未交；第2次「批改」记 优秀 / 不错 / 修改 / 重写 / 未交；第3次「修改后」记 优秀 / 合格 / 欠佳 / 超时未交 / 未交，<b>第2次评为优秀或不错的同学第3次自动记「合格」</b>（无需再逐个点）。各端未交名单按当前这一列自动汇总。</div>
+    <div class="sub">布置作业的科目可选 <b>语文 / 道德与法治 / 班务</b>（班务用于布置班级任务） · 先选等级 优秀 / 不错 / 合格 / 欠佳 / 补交，再点格子给学生涂色 · 优秀 +2 分，不错 +1 分，合格 0 分，欠佳 −1 分，补交 −1 分 · 登记实时同步到资料库，积分自动累计到学生管理<br><b style="color:#7a4a12">作文（三次登记）</b>：一次生成三列 —— 第1次「收齐」只记 已交 / 未交；第2次「批改」记 优秀 / 不错 / 修改 / 重写 / 未交；第3次「修改后」记 优秀 / 合格 / 欠佳 / 超时未交 / 未交，<b>第2次评为优秀或不错的同学第3次自动记「合格」</b>（无需再逐个点）。各端未交名单按当前这一列自动汇总<br><b style="color:#2c5d75">「请假」</b>：不扣分、不计入完成率分母、不进未交名单与待提升；教室桌面「播报提醒」里有专门的请假学生作业提醒。</div>
     <div class="rcmode browse" id="hwMode">
       <span id="hwModeTxt">👀 浏览模式 · 格子只读，不会误改</span>
       <button class="btn2 sm primary" id="hwModeBtn" onclick="toggleHWMode()">✍️ 开始登记</button>
@@ -2112,6 +2115,7 @@ html[data-theme] .as-subj-select{background:var(--th-light)!important;color:var(
   <button data-lv="补" onclick="hwSetLv('补')">补交 −1</button>
   <button data-lv="超时未交" onclick="hwSetLv('超时未交')">超时 −2</button>
   <button data-lv="未交" onclick="hwSetLv('未交')">未交 0</button>
+  <button data-lv="请假" onclick="hwSetLv('请假')" title="请假：不扣分、不计入完成率、不进未交名单">请假</button>
 </div>
       <select id="hwSubj" title="这一列作业的科目：语文 / 道德与法治 / 班务（班务用于班级任务）" style="font-size:12px;font-weight:700;color:#2d5a45;background:#e8f4ee;border:1px solid #c9e2d3;border-radius:8px;padding:8px 10px;flex-shrink:0;font-family:inherit;cursor:pointer">
         <option value="语文">语文</option>
@@ -15973,20 +15977,21 @@ var HW_DB='fCfl0cuMIVzFDi0iDuAEv2';
 var GA_DB='6WdxjXnbbwiitPJTmlS55m';
 var ST_DB='2mthbbHsJeABzmnerNt6sK';
 var HW_SCORE={'优':2,'良':1,'中':0,'差':-1,'补':-1,'超时未交':-2,'未交':0,'已交':0,'修改':0,'重写':0,'免登记':0};   /* 2.6.35 四级赋分 + 超时未交；vT154 + 补交（与欠佳同为 −1）；vT306 + 未交（0 分，与超时未交并列，均算未交作业）；vT317 + 作文三次登记专用 已交/修改/重写/免登记（均 0 分）；vT370 第3次加 欠佳−1 / 超时未交−2 */
-var HW_CLS={'优':'g','良':'y','中':'z','差':'r','补':'p','超时未交':'x','未交':'u','已交':'e','修改':'m','重写':'w','免登记':'z'};
+var HW_CLS={'优':'g','良':'y','中':'z','差':'r','补':'p','超时未交':'x','未交':'u','已交':'e','修改':'m','重写':'w','免登记':'z','请假':'q'};
 var HW_MARK={'优':'优秀','良':'不错','中':'合格','差':'欠佳','补':'补交','超时未交':'✕','未交':'未交','已交':'已交','修改':'修改','重写':'重写','免登记':'合格'};
 /* vT146 作业等级改名：界面统一叫 优秀 / 不错 / 合格 / 欠佳，
    但数据表「等级」是飞书单选字段，历史记录与积分/统计都以 优良中差 为键，
    所以只做「显示名映射 + 新词输入归一化」，绝不改存储值。 */
-var HW_LV_NAME={'优':'优秀','良':'不错','中':'合格','差':'欠佳','补':'补交','超时未交':'超时未交','未交':'未交','已交':'已交','修改':'修改','重写':'重写','免登记':'合格'};
-var HW_LV_ALIAS={'优秀':'优','不错':'良','合格':'中','欠佳':'差','补交':'补'};
+var HW_LV_NAME={'优':'优秀','良':'不错','中':'合格','差':'欠佳','补':'补交','超时未交':'超时未交','未交':'未交','已交':'已交','修改':'修改','重写':'重写','免登记':'合格','请假':'请假'};
+var HW_LV_ALIAS={'优秀':'优','不错':'良','合格':'中','欠佳':'差','补交':'补','请假':'请假'};
 /* vT317 作文三次登记：三个阶段各自只允许一组等级（键 0 = 普通作业）。
    第1次收齐（vT325 加 补交−1/超时−2）；第2次批改（优秀/不错/修改/重写/未交）；
    第3次修改后（vT370 加 欠佳−1/超时未交−2）：优秀/合格/欠佳/超时未交/未交。
-   「免登记」不提供给老师手动点，只由「第2次优秀或不错」自动写入第3次列（vT370 显示名改「合格」）。 */
-var HW_LV_SET={0:['优','良','中','差','补','超时未交','未交'],1:['已交','补','超时未交','未交'],2:['优','良','修改','重写','未交'],3:['优','中','差','超时未交','未交']};
-var HW_LV_LABEL={'优':'优秀 +2','良':'不错 +1','中':'合格 0','差':'欠佳 −1','补':'补交 −1','超时未交':'超时 −2','未交':'未交 0','已交':'已交 0','修改':'修改 0','重写':'重写 0','免登记':'免登记'};
-/* 算「已交」的档位（未交不计）；作文各阶段三个档位都算已交 */
+   「免登记」不提供给老师手动点，只由「第2次优秀或不错」自动写入第3次列（vT370 显示名改「合格」）。
+   vT377：四个阶段统一加「请假」——不扣分、不计入完成率/优良率分母、不进未交名单与待提升。 */
+var HW_LV_SET={0:['优','良','中','差','补','超时未交','未交','请假'],1:['已交','补','超时未交','未交','请假'],2:['优','良','修改','重写','未交','请假'],3:['优','中','差','超时未交','未交','请假']};
+var HW_LV_LABEL={'优':'优秀 +2','良':'不错 +1','中':'合格 0','差':'欠佳 −1','补':'补交 −1','超时未交':'超时 −2','未交':'未交 0','已交':'已交 0','修改':'修改 0','重写':'重写 0','免登记':'免登记','请假':'请假'};
+/* 算「已交」的档位（未交不计）；作文各阶段三个档位都算已交。请假不在其中（不计分母、不算已交） */
 var HW_DONE_LV=['优','良','中','差','补','超时未交','已交','修改','重写','免登记'];
 /* vT306 未交判据：无登记记录 = 未交；登记等级为「未交」也 = 未交；「超时未交」仍单列 */
 function hwIsUndoneLv(lv){var k=hwLvNorm(lv);return k==='未交';}
@@ -16808,7 +16813,7 @@ function hwSyncLvCloud(){
     setTimeout(function(){hwLoadLvSchema(function(){hwSyncLvCloud()})},3000);   /* 带间隔的有限重试 */
     return;
   }
-  var need=['超时未交','未交','已交','修改','重写','免登记'].filter(function(t){return HW_LV_SCHEMA.indexOf(t)<0});
+  var need=['超时未交','未交','已交','修改','重写','免登记','请假'].filter(function(t){return HW_LV_SCHEMA.indexOf(t)<0});
   if(!need.length)return;   /* 云端已存在，跳过 */
   var opts=HW_LV_SCHEMA.concat(need);
   db.updateField({
@@ -17552,7 +17557,9 @@ function hwRenderStat(stu,m,items){
     /* vT306 未交 = 无登记 或 登记为「未交」（两者合并显示）；超时未交仍单列。
        vT317 未交人数 = 总数 − 所有"已交"档位（未交档位不算已交，故不在减数里）。 */
     var doneN=0;HW_DONE_LV.forEach(function(k){doneN+=(c[k]||0)});
-    var undone=stu.length-doneN;
+    /* vT377 请假不计入应交分母、不算未交：从待登记人数里剔除 */
+    var leaveN=(c['请假']||0);
+    var undone=stu.length-doneN-leaveN;
     var _st=hwEssayStage(it.name);
     var card=el('div','pill b');
     card.style.fontWeight='400';
@@ -17588,6 +17595,7 @@ function hwRenderStat(stu,m,items){
       }
     }
     if(undone)card.appendChild(document.createTextNode(' · 未交 '+undone));   /* vT306 原「待登记」改「未交」：含无登记 + 登记为未交 */
+    if(leaveN){card.appendChild(document.createTextNode(' · 请假 '));card.appendChild(el('b',null,leaveN));}   /* vT377 请假单列，不计分母 */
     host.appendChild(card);
   });
 }
@@ -18694,6 +18702,13 @@ function clsSyncFromData(){
 function flowClass(reason, score, source){
   var v=Number(score)||0, rs=String(reason==null?'':reason);
   var consumeKw=/启灵图鉴|成长灵宠|灵宠|抽卡|抽奖|喂养|进化|米饭|胡萝卜/;
+  /* vT377 修复：灵宠「半价回收」退回的分是正分，之前因 v<0 条件漏判，被 flowClass
+     归到 rwOther（其他奖励），于是周报「手动奖励 / 最佳个人其他奖励」把回收款当成了老师奖励。
+     回收/退款本质是消费的冲销，不是奖励：正分 + 灵宠 + 回收/退回/退款关键词 → 归 consume(rsRefund)，
+     与负分消费一样不进手动奖励统计；桌面端 weeklyCalc 早有 /灵宠|启灵图鉴/ 排除，这里补齐网页端同口径。 */
+  if(v>0&&consumeKw.test(rs)&&/回收|退回|退款|返/.test(rs)){
+    return {c:'consume',s:'csRefund',sub:'回收退款'};
+  }
   if(v<0&&consumeKw.test(rs)){
     var feed=/喂养|米饭|胡萝卜|进化/.test(rs);
     return {c:'consume',s:feed?'csFeed':'csDraw',sub:feed?'喂养':'抽奖'};
@@ -24057,9 +24072,9 @@ document.addEventListener('click',function(e){
   if(p.contains(e.target)||(b&&b.contains(e.target)))return;
   p.classList.remove('on');
 });
-var WB_VER_TAG = 'v376';
-var WB_MY_VER = '优化版 vT376 · 家长端技能修复';
-var WB_BUILD_DATE = '12-10', WB_BUILD_NO = '2.6.359';
+var WB_VER_TAG = 'v377';
+var WB_MY_VER = '优化版 vT377 · 请假登记/显示/播报 + 回收误算奖励修复';
+var WB_BUILD_DATE = '12-10', WB_BUILD_NO = '2.6.360';
 try{wbPaintVer()}catch(_){}   /* 2.6.60 解析到此处即刷新标题栏版本号 */
 function wbVerPutInline() { return WB_MY_VER; }   /* 发布标记：写回时挂在 doc 顶层 */
 function wbPaintVer(){
@@ -41390,7 +41405,7 @@ function wkRCollect(from, to, groupsOverride) {
     roster.forEach(function (s) {
       if (excluded[s.name]) return;
       var o = S(s.name), lv = c.grades[s.name];
-      if (lv === '免登记') return;
+      if (lv === '免登记' || lv === '请假') return;   /* vT377 免登记/请假都不计分母；请假也不算已交 */
       o.hwExpected++;
       if (lv && lv !== '未交' && lv !== '超时未交') o.hwDone++;
       if (c.quality) {
