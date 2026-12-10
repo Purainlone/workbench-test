@@ -24054,9 +24054,9 @@ document.addEventListener('click',function(e){
   if(p.contains(e.target)||(b&&b.contains(e.target)))return;
   p.classList.remove('on');
 });
-var WB_VER_TAG = 'v371';
-var WB_MY_VER = '优化版 vT371 · 周报最佳个人15人+桌面作业进度精简+71鹓雏换图';
-var WB_BUILD_DATE = '12-10', WB_BUILD_NO = '2.6.354';
+var WB_VER_TAG = 'v372';
+var WB_MY_VER = '优化版 vT372 · 灵宠购买赠送回收+家长技能+课程表';
+var WB_BUILD_DATE = '12-10', WB_BUILD_NO = '2.6.355';
 try{wbPaintVer()}catch(_){}   /* 2.6.60 解析到此处即刷新标题栏版本号 */
 function wbVerPutInline() { return WB_MY_VER; }   /* 发布标记：写回时挂在 doc 顶层 */
 function wbPaintVer(){
@@ -34672,16 +34672,20 @@ function cwInit(){
     /* vT162 灵宠卡片不再放「抽卡」按钮：这里是灵宠（成长/喂养/进化），抽卡抽的是图鉴灵杰，两者分开。
        抽卡只在「灵杰集卡」页顶部入口（ptCardsDraw）进行，避免灵宠与灵杰混在一张卡上。 */
     var revokeBtn = '<button class="btn2 sm" onclick="ptRevoke(\'' + pet.id + '\')" title="误发了可以收回（可在后台赠送记录里恢复）">↩ 收回</button>';
+    /* vT372 需求5：半价回收（退 petDraw*0.5 分）+ 转让赠送，只对成长灵宠显示 */
+    var isGrow = ptIsGrowthPet(ptGet(), pet);
+    var ecoBtns = isGrow ? ('<button class="btn2 sm" onclick="ptPetRecycleHalf(\'' + pet.id + '\')" title="不想要了？半价回收退回 ' + (Math.round(ptCost('petDraw') * 0.5 * 10) / 10) + ' 分（1 天内可恢复）">♻️ 半价回收</button>' +
+      '<button class="btn2 sm" onclick="ptGiftPetQuick(\'' + pet.id + '\')" title="转让给其他同学（双方各扣 5 分）">🎁 转赠</button>') : '';
     var acts;
     if (o.grouped) {
-      acts = touchBtn + evoBtn + feedBtn + revokeBtn;
+      acts = touchBtn + evoBtn + feedBtn + revokeBtn + ecoBtns;
     } else {
       acts = touchBtn + evoBtn + feedBtn +
         /* vT168 灵宠只有三个阶段：长成「成年期」才出现申请毕业按钮，幼年态给提示 */
         (pet.graduated ? '' : (stage === 'adult'
           ? '<button class="btn2 sm" onclick="ptGradReq(\'' + pet.id + '\')">🎓 申请毕业</button>'
           : '<span class="pet-stu" title="灵宠长成成年期后可申请毕业">🎓 成年期可毕业</span>')) +
-        revokeBtn +
+        revokeBtn + ecoBtns +
         (ptAdminUnlocked() ? '<button class="btn2 sm" onclick="ptPetRemove(false,\'' + pet.id + '\')" title="删除这条已发放记录（回收站可恢复）">🗑 删除</button>' : '');
     }
     return '<div class="pet-card ps-' + stage + (o.grouped ? ' ph-pet' : '') + '" data-id="' + ptEsc(pet.id) + '">' + svg +
@@ -34780,6 +34784,101 @@ function cwInit(){
     });
   }
   function ptGrowWho(v) { INC_WHO = v || ''; }
+  /* vT372 购买/赠送弹窗：自包含浮层，避免依赖后台解锁的 modal 机制 */
+  function ptEcoClose() { var m = document.getElementById('ptEcoModal'); if (m) m.remove(); }
+  function ptEcoShell(title, inner) {
+    ptEcoClose();
+    var m = document.createElement('div');
+    m.id = 'ptEcoModal';
+    m.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.42);display:flex;align-items:center;justify-content:center';
+    m.innerHTML = '<div style="background:#fff;border-radius:14px;padding:20px 22px;min-width:340px;max-width:520px;box-shadow:0 12px 40px rgba(0,0,0,.25);color:var(--text,#1f2937)">' +
+      '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px"><b style="font-size:16px">' + title + '</b>' +
+      '<button onclick="ptEcoClose()" style="border:0;background:none;font-size:20px;cursor:pointer;line-height:1">×</button></div>' + inner + '</div>';
+    m.onclick = function (e) { if (e.target === m) ptEcoClose(); };
+    document.body.appendChild(m);
+    return m;
+  }
+  function ptEcoStuOpts(id, sel) {
+    return ptNames().map(function (n) { return '<option value="' + ptEsc(n) + '"' + (n === sel ? ' selected' : '') + '>' + ptEsc(n) + '</option>'; }).join('');
+  }
+  function ptPetDefOpts(id) {
+    var s = ptGet();
+    return ptGrowthDrawPool(s).map(function (p) {
+      return '<option value="' + ptEsc(p.id) + '">' + ptEsc(p.name) + ' · ' + ptEsc(p.tier || p.rarity || '普通') +
+        '（普通 ' + (Math.round(ptCost('petDraw') * 1.5 * 10) / 10) + ' / 稀有 ' + (ptCost('petDraw') * 2) + ' 分）</option>';
+    }).join('');
+  }
+  function ptBuyOpen() {
+    var who = (document.getElementById('petStuSel') || {}).value || INC_WHO || '';
+    var inner = '<div style="display:grid;gap:10px">' +
+      '<label>购买人（付费）：<select id="ptEcoBuyWho" class="search" style="width:100%">' + ptEcoStuOpts('', who) + '</select></label>' +
+      '<label>灵宠：<select id="ptEcoBuyDef" class="search" style="width:100%">' + ptPetDefOpts() + '</select></label>' +
+      '<div class="sub" style="font-size:12px;color:#76867e">普通款 ' + (Math.round(ptCost('petDraw') * 1.5 * 10) / 10) + ' 分 · 稀有款 ' + (ptCost('petDraw') * 2) + ' 分。购买不限拥有、不受未成年限制。</div>' +
+      '<button class="btn2 primary" onclick="ptBuyDo()">💰 确认购买</button></div>';
+    ptEcoShell('💰 直接购买灵宠', inner);
+  }
+  function ptBuyDo() {
+    var who = (document.getElementById('ptEcoBuyWho') || {}).value;
+    var def = (document.getElementById('ptEcoBuyDef') || {}).value;
+    if (!who || !def) return toastMsg('⚠️ 请选择购买人与灵宠');
+    var r = ptPetBuy(def, who);
+    if (r && r.then) r.then(function (v) { if (v) ptEcoClose(); });
+    else ptEcoClose();
+  }
+  function ptGiftOpen() {
+    var who = (document.getElementById('petStuSel') || {}).value || INC_WHO || '';
+    var inner = '<div style="display:grid;gap:10px">' +
+      '<div class="sub" style="font-size:12px;color:#76867e">① 送新宠：赠送方付费购买、接收方免费；② 转让已有灵宠：双方各扣 5 分。请选模式：</div>' +
+      '<label>赠送方式：<select id="ptEcoGiftMode" class="search" style="width:100%">' +
+        '<option value="new">🎁 送新宠（赠送方付费，接收方免费）</option>' +
+        '<option value="transfer">🔄 转让已有灵宠（双方各扣 5 分）</option></select></label>' +
+      '<div id="ptEcoGiftNew"><label>赠送方（付费）：<select id="ptEcoGiftFrom" class="search" style="width:100%">' + ptEcoStuOpts('', who) + '</select></label>' +
+      '<label>接收方（免费）：<select id="ptEcoGiftTo" class="search" style="width:100%">' + ptEcoStuOpts('', '') + '</select></label>' +
+      '<label>灵宠：<select id="ptEcoGiftDef" class="search" style="width:100%">' + ptPetDefOpts() + '</select></label></div>' +
+      '<div id="ptEcoGiftTransfer" style="display:none"><label>赠送方：<select id="ptEcoGiftFrom2" class="search" style="width:100%">' + ptEcoStuOpts('', who) + '</select></label>' +
+      '<label>接收方：<select id="ptEcoGiftTo2" class="search" style="width:100%">' + ptEcoStuOpts('', '') + '</select></label>' +
+      '<label>要转让的灵宠：<select id="ptEcoGiftPet" class="search" style="width:100%">' + ptGet().pets.filter(function (p) { return p && !p.deleted && ptIsGrowthPet(ptGet(), p); }).map(function (p) {
+        return '<option value="' + ptEsc(p.id) + '">' + ptEsc(p.studentName) + ' 的「' + ptEsc(p.name) + '」</option>'; }).join('') + '</select></label></div>' +
+      '<button class="btn2 primary" onclick="ptGiftDo()">🎁 确认赠送</button></div>';
+    var m = ptEcoShell('🎁 赠送灵宠', inner);
+    var sel = m.querySelector('#ptEcoGiftMode');
+    sel.onchange = function () {
+      var isNew = sel.value === 'new';
+      m.querySelector('#ptEcoGiftNew').style.display = isNew ? '' : 'none';
+      m.querySelector('#ptEcoGiftTransfer').style.display = isNew ? 'none' : '';
+    };
+  }
+  function ptGiftDo() {
+    var mode = (document.getElementById('ptEcoGiftMode') || {}).value;
+    var r;
+    if (mode === 'transfer') {
+      var pid = (document.getElementById('ptEcoGiftPet') || {}).value;
+      var to2 = (document.getElementById('ptEcoGiftTo2') || {}).value;
+      r = ptPetGiftTo(pid, to2);
+    } else {
+      var f = (document.getElementById('ptEcoGiftFrom') || {}).value;
+      var t = (document.getElementById('ptEcoGiftTo') || {}).value;
+      var d = (document.getElementById('ptEcoGiftDef') || {}).value;
+      r = ptPetBuyGift(d, f, t);
+    }
+    if (r && r.then) r.then(function (v) { if (v) ptEcoClose(); }); else ptEcoClose();
+  }
+  /* 卡片上的快捷转赠：只需选接收人，双方各扣 5 分 */
+  function ptGiftPetQuick(petId) {
+    var pet = (ptGet().pets || []).filter(function (p) { return p && p.id === petId; })[0];
+    if (!pet) return toastMsg('⚠️ 找不到这只灵宠');
+    var others = ptNames().filter(function (n) { return n !== pet.studentName; });
+    if (!others.length) return toastMsg('⚠️ 还没有其他同学可接收');
+    var inner = '<div style="display:grid;gap:10px"><div class="sub" style="font-size:13px">把 <b>' + ptEsc(pet.studentName) + '</b> 的「' + ptEsc(pet.name) + '」转让给同学，转让双方各扣 5 分。</div>' +
+      '<label>接收方：<select id="ptEcoGiftQuickTo" class="search" style="width:100%">' + others.map(function (n) { return '<option value="' + ptEsc(n) + '">' + ptEsc(n) + '</option>'; }).join('') + '</select></label>' +
+      '<button class="btn2 primary" onclick="ptGiftPetQuickDo(\'' + petId + '\')">🎁 确认转让</button></div>';
+    ptEcoShell('🎁 转赠「' + ptEsc(pet.name) + '」', inner);
+  }
+  function ptGiftPetQuickDo(petId) {
+    var to = (document.getElementById('ptEcoGiftQuickTo') || {}).value;
+    var r = ptPetGiftTo(petId, to);
+    if (r && r.then) r.then(function (v) { if (v) ptEcoClose(); }); else ptEcoClose();
+  }
   function ptGrowSeg(k) { INC_SEG = k || 'all'; ptGrowFilter(); }
   function ptGrowSearch(v) { INC_Q = String(v || ''); ptGrowFilter(); }
   function ptGrowFilter() {
@@ -34841,6 +34940,8 @@ function cwInit(){
           (opts || '<option value="">（还没有学生名单）</option>') + '</select>' +
           '<button class="btn2 primary" onclick="ptGrowAwakenRandom()">🎲 随机唤醒一只</button>' +
           '<button class="btn2" onclick="var v=document.getElementById(\'petStuSel\');ptPetDraw(v?v.value:null)">🐾 学生自费抽(-' + ptCost('petDraw') + ')</button>' +
+          '<button class="btn2" onclick="ptBuyOpen()" title="按指定灵宠购买：普通 ' + (Math.round(ptCost('petDraw') * 1.5 * 10) / 10) + ' 分 / 稀有 ' + (ptCost('petDraw') * 2) + ' 分，不受未成年限制">💰 直接购买</button>' +
+          '<button class="btn2" onclick="ptGiftOpen()" title="购买新宠送出（赠送方付费、接收方免费）或转让已有灵宠（双方各扣 5 分）">🎁 赠送灵宠</button>' +
           '<span class="sctip">成长灵宠 ' + defs.length + ' 只 · 已唤醒过 ' + awakeN + ' 只 · 全班累计 ' + ageN + ' 只</span></div>' +
         '<div class="gpset">' +
           '<button class="btn2 sm" data-pgseg="all" onclick="ptGrowSeg(\'all\')">全部</button>' +
@@ -36739,6 +36840,126 @@ function cwInit(){
       return np;
     }).catch(function () { fx.abort(); });
   }
+  /* ============ vT372 灵宠经济三件套：购买 / 半价回收 / 赠送 ============
+     价格口径（老师确认）：全部基于当前抽卡定价 ptCost('petDraw')：
+       · 直接购买（唤醒里）：普通 ×1.5、稀有 ×2；不限拥有、不受未成年限制；
+       · 半价回收：petDraw ×0.5，退分并可再次抽取/购买；
+       · 赠送：赠送方付费（买下来送人，按购买价），接收方免费；
+         转让已拥有的灵宠：双方各扣 5 分手续费。
+     三端（网页/家长/小程序）规则一致，均以本处为权威；家长端从 parentPerm 下发价格。 */
+  function ptBuyPriceOf(sp) {
+    var base = ptCost('petDraw');
+    var rare = (sp && (sp.rarity === '稀有' || sp.tier === '稀有'));
+    return Math.round(base * (rare ? 2 : 1.5) * 10) / 10;
+  }
+  /* 需求8：直接购买指定成长灵宠（免费发放同款逻辑，但扣学生积分） */
+  function ptPetBuy(defId, who) {
+    if (!ptPlayable()) return toastMsg('⏸ 图鉴模块已暂停 / 关停，暂不能购买');
+    if (!who || !defId) return toastMsg('⚠️ 请先选择学生与灵宠');
+    var s = ptGet();
+    var sp = (ptGrowthDrawPool(s).filter(function (p) { return p.id === defId; })[0]);
+    if (!sp) return toastMsg('⚠️ 这只灵宠不在可购买池里');
+    var price = ptBuyPriceOf(sp);
+    var af = ptAfford(who, price);
+    if (!af.ok) return toastMsg(af.msg);
+    /* 购买不限拥有、不受未成年限制（老师口径） */
+    return ptVerifyOwnerPin('💰 购买灵宠', '为「' + who + '」购买「' + sp.name + '」（' + price + ' 分），请输入班主任口令。').then(function (ok) {
+      if (!ok) return null;
+      var fx = ptFxBegin('pet', who);
+      return ptAddManual(who, '成长灵宠 · 购买', -price).then(function (rid) {
+        var np = ptMkPet(who, sp);
+        np.fromPetDraw = 1; np.fromBuy = 1; np.buyPrice = price;
+        try { np.srcId = String(rid || ''); np.cost = price; } catch (e) {}
+        (s.pets = s.pets || []).push(np);
+        ptSave(s); PET_DB = s; ptKickSync();
+        fx.reveal({ kind: 'pet', name: sp.name, imgs: sp.imgs, img: sp.img, tier: sp.tier, rarity: sp.rarity, stage: 'baby', who: who, isNew: true });
+        toastMsg('🎉 ' + who + ' 购买了成长灵宠「' + sp.name + '」（-' + price + ' 分）');
+        try { wbNotiAdd('💰 ' + who + ' 购买灵宠「' + sp.name + '」', 'pet') } catch (e) {}
+        ptRenderHome(); ptRenderIncubator();
+        return np;
+      }).catch(function () { fx.abort(); });
+    });
+  }
+  /* 需求5：半价回收——退回 petDraw*0.5 分，软删除宠物（回收站可恢复） */
+  function ptPetRecycleHalf(petId) {
+    if (!ptPlayable()) return toastMsg('⏸ 图鉴模块已暂停 / 关停');
+    var s = ptGet();
+    var pet = (s.pets || []).filter(function (p) { return p && p.id === petId && !p.deleted; })[0];
+    if (!pet) return toastMsg('⚠️ 找不到这只灵宠');
+    var back = Math.round(ptCost('petDraw') * 0.5 * 10) / 10;
+    return ptVerifyOwnerPin('♻️ 半价回收', '回收「' + pet.studentName + '」的「' + pet.name + '」，退回 ' + back + ' 分，请输入班主任口令。').then(function (ok) {
+      if (!ok) return null;
+      var jobs = [];
+      if (back > 0) jobs.push(ptAddManual(pet.studentName, '成长灵宠 · 半价回收', back));
+      var rid = null;
+      if (jobs.length) { /* 记一条赠送/流水记录，方便追溯 */ }
+      pet.deleted = true; pet.deletedAt = Date.now(); pet.recycledHalf = 1; pet.recycleBack = back;
+      s.petGift.push({ id: ptNewId('gf'), studentName: pet.studentName, kind: 'recycle', item: pet.name, qty: 1, at: Date.now(), atText: ptYmd(new Date()), note: '半价回收 +' + back + ' 分' });
+      ptSave(s); PET_DB = s; ptKickSync();
+      return Promise.all(jobs).then(function () {
+        toastMsg('♻️ 已回收「' + pet.name + '」，退回 ' + back + ' 分（回收站 1 天内可恢复）');
+        ptRenderHome(); ptRenderIncubator();
+      });
+    });
+  }
+  /* 需求11：赠送灵宠，两种口径（老师确认）：
+     ① 直接送新宠：赠送方按购买价付费（普通×1.5/稀有×2），接收方免费 → 用 ptPetBuyGift()；
+     ② 转让已有宠：转让双方各扣 5 分手续费 → 本函数 ptPetGiftTo()。 */
+  function ptPetGiftTo(petId, toWho) {
+    if (!ptPlayable()) return toastMsg('⏸ 图鉴模块已暂停 / 关停');
+    if (!toWho) return toastMsg('⚠️ 请先选择接收的同学');
+    var s = ptGet();
+    var pet = (s.pets || []).filter(function (p) { return p && p.id === petId && !p.deleted; })[0];
+    if (!pet) return toastMsg('⚠️ 找不到要赠送的灵宠');
+    if (pet.studentName === toWho) return toastMsg('⚠️ 不能送给自己');
+    var fee = 5;
+    var af1 = ptAfford(pet.studentName, fee), af2 = ptAfford(toWho, fee);
+    if (!af1.ok) return toastMsg('赠送方：' + af1.msg);
+    if (!af2.ok) return toastMsg('接收方：' + af2.msg);
+    return ptVerifyOwnerPin('🎁 转让灵宠', '把「' + pet.name + '」从 ' + pet.studentName + ' 转让给 ' + toWho + '，双方各扣 ' + fee + ' 分手续费，请输入班主任口令。').then(function (ok) {
+      if (!ok) return null;
+      var jobs = [
+        ptAddManual(pet.studentName, '灵宠转让 · 手续费', -fee),
+        ptAddManual(toWho, '灵宠转让 · 手续费', -fee)
+      ];
+      var oldOwner = pet.studentName;
+      pet.studentName = toWho; pet.studentId = toWho; pet.giftFrom = oldOwner; pet.receiverGift = 1; pet.giftAt = Date.now();
+      s.petGift.push({ id: ptNewId('gf'), studentName: oldOwner, kind: 'pet-transfer', item: pet.name, qty: 1, at: Date.now(), atText: ptYmd(new Date()), note: '转让给 ' + toWho + '，双方各扣 ' + fee + ' 分' });
+      ptSave(s); PET_DB = s; ptKickSync();
+      return Promise.all(jobs).then(function () {
+        toastMsg('🎁 已把「' + pet.name + '」转让给 ' + toWho + '（双方各扣 ' + fee + ' 分）');
+        try { wbNotiAdd('🎁 ' + oldOwner + ' 把「' + pet.name + '」转让给了 ' + toWho, 'pet') } catch (e) {}
+        ptRenderHome(); ptRenderIncubator();
+      });
+    });
+  }
+  /* 直接送新宠：赠送方付费（购买价），接收方免费，最新版灵宠归接收方 */
+  function ptPetBuyGift(defId, fromWho, toWho) {
+    if (!ptPlayable()) return toastMsg('⏸ 图鉴模块已暂停 / 关停');
+    if (!fromWho || !toWho || !defId) return toastMsg('⚠️ 请选择赠送方、接收方与灵宠');
+    if (fromWho === toWho) return toastMsg('⚠️ 赠送方与接收方不能是同一人');
+    var s = ptGet();
+    var sp = (ptGrowthDrawPool(s).filter(function (p) { return p.id === defId; })[0]);
+    if (!sp) return toastMsg('⚠️ 这只灵宠不在可赠送池里');
+    var price = ptBuyPriceOf(sp);
+    var af = ptAfford(fromWho, price);
+    if (!af.ok) return toastMsg('赠送方：' + af.msg);
+    return ptVerifyOwnerPin('🎁 赠送新宠', fromWho + ' 花钱购买「' + sp.name + '」（' + price + ' 分）送给 ' + toWho + '，请输入班主任口令。').then(function (ok) {
+      if (!ok) return null;
+      return ptAddManual(fromWho, '灵宠 · 赠送购买', -price).then(function (rid) {
+        var np = ptMkPet(toWho, sp);
+        np.fromPetDraw = 1; np.fromBuy = 1; np.giftFrom = fromWho; np.receiverGift = 1; np.buyPrice = price;
+        try { np.srcId = String(rid || ''); np.cost = price; } catch (e) {}
+        (s.pets = s.pets || []).push(np);
+        s.petGift.push({ id: ptNewId('gf'), studentName: fromWho, kind: 'pet', item: sp.name, qty: 1, at: Date.now(), atText: ptYmd(new Date()), note: '购买送给 ' + toWho + '（接收方免费）' });
+        ptSave(s); PET_DB = s; ptKickSync();
+        toastMsg('🎁 ' + fromWho + ' 购买「' + sp.name + '」送给 ' + toWho + '（接收方免费）');
+        try { wbNotiAdd('🎁 ' + fromWho + ' 把「' + sp.name + '」送给了 ' + toWho, 'pet') } catch (e) {}
+        ptRenderHome(); ptRenderIncubator();
+        return np;
+      });
+    });
+  }
   /* ---------------- vT123 喂养累积进化 / vT124 改成食物 ----------------
      · 每只成长灵宠带一个 growExp（成长值），1 分 = 1 点成长值；
      · 只有成长灵宠能喂（灵杰卡不参与），点卡片「🍚 喂养」→ 选食物：米饭 +5 / 胡萝卜 +10 / 肉干 +20；
@@ -37823,6 +38044,43 @@ function cwInit(){
           ok: true, act: 'growdraw', actName: '抽灵宠', who: who, cost: g.cost,
           msg: '已批准家长抽灵宠，抽到「' + g.sp.name + '」（奶团子态）'
         };
+      });
+    }
+    /* vT372 需求8/11/5：家长端「购买 / 赠送 / 半价回收」提案——老师批准 / 自动批准后入账 */
+    if (it.action === 'buy' || it.action === 'giftbuy') {
+      var spB = (ptGrowthDrawPool(s).filter(function (p) { return p.id === it.defId; })[0]);
+      if (!spB) return Promise.reject(new Error('要购买的灵宠不在池里'));
+      var priceB = ptBuyPriceOf(spB);
+      var payerB = (it.action === 'giftbuy') ? (it.giftFrom || who) : who;
+      var recvB = (it.action === 'giftbuy') ? (it.giftTo || who) : who;
+      var afB = ptAfford(payerB, priceB);
+      if (!afB.ok) return Promise.reject(new Error(payerB + ' 积分不足：' + afB.msg));
+      return ptAddManual(payerB, '成长灵宠 · 家长' + (it.action === 'giftbuy' ? '赠送购买' : '购买') + (byAuto ? '（自动批准）' : ''), -priceB).then(function (rid) {
+        var npB = ptMkPet(recvB, spB); npB.fromPetDraw = 1; npB.fromBuy = 1; npB.buyPrice = priceB; npB.fromParent = 1;
+        if (it.action === 'giftbuy') { npB.giftFrom = payerB; npB.receiverGift = 1; }
+        try { npB.srcId = String(rid || ''); npB.cost = priceB; } catch (e) {}
+        s.pets.push(npB);
+        s.petGift.push({ id: ptNewId('gf'), studentName: payerB, kind: 'pet', item: spB.name, qty: 1, at: Date.now(), atText: ptYmd(new Date()),
+          note: (it.action === 'giftbuy' ? ('购买送给 ' + recvB + '（接收方免费）') : '家长购买') });
+        it.status = 'done'; it.doneAt = Date.now(); it.doneBy = byAuto ? 'auto' : 'teacher';
+        ptSave(s); PET_DB = s; ptKickSync();
+        ptRenderParent(); ptRenderHome(); ptRenderIncubator();
+        return { ok: true, act: it.action, actName: it.action === 'giftbuy' ? '赠送灵宠' : '购买灵宠', who: payerB, cost: priceB,
+          msg: '已批准家长' + (it.action === 'giftbuy' ? ('购买「' + spB.name + '」送给 ' + recvB) : ('购买「' + spB.name + '」')) };
+      });
+    }
+    if (it.action === 'recycle') {
+      var petR = (s.pets || []).filter(function (p) { return p && p.id === it.petId && !p.deleted; })[0];
+      if (!petR) return Promise.reject(new Error('要回收的灵宠不存在'));
+      var backR = Math.round(ptCost('petDraw') * 0.5 * 10) / 10;
+      return ptAddManual(petR.studentName, '成长灵宠 · 家长半价回收' + (byAuto ? '（自动批准）' : ''), backR).then(function () {
+        petR.deleted = true; petR.deletedAt = Date.now(); petR.recycledHalf = 1; petR.recycleBack = backR;
+        s.petGift.push({ id: ptNewId('gf'), studentName: petR.studentName, kind: 'recycle', item: petR.name, qty: 1, at: Date.now(), atText: ptYmd(new Date()), note: '家长半价回收 +' + backR + ' 分' });
+        it.status = 'done'; it.doneAt = Date.now(); it.doneBy = byAuto ? 'auto' : 'teacher';
+        ptSave(s); PET_DB = s; ptKickSync();
+        ptRenderParent(); ptRenderHome(); ptRenderIncubator();
+        return { ok: true, act: 'recycle', actName: '半价回收', who: petR.studentName, cost: -backR,
+          msg: '已批准家长回收「' + petR.name + '」，退回 ' + backR + ' 分' };
       });
     }
     var pet = s.pets.filter(function (p) { return (p.studentId || p.studentName) === who && !p.deleted; })[0];
@@ -40008,7 +40266,19 @@ function cwInit(){
               var pv = Number(cP && cP.costs ? cP.costs.petDraw : NaN);
               if (isFinite(pv) && pv >= 0) petDraw = Math.round(pv);
             } catch (_e5) {}
-            return { draw: !!perm.draw, feed: !!perm.feed, petDraw: petDraw, foods: foods };
+            /* vT372：下发可购买池（家长端「直接购买」用），价格按普通×1.5/稀有×2 */
+            var buyPool = [];
+            try {
+              var pdbB = JSON.parse(localStorage.getItem('wb_pet_db_v1') || 'null');
+              var poolB = (pdbB && pdbB.petPool || []).filter(function (p) { return p && !p.deleted && p.origin !== 'codex'; });
+              poolB.forEach(function (p) {
+                var rare = (p.tier === '稀有' || p.rarity === '稀有');
+                buyPool.push({ id: p.id, name: p.name, tier: rare ? '稀有' : '普通',
+                  price: Math.round(petDraw * (rare ? 2 : 1.5) * 10) / 10 });
+              });
+            } catch (_e6) {}
+            return { draw: !!perm.draw, feed: !!perm.feed, petDraw: petDraw, foods: foods, buyPool: buyPool,
+              recycleBack: Math.round(petDraw * 0.5 * 10) / 10 };
           })();
           doc.autoApprove = (function () {
             try {
