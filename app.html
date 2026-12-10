@@ -24057,9 +24057,9 @@ document.addEventListener('click',function(e){
   if(p.contains(e.target)||(b&&b.contains(e.target)))return;
   p.classList.remove('on');
 });
-var WB_VER_TAG = 'v374';
-var WB_MY_VER = '优化版 vT374 · 灵宠抽奖游戏';
-var WB_BUILD_DATE = '12-10', WB_BUILD_NO = '2.6.357';
+var WB_VER_TAG = 'v375';
+var WB_MY_VER = '优化版 vT375 · 按钮死链修复（半价回收/赠送/抽奖）';
+var WB_BUILD_DATE = '12-10', WB_BUILD_NO = '2.6.358';
 try{wbPaintVer()}catch(_){}   /* 2.6.60 解析到此处即刷新标题栏版本号 */
 function wbVerPutInline() { return WB_MY_VER; }   /* 发布标记：写回时挂在 doc 顶层 */
 function wbPaintVer(){
@@ -36906,9 +36906,24 @@ function cwInit(){
       });
     });
   }
-  /* vT372 兼容别名：开发中曾有中间版按钮写成 ptRecycleHalf / ptBuyPet / ptGiftPet，
-     老师浏览器缓存了那版会报「ptRecycleHalf is not defined」。这里统一兜底到正式函数，
-     避免旧缓存按钮点击报错（强刷后可恢复正常，但别名保证缓存期也不炸）。 */
+  /* vT375 关键修复：petapp 整块是 IIFE，所有函数都是局部的，靠挂到 window 才点得动。
+     之前只挂了别名 ptRecycleHalf/ptBuyPet/ptGiftPet，但按钮实际调用的是正式名
+     ptPetRecycleHalf/ptGiftOpen/ptBuyOpen，从没挂出去 → inline onclick 报
+     "ptPetRecycleHalf / ptGiftOpen is not defined"（这才是半价回收一直点不动的真根因，非缓存）。
+     现在把按钮真正调用的名字全部挂到 window；旧别名一并保留兜底。 */
+  window.ptPetRecycleHalf = ptPetRecycleHalf;
+  window.ptGiftOpen = ptGiftOpen;
+  window.ptBuyOpen = ptBuyOpen;
+  window.ptGiftPetQuick = ptGiftPetQuick;
+  /* 经济弹窗里的确认/关闭按钮同样是内联 onclick，一并挂出（原来全是死按钮） */
+  window.ptBuyDo = ptBuyDo;
+  window.ptGiftDo = ptGiftDo;
+  window.ptGiftPetQuickDo = ptGiftPetQuickDo;
+  window.ptEcoClose = ptEcoClose;
+  /* 面板按钮 */
+  window.ptPanelsAll = ptPanelsAll;
+  window.ptPanelsSave = ptPanelsSave;
+  window.ptTouch = ptTouch;
   window.ptRecycleHalf = function (id) { return ptPetRecycleHalf(id); };
   window.ptBuyPet = function () { return ptBuyOpen(); };
   window.ptGiftPet = function () { return ptGiftOpen(); };
