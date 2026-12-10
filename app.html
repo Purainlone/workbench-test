@@ -24057,9 +24057,9 @@ document.addEventListener('click',function(e){
   if(p.contains(e.target)||(b&&b.contains(e.target)))return;
   p.classList.remove('on');
 });
-var WB_VER_TAG = 'v373';
-var WB_MY_VER = '优化版 vT373 · 回收修复+升级祝贺图优化';
-var WB_BUILD_DATE = '12-10', WB_BUILD_NO = '2.6.356';
+var WB_VER_TAG = 'v374';
+var WB_MY_VER = '优化版 vT374 · 灵宠抽奖游戏';
+var WB_BUILD_DATE = '12-10', WB_BUILD_NO = '2.6.357';
 try{wbPaintVer()}catch(_){}   /* 2.6.60 解析到此处即刷新标题栏版本号 */
 function wbVerPutInline() { return WB_MY_VER; }   /* 发布标记：写回时挂在 doc 顶层 */
 function wbPaintVer(){
@@ -34945,6 +34945,7 @@ function cwInit(){
           '<button class="btn2" onclick="var v=document.getElementById(\'petStuSel\');ptPetDraw(v?v.value:null)">🐾 学生自费抽(-' + ptCost('petDraw') + ')</button>' +
           '<button class="btn2" onclick="ptBuyOpen()" title="按指定灵宠购买：普通 ' + (Math.round(ptCost('petDraw') * 1.5 * 10) / 10) + ' 分 / 稀有 ' + (ptCost('petDraw') * 2) + ' 分，不受未成年限制">💰 直接购买</button>' +
           '<button class="btn2" onclick="ptGiftOpen()" title="购买新宠送出（赠送方付费、接收方免费）或转让已有灵宠（双方各扣 5 分）">🎁 赠送灵宠</button>' +
+          '<button class="btn2" onclick="ptLotteryOpen()" title="5人×5分 或 3人×8分，抽 1 人送 1 只灵宠">🎲 抽奖</button>' +
           '<span class="sctip">成长灵宠 ' + defs.length + ' 只 · 已唤醒过 ' + awakeN + ' 只 · 全班累计 ' + ageN + ' 只</span></div>' +
         '<div class="gpset">' +
           '<button class="btn2 sm" data-pgseg="all" onclick="ptGrowSeg(\'all\')">全部</button>' +
@@ -36449,7 +36450,7 @@ function cwInit(){
       }
       return true;
     }).slice(0, 20).map(function (g) {
-      var kn = ({ point: '积分', rare: '🏅 灵杰授予', grant: '📖 图鉴发放', revoke: '↩ 收回', revive: '↩️ 恢复', cardPrize: '🎴 集卡奖励' })[g.kind] || g.kind;
+      var kn = ({ point: '积分', rare: '🏅 灵杰授予', grant: '📖 图鉴发放', revoke: '↩ 收回', revive: '↩️ 恢复', cardPrize: '🎴 集卡奖励', lottery: '🎲 抽奖中奖' })[g.kind] || g.kind;
       var backBtn = (g.kind === 'revoke' && g.petId) ? '<button class="btn2 sm" onclick="ptRevive(\'' + g.petId + '\')">↩️ 恢复</button>' : '';
       return '<div class="pet-row"><span>🎁 ' + ptEsc(g.studentName) + ' · ' + kn + ' · ' + ptEsc(g.item || '') + ' ×' + (Number(g.qty) || 1) + '</span>' +
         '<span class="pet-own">' + ptEsc(g.atText || '') + ' ' + ptEsc(g.note || '') + '</span>' + backBtn + '</div>';
@@ -36911,6 +36912,211 @@ function cwInit(){
   window.ptRecycleHalf = function (id) { return ptPetRecycleHalf(id); };
   window.ptBuyPet = function () { return ptBuyOpen(); };
   window.ptGiftPet = function () { return ptGiftOpen(); };
+
+  /* ============ vT374 灵宠抽奖游戏（教师端网页） ============
+     老师口径：先选参与同学；5人×5分 或 3人×8分；从参与者中抽 1 人，中奖者免费得 1 只随机灵宠。
+     默认口径（已向老师声明，未特别指定时生效）：
+       · 没中不退门票（纯娱乐）；
+       · 中奖宠优先「该生未拥有」的物种，全都有了才允许重复；
+       · 有未成年成长灵宠的同学也能中奖受赠（中奖是奖励，不是自费抽取，不走禁抽闸门）；
+       · 每人每天最多参与 3 次（按 s.petGift 里 kind=lottery 的场次统计）。
+     一场抽奖 = 一条 petGift 记录（kind=lottery），沿用既有云同步，不新增存储表。 */
+  var PT_LOTTERY_MODES = {
+    5: { people: 5, fee: 5, label: '5 人场 · 每人 5 分' },
+    3: { people: 3, fee: 8, label: '3 人场 · 每人 8 分' }
+  };
+  var PT_LOTTERY_DAY_LIMIT = 3;
+  var PT_LOTTERY_PICK = {};
+  var PT_LOTTERY_MODE = 5;
+
+  function ptLotteryHistory(s) {
+    return ((s || ptGet()).petGift || []).filter(function (g) { return g && g.kind === 'lottery'; });
+  }
+  function ptLotteryTodayCount(name, s) {
+    var today = ptYmd(new Date());
+    return ptLotteryHistory(s).filter(function (g) {
+      return g.atText === today && (g.players || []).indexOf(name) >= 0;
+    }).length;
+  }
+  function ptLotteryClose() { var m = document.getElementById('ptLotteryModal'); if (m) m.remove(); }
+  function ptLotteryModal(title, inner) {
+    ptLotteryClose();
+    if (typeof ptEcoClose === 'function') ptEcoClose();
+    var m = document.createElement('div');
+    m.id = 'ptLotteryModal';
+    m.style.cssText = 'position:fixed;inset:0;z-index:10000;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center';
+    m.innerHTML = '<div style="background:#fff;border-radius:14px;padding:20px 22px;min-width:380px;max-width:680px;box-shadow:0 12px 40px rgba(0,0,0,.25);color:var(--text,#1f2937)">' +
+      '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px"><b style="font-size:16px">' + title + '</b>' +
+      '<button onclick="ptLotteryClose()" style="border:0;background:none;font-size:20px;cursor:pointer;line-height:1">×</button></div>' + inner + '</div>';
+    m.onclick = function (e) { if (e.target === m) ptLotteryClose(); };
+    document.body.appendChild(m);
+    return m;
+  }
+  function ptLotteryOpen() {
+    if (!ptPlayable()) return toastMsg('⏸ 图鉴模块已暂停 / 关停，暂不能抽奖');
+    var s = ptGet();
+    var names = ptNames();
+    PT_LOTTERY_PICK = {};
+    var rows = names.map(function (n) {
+      var cnt = ptLotteryTodayCount(n, s);
+      var bal = ptStuPoints(n);
+      var dis = cnt >= PT_LOTTERY_DAY_LIMIT;
+      return '<label class="ptlt-row" style="display:flex;align-items:center;gap:8px;padding:6px 8px;border:1px solid var(--line,#e5e7eb);border-radius:8px;' + (dis ? 'opacity:.5' : '') + '">' +
+        '<input type="checkbox" value="' + ptEsc(n) + '"' + (dis ? ' disabled' : '') + ' onchange="ptLotteryToggle(this)">' +
+        '<span style="flex:1">' + ptEsc(n) + '</span>' +
+        '<span style="font-size:11px;color:var(--sub,#76867e)">' + bal + '分 · 今日' + cnt + '/' + PT_LOTTERY_DAY_LIMIT + '次' + (dis ? '（已满）' : '') + '</span></label>';
+    }).join('');
+    var inner = '<div style="display:grid;gap:10px">' +
+      '<div class="sub" style="font-size:12px;color:#76867e">选参与同学 → 选场次 → 抽 1 人中奖。没中不退门票；中奖者免费得 1 只灵宠（优先未拥有）；每人每天最多 ' + PT_LOTTERY_DAY_LIMIT + ' 次。</div>' +
+      '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
+        '<button class="btn2 primary" id="ptltM5" onclick="ptLotteryMode(5)">🎲 5 人场 · 每人 5 分</button>' +
+        '<button class="btn2" id="ptltM3" onclick="ptLotteryMode(3)">🎲 3 人场 · 每人 8 分</button></div>' +
+      '<div id="ptltNames" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:6px;max-height:300px;overflow:auto">' + (rows || '<div class="sub">（还没有学生名单）</div>') + '</div>' +
+      '<div style="display:flex;align-items:center;justify-content:space-between;font-size:12px;color:#76867e">' +
+        '<span id="ptltSel">已选 0 / 5 人</span>' +
+        '<button class="btn2 sm" onclick="ptLotterySelAll()">全选 / 清空</button></div>' +
+      '<button class="btn2 primary" onclick="ptLotteryStart()">🎲 开始抽奖</button>' +
+      '<div id="ptltHist" style="font-size:11px;color:#9aa5a0;max-height:90px;overflow:auto"></div></div>';
+    ptLotteryModal('🎲 灵宠抽奖', inner);
+    ptLotteryMode(5);
+    ptLotteryRenderHist(s);
+  }
+  function ptLotteryMode(n) {
+    PT_LOTTERY_MODE = n;
+    var b5 = document.getElementById('ptltM5'), b3 = document.getElementById('ptltM3');
+    if (b5) b5.className = 'btn2' + (n === 5 ? ' primary' : '');
+    if (b3) b3.className = 'btn2' + (n === 3 ? ' primary' : '');
+    ptLotterySelTip();
+  }
+  function ptLotteryToggle(el) {
+    if (el.checked) PT_LOTTERY_PICK[el.value] = 1; else delete PT_LOTTERY_PICK[el.value];
+    ptLotterySelTip();
+  }
+  function ptLotterySelAll() {
+    var boxes = document.querySelectorAll('#ptltNames input[type=checkbox]:not([disabled])');
+    var allOn = boxes.length > 0;
+    for (var i = 0; i < boxes.length; i++) if (!boxes[i].checked) { allOn = false; break; }
+    PT_LOTTERY_PICK = {};
+    for (var j = 0; j < boxes.length; j++) {
+      boxes[j].checked = !allOn;
+      if (boxes[j].checked) PT_LOTTERY_PICK[boxes[j].value] = 1;
+    }
+    ptLotterySelTip();
+  }
+  function ptLotterySelTip() {
+    var tip = document.getElementById('ptltSel');
+    if (!tip) return;
+    var need = PT_LOTTERY_MODES[PT_LOTTERY_MODE].people;
+    var got = Object.keys(PT_LOTTERY_PICK).length;
+    tip.textContent = '已选 ' + got + ' / ' + need + ' 人' + (got === need ? ' ✅' : (got > need ? '（请只选 ' + need + ' 人）' : ''));
+    tip.style.color = got === need ? '#2e7d32' : '#76867e';
+  }
+  function ptLotteryRenderHist(s) {
+    var box = document.getElementById('ptltHist'); if (!box) return;
+    var h = ptLotteryHistory(s).slice(-8).reverse();
+    box.innerHTML = h.length ? ('<div style="margin:4px 0 2px">最近抽奖：</div>' + h.map(function (g) {
+      return '· ' + ptEsc(g.atText || '') + ' ' + (g.people || 5) + '人场 → ' + ptEsc(g.winner || '') + ' 得「' + ptEsc(g.petName || '') + '」';
+    }).join('<br>')) : '';
+  }
+  function ptLotteryStart() {
+    var mode = PT_LOTTERY_MODES[PT_LOTTERY_MODE];
+    var players = Object.keys(PT_LOTTERY_PICK);
+    if (players.length !== mode.people) return toastMsg('⚠️ 请恰好选 ' + mode.people + ' 位参与同学（当前 ' + players.length + ' 位）');
+    var s = ptGet();
+    for (var i = 0; i < players.length; i++) {
+      if (ptLotteryTodayCount(players[i], s) >= PT_LOTTERY_DAY_LIMIT)
+        return toastMsg('⚠️ ' + players[i] + ' 今天已达 ' + PT_LOTTERY_DAY_LIMIT + ' 次上限，请换人');
+      var af = ptAfford(players[i], mode.fee);
+      if (!af.ok) return toastMsg('参与费：' + af.msg);
+    }
+    var desc = '灵宠抽奖 ' + mode.people + ' 人场：' + players.join('、') + ' 每人扣 ' + mode.fee +
+      ' 分，随机抽 1 人送 1 只灵宠（没中不退）。请输入班主任口令。';
+    return ptVerifyOwnerPin('🎲 灵宠抽奖', desc).then(function (ok) {
+      if (!ok) return null;
+      var jobs = players.map(function (n) {
+        return ptAddManual(n, '灵宠抽奖 · 参与费（' + mode.people + '人场）', -mode.fee);
+      });
+      return Promise.all(jobs).then(function () {
+        var winner = players[Math.floor(Math.random() * players.length)];
+        ptLotterySpin(players, winner, mode, s);
+      }).catch(function () { toastMsg('⚠️ 参与费没扣成功，抽奖已取消'); });
+    });
+  }
+  function ptLotterySpin(players, winner, mode, s) {
+    var boxHtml = '<div id="ptltStage" style="text-align:center;padding:8px 0 14px">' +
+      '<div style="font-size:13px;color:#76867e;margin-bottom:10px">🎲 ' + mode.people + ' 位同学各付 ' + mode.fee + ' 分，正在抽出幸运儿…</div>' +
+      '<div id="ptltWheel" style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center"></div>' +
+      '<div id="ptltWinner" style="margin-top:14px;font-size:19px;font-weight:700;min-height:28px"></div></div>';
+    ptLotteryModal('🎲 灵宠抽奖 · 开奖', boxHtml);
+    var wheel = document.getElementById('ptltWheel');
+    var boxes = players.map(function (n) {
+      var d = document.createElement('span');
+      d.textContent = n;
+      d.style.cssText = 'display:inline-block;padding:8px 14px;border-radius:999px;border:1px solid var(--line,#e5e7eb);font-size:14px;transition:.12s';
+      wheel.appendChild(d); return d;
+    });
+    var idx = 0, fast = true, timer = null;
+    function paint(hi) {
+      for (var i = 0; i < boxes.length; i++) {
+        var on = (i === hi);
+        boxes[i].style.background = on ? 'var(--th-primary,#f59e0b)' : '';
+        boxes[i].style.color = on ? '#fff' : '';
+        boxes[i].style.transform = on ? 'scale(1.1)' : '';
+      }
+    }
+    function spin() {
+      paint(idx % players.length);
+      idx++;
+      if (fast && idx >= 16) { fast = false; clearInterval(timer); timer = setInterval(spin, 170); }
+      else if (!fast && idx >= 26) {
+        clearInterval(timer);
+        paint(players.indexOf(winner));
+        for (var i = 0; i < boxes.length; i++) if (players[i] === winner) {
+          boxes[i].style.background = '#16a34a'; boxes[i].style.color = '#fff'; boxes[i].style.transform = '';
+        }
+        var w = document.getElementById('ptltWinner');
+        if (w) w.innerHTML = '🎉 幸运儿：<span style="color:#c2410c">' + ptEsc(winner) + '</span>';
+        setTimeout(function () { ptLotteryAward(winner, mode, s, players); }, 600);
+      }
+    }
+    timer = setInterval(spin, 75);
+  }
+  function ptLotteryAward(winner, mode, s, players) {
+    var owned = ptPetOwnedDefIds(s, winner);
+    var pool = ptGrowthDrawPool(s).filter(function (p) { return !owned[p.id]; });
+    var allOwned = !pool.length;
+    if (allOwned) pool = ptGrowthDrawPool(s);
+    if (!pool.length) { toastMsg('⚠️ 灵宠池为空，无法发奖，请联系老师'); return; }
+    var sp = ptGrowWeightedPick(pool);
+    var np = ptMkPet(winner, sp);
+    np.fromPetDraw = 1; np.fromLottery = 1; np.lotteryAt = Date.now();
+    (s.pets = s.pets || []).push(np);
+    s.petGift.push({
+      id: ptNewId('gf'), kind: 'lottery', studentName: winner, item: sp.name, qty: 1,
+      people: mode.people, fee: mode.fee, players: players.slice(),
+      winner: winner, petId: np.id, petName: sp.name,
+      at: Date.now(), atText: ptYmd(new Date()),
+      note: mode.people + '人场中奖（优先未拥有' + (allOwned ? '·池已满允许重复' : '') + '）'
+    });
+    ptSave(s); PET_DB = s; ptKickSync();
+    var fx = ptFxBegin('pet', winner);
+    fx.reveal({ kind: 'pet', name: sp.name, imgs: sp.imgs, img: sp.img, tier: sp.tier, rarity: sp.rarity,
+      stage: 'baby', who: winner, isNew: true });
+    try { wbNotiAdd('🎲 ' + winner + ' 在灵宠抽奖中赢得「' + sp.name + '」', 'pet'); } catch (e) {}
+    ptRenderHome(); ptRenderIncubator();
+    setTimeout(function () {
+      var w = document.getElementById('ptltWinner');
+      if (w) w.innerHTML = '🎉 ' + ptEsc(winner) + ' 获得「' + ptEsc(sp.name) + '」！';
+    }, 500);
+  }
+  /* 别名兜底：避免旧缓存里按钮 onclick 用的是旧函数名时报错（与 vT373 回收同款处理） */
+  window.ptLotteryOpen = ptLotteryOpen;
+  window.ptLotteryMode = ptLotteryMode;
+  window.ptLotteryToggle = ptLotteryToggle;
+  window.ptLotterySelAll = ptLotterySelAll;
+  window.ptLotteryStart = ptLotteryStart;
+  window.ptLotteryClose = ptLotteryClose;
+
   /* 需求11：赠送灵宠，两种口径（老师确认）：
      ① 直接送新宠：赠送方按购买价付费（普通×1.5/稀有×2），接收方免费 → 用 ptPetBuyGift()；
      ② 转让已有宠：转让双方各扣 5 分手续费 → 本函数 ptPetGiftTo()。 */
