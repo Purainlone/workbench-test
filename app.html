@@ -24054,9 +24054,9 @@ document.addEventListener('click',function(e){
   if(p.contains(e.target)||(b&&b.contains(e.target)))return;
   p.classList.remove('on');
 });
-var WB_VER_TAG = 'v370';
-var WB_MY_VER = '优化版 vT370 · 作文三次登记改版';
-var WB_BUILD_DATE = '12-10', WB_BUILD_NO = '2.6.353';
+var WB_VER_TAG = 'v371';
+var WB_MY_VER = '优化版 vT371 · 周报最佳个人15人+桌面作业进度精简+71鹓雏换图';
+var WB_BUILD_DATE = '12-10', WB_BUILD_NO = '2.6.354';
 try{wbPaintVer()}catch(_){}   /* 2.6.60 解析到此处即刷新标题栏版本号 */
 function wbVerPutInline() { return WB_MY_VER; }   /* 发布标记：写回时挂在 doc 顶层 */
 function wbPaintVer(){
@@ -38135,8 +38135,8 @@ function cwInit(){
      之前后台图鉴一片空白/发灰，图片加载失败也是原因之一。 */
   var PT_CODEX_BASE = 'https://purainlone.github.io/workbench-test/';
   var PT_CODEX_MIRRORS = [
-    'https://testingcf.jsdelivr.net/gh/Purainlone/workbench-test@e67c3ad5350271f92839996c991ff8306b856315/',
-    'https://fastly.jsdelivr.net/gh/Purainlone/workbench-test@e67c3ad5350271f92839996c991ff8306b856315/',
+    'https://testingcf.jsdelivr.net/gh/Purainlone/workbench-test@cbe7dc334596891d38cc9d896738c0b38c111484/',
+    'https://fastly.jsdelivr.net/gh/Purainlone/workbench-test@cbe7dc334596891d38cc9d896738c0b38c111484/',
     PT_CODEX_BASE
   ];
   /* vT330 灵宠幼年态动态素材试点：只放已完成的 3 只；常态循环在进面板时原位播放。
@@ -38280,7 +38280,7 @@ function cwInit(){
      故镜像源锁定到含新卡的 commit；换卡面时同步改这里的 SHA 与 PT_CX_Q。
      卡面 URL 再加版本参数（最长 12h），
      给候选 URL 加版本参数，CDN 当作全新资源回源，保证立刻看到新图。 */
-  var PT_CX_Q = 'v=125';   /* 12-09 三阶段全部换手抠白底转透明版（336张，无白边），换图必须改这个键 */
+  var PT_CX_Q = 'v=126';   /* 12-09 三阶段全部换手抠白底转透明版（336张，无白边），换图必须改这个键 */
   function ptCxUrl(b, rel) { return b + rel + (rel.indexOf('?') >= 0 ? '&' : '?') + PT_CX_Q; }
   /* vT78 隐藏/典藏卡优先加载动态卡面 codeximg/NNN.gif（vT78 生成的光效版），
      404 时按候选顺序自动回落静态 png；普通卡不产生多余请求。 */
@@ -40586,9 +40586,9 @@ function cwInit(){
         「全部优良」几乎不可达 → 八个组必然全是 0%，老师连看两周都是 0 就是这么来的。
      ② 小组总积分 = 座位表组头「本周 +N」口径：只算座位悬浮球 / 课堂加分扣分 / 小组活动加减分
         + 整组加分（Gitee 同步表 ga，按 id 去重），目标达成与奖惩不再混进小组总积分。
-   · 最佳个人（vT366 四档细则）= 硬门槛「作业全为优/良，无欠佳 + 本周有课堂参与」，入围后按权重赋分：
+   · 最佳个人（vT366 细则 / vT371 放宽）= 门槛「零欠佳 + 本周交过作业」，入围后按权重赋分：
      作业优秀 30% + 作业良好 20% + 课堂参与 30% + 其他奖励 20%（老师手动奖励，不含每日竞答/诵读加分），
-     各项先除以本周该项最高值归一再加权；默认约 15 人，评分达到最高分 60% 的多人可放宽到最多 25 人，不硬凑；
+     各项先除以本周该项最高值归一再加权；评分达最高分 60% 的入围，不足 15 人时按分数补足到 15 人，最多 25 人；
    · 进步明显 = 与上周同一学生对比，作业欠佳次数下降 / 优良率提升 / 课堂参与提升，最多 5 人，不硬凑；
    · 待提升 = 作业未交/欠交/拖交/欠佳/补交合计 ≥2 次；其余为表现一般，不逐一点名。
    小程序不下发本模块，仅网页老师端与教室桌面使用。 */
@@ -40989,7 +40989,7 @@ function wkRCollect(from, to, groupsOverride) {
   return { from: from, to: to, stu: stu, items: items, cols: cols, order: order, groups: groups, roster: roster, anyQuality: anyQuality };
 }
 /* vT366 每周个人四档（老师 12-08 定）：
-   ① 最佳个人：沿用 vT360 硬门槛 + 四项加权；默认约 15 人，评分达到最高分 60% 的可放宽到最多 25 人，不硬凑；
+   ① 最佳个人：vT371 门槛「零欠佳+本周交过作业」+ 四项加权；评分达最高分 60% 的入围，不足 15 人按分数补足到 15 人，最多 25 人；
    ② 进步明显：与上周同一学生对比，作业欠佳下降 / 优良率提升 / 课堂参与提升，约 5 人，不硬凑；
    ③ 待提升：作业未交/欠交/拖交/欠佳/补交合计 ≥2 次；
    ④ 其余：表现一般。四档互斥，均留在周报里给出数据依据。 */
@@ -41019,7 +41019,9 @@ function wkRBestList(C) {
     if (o.speak > mx.sp) mx.sp = o.speak;
     if (o.bestRw > mx.rw) mx.rw = o.bestRw;
     var bad = wkRBadCount(o);
-    if (bad === 0 && o.good > 0 && o.speak > 0) arr.push(o);
+    /* vT371 老师反馈「最佳个人只有5人太少、至少15人」：原硬门槛=优良+零欠佳+有发言，
+       三项同时满足极少。放宽为「零欠佳 + 本周交过作业」即可入围，优良/发言/奖励仍加权拉开差距。 */
+    if (bad === 0 && (o.hwDone > 0 || o.good > 0)) arr.push(o);
   }
   arr.forEach(function (o) {
     o._bestParts = wkRBestParts(o, mx);
@@ -41028,7 +41030,15 @@ function wkRBestList(C) {
   arr.sort(function (a, b) { return (b._bestScore - a._bestScore) || (b.speak - a.speak) || (b.excellent - a.excellent) || a.name.localeCompare(b.name) });
   var top = arr.length ? arr[0]._bestScore : 0;
   var cut = Math.round(top * WKR_BEST_RATE * 10) / 10;
-  var picked = arr.filter(function (o) { return o._bestScore > 0 && o._bestScore >= cut }).slice(0, WKR_BEST_MAX);
+  var picked = arr.filter(function (o) { return o._bestScore > 0 && o._bestScore >= cut });
+  /* vT371 15人下限：达标不足15人时按分数从高到低补足（仍要正分），最多25人。arr 已排序 */
+  if (picked.length < WKR_BEST_TARGET) {
+    arr.forEach(function (o) {
+      if (picked.length >= WKR_BEST_TARGET) return;
+      if (o._bestScore > 0 && picked.indexOf(o) < 0) picked.push(o);
+    });
+  }
+  picked.length = Math.min(picked.length, WKR_BEST_MAX);
   picked.topScore = top; picked.cutScore = cut; picked.qualified = arr.length;
   picked.target = WKR_BEST_TARGET; picked.max = WKR_BEST_MAX;
   return picked;
@@ -41175,7 +41185,7 @@ function wkRText(kind, off) {
     var improve = wkRImproveList(C, prog);
     var normalN = wkRNormalCount(C, best, prog, improve);
     out.push('四、表彰与提醒');
-    out.push('🌟 最佳个人（作业全优/良+有课堂参与；作业优30%+良20%+课堂30%+手动奖励20%；评分≥' + best.cutScore + '分/最高' + best.topScore + '分，' + best.length + '人）：' +
+    out.push('🌟 最佳个人（零欠佳且本周交过作业；作业优30%+良20%+课堂30%+手动奖励20%；评分≥' + best.cutScore + '分/最高' + best.topScore + '分，' + best.length + '人）：' +
       (best.map(function (o) { return o.name + '（' + o._bestScore + '分：优' + (o.excellent || 0) + '/良' + (o.goodOnly || 0) + '/发言' + (o.speak || 0) + '/手动+' + (o.bestRw || 0) + '）' }).join('、') || '本周暂无符合条件的人选'));
     out.push('🌱 进步明显（对比上周，进步分≥' + WKR_PROGRESS_MIN + '，' + prog.length + '人）：' +
       (prog.map(function (x) { return x.name + '（' + x.score + '分：' + x.detail + '）' }).join('；') || '本周暂无可比进步数据'));
@@ -41280,7 +41290,7 @@ function wkRRender() {
   var best = wkRBestList(C), prog = wkRProgressList(C, WKR_OFF), improve = wkRImproveList(C, prog);
   var normalN = wkRNormalCount(C, best, prog, improve);
   h += '<h4 class="sbttl">四、🌟 本周表彰与提醒</h4>';
-  h += '<div class="wkrcard wkrgood"><b>🌟 最佳个人（作业全优/良+有课堂参与；作业优30%+良20%+课堂30%+手动奖励20%；评分≥' + best.cutScore + '分/最高' + best.topScore + '分，' + best.length + ' 人）</b>' +
+  h += '<div class="wkrcard wkrgood"><b>🌟 最佳个人（零欠佳且本周交过作业；作业优30%+良20%+课堂30%+手动奖励20%；评分≥' + best.cutScore + '分/最高' + best.topScore + '分，' + best.length + ' 人）</b>' +
     (best.length ? '<table class="sbtable" style="margin-top:6px"><thead><tr><th>同学</th><th>作业优</th><th>作业良</th><th>发言</th><th>手动奖励</th><th>加权分</th></tr></thead><tbody>' +
       best.map(function (o) {
         return '<tr><td class="nm">' + esc(o.name) + '</td><td>' + (o.excellent || 0) + '</td><td>' + (o.goodOnly || 0) + '</td><td>' + (o.speak || 0) + '</td><td>' + (o.bestRw || 0) + '</td><td style="font-weight:700">' + o._bestScore + '</td></tr>';
