@@ -24057,9 +24057,9 @@ document.addEventListener('click',function(e){
   if(p.contains(e.target)||(b&&b.contains(e.target)))return;
   p.classList.remove('on');
 });
-var WB_VER_TAG = 'v375';
-var WB_MY_VER = '优化版 vT375 · 按钮死链修复（半价回收/赠送/抽奖）';
-var WB_BUILD_DATE = '12-10', WB_BUILD_NO = '2.6.358';
+var WB_VER_TAG = 'v376';
+var WB_MY_VER = '优化版 vT376 · 家长端技能修复';
+var WB_BUILD_DATE = '12-10', WB_BUILD_NO = '2.6.359';
 try{wbPaintVer()}catch(_){}   /* 2.6.60 解析到此处即刷新标题栏版本号 */
 function wbVerPutInline() { return WB_MY_VER; }   /* 发布标记：写回时挂在 doc 顶层 */
 function wbPaintVer(){
@@ -36978,15 +36978,15 @@ function cwInit(){
       var dis = cnt >= PT_LOTTERY_DAY_LIMIT;
       return '<label class="ptlt-row" style="display:flex;align-items:center;gap:8px;padding:6px 8px;border:1px solid var(--line,#e5e7eb);border-radius:8px;' + (dis ? 'opacity:.5' : '') + '">' +
         '<input type="checkbox" value="' + ptEsc(n) + '"' + (dis ? ' disabled' : '') + ' onchange="ptLotteryToggle(this)">' +
-        '<span style="flex:1">' + ptEsc(n) + '</span>' +
-        '<span style="font-size:11px;color:var(--sub,#76867e)">' + bal + '分 · 今日' + cnt + '/' + PT_LOTTERY_DAY_LIMIT + '次' + (dis ? '（已满）' : '') + '</span></label>';
+        '<span style="flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + ptEsc(n) + '</span>' +
+        '<span style="font-size:11px;color:var(--sub,#76867e);white-space:nowrap;flex-shrink:0">' + bal + '分 · 今日' + cnt + '/' + PT_LOTTERY_DAY_LIMIT + '次' + (dis ? '（已满）' : '') + '</span></label>';
     }).join('');
     var inner = '<div style="display:grid;gap:10px">' +
       '<div class="sub" style="font-size:12px;color:#76867e">选参与同学 → 选场次 → 抽 1 人中奖。没中不退门票；中奖者免费得 1 只灵宠（优先未拥有）；每人每天最多 ' + PT_LOTTERY_DAY_LIMIT + ' 次。</div>' +
       '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
         '<button class="btn2 primary" id="ptltM5" onclick="ptLotteryMode(5)">🎲 5 人场 · 每人 5 分</button>' +
         '<button class="btn2" id="ptltM3" onclick="ptLotteryMode(3)">🎲 3 人场 · 每人 8 分</button></div>' +
-      '<div id="ptltNames" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:6px;max-height:300px;overflow:auto">' + (rows || '<div class="sub">（还没有学生名单）</div>') + '</div>' +
+      '<div id="ptltNames" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(245px,1fr));gap:6px;max-height:300px;overflow:auto">' + (rows || '<div class="sub">（还没有学生名单）</div>') + '</div>' +
       '<div style="display:flex;align-items:center;justify-content:space-between;font-size:12px;color:#76867e">' +
         '<span id="ptltSel">已选 0 / 5 人</span>' +
         '<button class="btn2 sm" onclick="ptLotterySelAll()">全选 / 清空</button></div>' +
@@ -40460,6 +40460,11 @@ function cwInit(){
     doc.assign = snap.assign || [];
     /* vT187 竞答题库与今日题组（公开、无学生信息）：家长端据此出题与判卷 */
     doc.quiz = snap.quiz || null;
+    /* vT376 修复家长端技能按钮不显示：petAnimMap 是公开层字段（只有视频URL和技能名，无隐私），
+       但这条加密块发布路径一直没把 snap.petAnimMap 抄进 doc —— 每次重发快照都会把
+       _sync_pet_anim_map.js 写进去的映射覆盖掉，家长端 paAnimMap() 永远读到 null，
+       「⚡ 技能」按钮永远不出现。这里补上，映射随快照一起发，不再被覆盖。 */
+    doc.petAnimMap = snap.petAnimMap || null;
     return ptwEnsureRepo(pr).then(function () {
       return fetch(api + '?access_token=' + encodeURIComponent(pr.token)).then(function (r) {
         return r.text().then(function (txt) {
