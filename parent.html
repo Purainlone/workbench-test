@@ -436,7 +436,7 @@
 
   var GITEE = 'https://gitee.com/api/v5';
   var SNAP = 'wb_parent_snap.json';
-  var PA_PAGE_VER = 'v270';   /* v270：71鹓雏奶团子/幼年换图（CX_Q v=124） */
+  var PA_PAGE_VER = 'v271';   /* v271：家长触发技能+购买/回收灵宠 */
   try { window.PA_PAGE_VER = PA_PAGE_VER; } catch (e) {}
   var K_ACCESS = 'wb_pa_access', K_NAME = 'wb_pa_name', K_CODE = 'wb_pa_code', K_PEND = 'wb_pa_pending';
 
@@ -891,6 +891,28 @@
     if (!rel) return [];
     return [PA_ANIM_CDN + rel + '?' + PA_ANIM_Q, 'https://purainlone.github.io/workbench-test/' + rel + '?' + PA_ANIM_Q];
   }
+  /* vT372 需求4：家长端触发技能——取云端映射的 act/acts 技能视频 URL（含技能名），
+     家长替孩子操作、走孩子积分（走提案，老师批准/自动批准后扣）。 */
+  function paSkillSrcs(p, stage) {
+    stage = stage || 'adult';
+    if (stage === 'baby') return [];   /* 奶团子态无技能 */
+    var st = (stage === 'grad') ? 'adult' : stage;
+    var raw = String((p && p.defId) || '');
+    var keys = [raw, raw && !/^gp/i.test(raw) ? 'gp' + raw : '', 'gp' + String((p && p.id) || '').slice(-3)];
+    var M = paAnimMap(), i;
+    if (M) {
+      for (i = 0; i < keys.length; i++) {
+        var e = M.items[keys[i]]; if (!e) continue;
+        var se = e[st]; if (!se) continue;
+        var acts = (se.acts && se.acts.length) ? se.acts : (se.act ? [{ label: '技能', f: se.act }] : []);
+        if (acts.length) {
+          var a = acts[0];
+          return { label: a.label || '技能', srcs: [paAnimUrl(a.f), paAnimUrl(a.f, true)] };
+        }
+      }
+    }
+    return null;
+  }
   /* vT128 成长灵宠三阶段图 petimg/NNN_S.png 与图鉴卡面走同一套镜像；
      老快照里只有 imgs{baby,teen,adult}、没有 img，这里按 stage 兜底拼一次。 */
   function petRel(p) {
@@ -1150,6 +1172,90 @@
     pat: { fly: '💗', say: ['呼噜呼噜～', '好舒服～', '最喜欢你摸我'] },
     play: { fly: '🎾', say: ['一起玩！', '接住啦！', '再来一次'] }
   };
+  /* vT372 需求4：家长替孩子触发技能——本地弹窗播放技能视频（原声），
+     技能本身免费、有冷却（与桌面一致），仅记一次行为，不额外扣积分。 */
+  function ppSkill(p) {
+    ppClosePop();
+    var sk = paSkillSrcs(p, p.stage);
+    if (!sk || !sk.srcs.length) { toast('这只灵宠暂时没有技能素材'); return; }
+    var wrap = document.createElement('div');
+    wrap.style.cssText = 'position:fixed;inset:0;z-index:10000;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center';
+    wrap.onclick = function (e) { if (e.target === wrap) close(); };
+    var box = document.createElement('div');
+    box.style.cssText = 'background:#fff;border-radius:16px;padding:14px;position:relative;box-shadow:0 10px 40px rgba(0,0,0,.3)';
+    box.innerHTML = '<div style="text-align:center;margin-bottom:8px;font-weight:700">' + esc(p.name || '灵宠') + ' · ' + esc(sk.label || '技能') + '</div>' +
+      '<video id="ppSkV" src="' + esc(sk.srcs[0]) + '" data-alt="' + esc(sk.srcs[1] || '') + '" playsinline autoplay preload="auto" ' +
+      'style="width:min(78vw,360px);height:min(78vw,360px);object-fit:cover;background:#fff;border-radius:10px"></video>' +
+      '<div style="text-align:center;margin-top:8px"><button id="ppSkClose" class="btn2 sm">关闭</button></div>';
+    wrap.appendChild(box); document.body.appendChild(wrap);
+    var v = box.querySelector('#ppSkV');
+    /* 静音陷阱：设 src 后解除静音，让技能原声播出 */
+    try { v.defaultMuted = false; v.muted = false; v.volume = 1; var pr = v.play(); if (pr && pr.catch) pr.catch(function () {}); } catch (e) {}
+    v.onerror = function () {
+      if (v.getAttribute('data-level') !== '1' && v.getAttribute('data-alt')) {
+        v.setAttribute('data-level', '1'); v.src = v.getAttribute('data-alt');
+        try { v.defaultMuted = false; v.muted = false; v.volume = 1; v.load(); var p2 = v.play(); if (p2 && p2.catch) p2.catch(function () {}); } catch (e) {}
+      }
+    };
+    var close = function () { try { v.pause() } catch (e) {} if (wrap.parentNode) wrap.parentNode.removeChild(wrap); };
+    box.querySelector('#ppSkClose').onclick = close;
+    try { paRepAdd('skill'); } catch (e) {}   /* 记一次行为 */
+  }
+  /* vT372 需求8：家长直接购买灵宠（走孩子积分、提案制）。可购买池从 parentPerm.buyPool 下发 */
+  function paBuyMenu() {
+    var perm = (ST.snap && ST.snap.parentPerm) || {};
+    var pool = perm.buyPool || [];
+    if (!pool.length) { toast('老师还没发布可购买灵宠清单，请稍后刷新'); return; }
+    var inner = '<div style="display:grid;gap:8px;max-height:60vh;overflow:auto">' +
+      '<div style="font-size:12px;color:#76867e">帮「' + esc(ST.name || '') + '」购买，扣孩子的启灵积分（老师批准 / 自动批准后生效）。不限拥有、不受未成年限制。</div>' +
+      pool.map(function (p) {
+        return '<button class="btn2 pa-buy" data-def="' + esc(p.id) + '" style="text-align:left">' + esc(p.name) +
+          ' <small>(' + esc(p.tier) + ')</small> · -' + p.price + ' 分</button>';
+      }).join('') + '</div>';
+    var wrap = paEcoShell('💰 直接购买灵宠', inner);
+    Array.prototype.forEach.call(wrap.querySelectorAll('.pa-buy'), function (b) {
+      b.onclick = function () {
+        var def = b.getAttribute('data-def');
+        var item = pool.filter(function (x) { return x.id === def; })[0];
+        paEcoClose();
+        submitProposal('buy', item.price, { defId: def, petName: item.name });
+      };
+    });
+  }
+  /* vT372 需求5：家长半价回收灵宠（退孩子积分，提案制） */
+  function paRecycleMenu() {
+    var pets = (ST.view && ST.view.codex || []).filter(function (p) { return cxIsPet(p); });
+    if (!pets.length) { toast('孩子名下还没有灵宠'); return; }
+    var back = (ST.snap && ST.snap.parentPerm && ST.snap.parentPerm.recycleBack) || 0;
+    var inner = '<div style="display:grid;gap:8px">' +
+      '<div style="font-size:12px;color:#76867e">选一只回收，退回孩子 ' + back + ' 分（老师批准 / 自动批准后生效；1 天内可在老师端恢复）。</div>' +
+      pets.map(function (p) {
+        return '<button class="btn2 pa-rec" data-pid="' + esc(p.id || '') + '" style="text-align:left">♻️ 「' + esc(p.name || '灵宠') + '」 +' + back + ' 分</button>';
+      }).join('') + '</div>';
+    var wrap = paEcoShell('♻️ 半价回收灵宠', inner);
+    Array.prototype.forEach.call(wrap.querySelectorAll('.pa-rec'), function (b) {
+      b.onclick = function () {
+        var pid = b.getAttribute('data-pid');
+        paEcoClose();
+        submitProposal('recycle', -back, { petId: pid, item: '半价回收' });
+      };
+    });
+  }
+  function paEcoShell(title, inner) {
+    paEcoClose();
+    var wrap = document.createElement('div');
+    wrap.id = 'paEcoModal';
+    wrap.style.cssText = 'position:fixed;inset:0;z-index:10000;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:16px';
+    wrap.onclick = function (e) { if (e.target === wrap) paEcoClose(); };
+    var box = document.createElement('div');
+    box.style.cssText = 'background:#fff;border-radius:14px;padding:18px;max-width:420px;width:100%;box-shadow:0 10px 40px rgba(0,0,0,.3)';
+    box.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><b>' + title + '</b>' +
+      '<button id="paEcoX" style="border:0;background:none;font-size:20px;cursor:pointer">×</button></div>' + inner;
+    wrap.appendChild(box); document.body.appendChild(wrap);
+    box.querySelector('#paEcoX').onclick = paEcoClose;
+    return wrap;
+  }
+  function paEcoClose() { var m = document.getElementById('paEcoModal'); if (m && m.parentNode) m.parentNode.removeChild(m); }
   function ppClosePop() {
     if (ppPop && ppPop.parentNode) ppPop.parentNode.removeChild(ppPop);
     ppPop = null;
@@ -1172,7 +1278,10 @@
     pop.setAttribute('data-for', (p.name || '') + '|' + (p.defId || ''));
     pop.style.left = Math.max(8, Math.min(window.innerWidth - 200, r.left)) + 'px';
     pop.style.top = Math.min(window.innerHeight - 60, r.bottom + 6) + 'px';
+    /* vT372 需求4：幼年/成年灵宠有云端技能素材时，菜单加「⚡ 技能」 */
+    var canSkill = !!paSkillSrcs(p, p.stage);
     pop.innerHTML = '<button data-act="feed">🤏 捏捏</button><button data-act="pat">✋ 摸摸</button><button data-act="play">🎾 玩耍</button>' +
+      (canSkill ? '<button data-act="skill" class="ppreal">⚡ 技能</button>' : '') +
       (cxCanFeed(p) ? '<button data-act="realfeed" class="ppreal">🍚 喂食</button>' : '');
     pop.onclick = function (e) {
       e.stopPropagation();
@@ -1180,6 +1289,7 @@
       if (!b) return;
       var act = b.getAttribute('data-act');
       if (act === 'realfeed') { ppFeedMenu(el, p); return; }
+      if (act === 'skill') { ppSkill(p); return; }
       ppAct(el, p, act);
     };
     document.body.appendChild(pop);
@@ -2228,6 +2338,11 @@
         '<button class="btn2" id="btnFeed"' + (perm0.draw ? '' : ' disabled') + '>🎴 抽灵杰卡（-' + feedCost + '）</button>' +
         '<button class="btn2" id="btnPet"' + (perm0.draw ? '' : ' disabled') + '>🐾 抽灵宠（-' + petCost + '）</button>' +
         '</div>' +
+        '<div class="acts" style="margin-top:8px;flex-wrap:wrap">' +
+        '<button class="btn2" id="btnBuyPet"' + (perm0.draw ? '' : ' disabled') + '>💰 直接购买灵宠</button>' +
+        '<button class="btn2" id="btnGiftPet"' + (perm0.draw ? '' : ' disabled') + '>🎁 赠送灵宠</button>' +
+        '<button class="btn2" id="btnRecyclePet"' + (perm0.draw ? '' : ' disabled') + '>♻️ 半价回收</button>' +
+        '</div>' +
         '<div class="note">抽灵杰卡：抽到还没有的灵杰会同时唤醒上墙；重复的卡自动升星（最高 ★5）。<br>' +
         '抽灵宠：抽一只成长灵宠（奶团子态）；<b>名下还有未成年灵宠时不能抽</b>，养到成年才能抽下一只。<br>' +
         '喂养：点孩子的灵宠卡 →「🍚 喂食」，米饭 +5 / 胡萝卜 +10 / 肉干 +20 成长值（1 点 = 1 分），攒满自动进化。<br>' +
@@ -2276,7 +2391,17 @@
     document.getElementById('btnRefresh').onclick = function () { refresh(); };
     document.getElementById('btnOut').onclick = function () { goLogin(); };
     var bf = document.getElementById('btnFeed'); if (bf) bf.onclick = function () { submitProposal('feed', feedCost); };
-    var bp = document.getElementById('btnPet'); if (bp) bp.onclick = function () { submitProposal('growdraw', petCost); };
+    var bp = document.getElementById('btnPet'); if (bp) bp.onclick = function () {
+      /* vT372 需求10：任何端都不许在有未成年成长灵宠时抽取（购买/受赠不受限） */
+      var young = (ST.view && ST.view.codex || []).filter(function (p) {
+        return cxIsPet(p) && (p.stage === 'baby' || p.stage === 'teen');
+      });
+      if (young.length) { toast('孩子名下还有未成年灵宠（' + young.map(function (p) { return p.name || '灵宠' }).join('、') + '），先养到成年态才能抽下一只；可以「直接购买」或请老师赠送'); return; }
+      submitProposal('growdraw', petCost);
+    };
+    var bb = document.getElementById('btnBuyPet'); if (bb) bb.onclick = function () { paBuyMenu(); };
+    var br = document.getElementById('btnRecyclePet'); if (br) br.onclick = function () { paRecycleMenu(); };
+    var bg = document.getElementById('btnGiftPet'); if (bg) bg.onclick = function () { toast('赠送灵宠请在老师工作台「灵宠唤醒 → 🎁 赠送灵宠」里操作（可选接收同学）'); };
     wirePetFun();   /* vT136 灵宠卡互动：捏捏 / 摸摸 / 玩耍 */
     try { window.__paImgWatch() } catch (e) {}   /* vT210 图片看门狗：5秒未加载出图→蛋占位 */
     try { paPetRetry(v); } catch (e) {}          /* vT210 灵宠为空→静默重拉快照（救数据延迟） */
@@ -2637,6 +2762,8 @@
     var food = extra.food ? (feedFoods().filter(function (x) { return x.k === extra.food; })[0]) : null;
     var actName = (action === 'growdraw') ? '抽一只成长灵宠'
       : (action === 'growfeed') ? ('给「' + (extra.petName || '灵宠') + '」喂一份' + (food ? food.n : '食物'))
+      : (action === 'buy') ? ('购买「' + (extra.petName || '灵宠') + '」')
+      : (action === 'recycle') ? ('半价回收' + (extra.petName || '灵宠'))
         : '抽一张灵杰卡';
     if (!confirm('帮「' + ST.name + '」' + actName + '，消耗 ' + cost + ' 启灵积分？\n（' +
       (ST.snap.autoApprove ? '老师已开启自动批准，提交后自动入账' : '需老师批准后生效') + '）')) return;
