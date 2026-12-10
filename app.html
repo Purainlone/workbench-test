@@ -3637,6 +3637,9 @@ html[data-theme] .as-subj-select{background:var(--th-light)!important;color:var(
       .ptevo-slot img{width:100%;height:100%;object-fit:contain;display:block;
         filter:drop-shadow(0 12px 24px rgba(0,0,0,.45))}
       .ptevo-noimg{font-size:74px;line-height:1}
+      /* vT373：新阶段图未到时先露 emoji 占位，img onload 后淡入盖上，杜绝白框/来不及 */
+      .ptevo-ph{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none}
+      .ptevo-cell .figure{position:relative}
       .ptevo-slot .tag{margin-top:4px;font-size:12px;letter-spacing:1px;padding:2px 9px;border-radius:9px;
         background:rgba(255,255,255,.13);border:1px solid rgba(255,255,255,.22);color:#eaf2ff}
       .ptevo-slot.old .figure{animation:ptevoOld .72s ease .78s both}
@@ -24054,9 +24057,9 @@ document.addEventListener('click',function(e){
   if(p.contains(e.target)||(b&&b.contains(e.target)))return;
   p.classList.remove('on');
 });
-var WB_VER_TAG = 'v372';
-var WB_MY_VER = '优化版 vT372 · 灵宠购买赠送回收+家长技能+课程表';
-var WB_BUILD_DATE = '12-10', WB_BUILD_NO = '2.6.355';
+var WB_VER_TAG = 'v373';
+var WB_MY_VER = '优化版 vT373 · 回收修复+升级祝贺图优化';
+var WB_BUILD_DATE = '12-10', WB_BUILD_NO = '2.6.356';
 try{wbPaintVer()}catch(_){}   /* 2.6.60 解析到此处即刷新标题栏版本号 */
 function wbVerPutInline() { return WB_MY_VER; }   /* 发布标记：写回时挂在 doc 顶层 */
 function wbPaintVer(){
@@ -36902,6 +36905,12 @@ function cwInit(){
       });
     });
   }
+  /* vT372 兼容别名：开发中曾有中间版按钮写成 ptRecycleHalf / ptBuyPet / ptGiftPet，
+     老师浏览器缓存了那版会报「ptRecycleHalf is not defined」。这里统一兜底到正式函数，
+     避免旧缓存按钮点击报错（强刷后可恢复正常，但别名保证缓存期也不炸）。 */
+  window.ptRecycleHalf = function (id) { return ptPetRecycleHalf(id); };
+  window.ptBuyPet = function () { return ptBuyOpen(); };
+  window.ptGiftPet = function () { return ptGiftOpen(); };
   /* 需求11：赠送灵宠，两种口径（老师确认）：
      ① 直接送新宠：赠送方按购买价付费（普通×1.5/稀有×2），接收方免费 → 用 ptPetBuyGift()；
      ② 转让已有宠：转让双方各扣 5 分手续费 → 本函数 ptPetGiftTo()。 */
@@ -37077,19 +37086,39 @@ function cwInit(){
     } catch (e) {}
     return null;
   }
-  /* 某只灵宠在某个阶段的形象（多镜像取首图；取不到退化成阶段表情，不空着） */
+  /* vT373 升级祝贺图预加载热缓存：进化触发时就地预热新阶段图，演出时基本秒出。
+     key = 图片相对路径 rel；value = 首个加载成功的可用 src（多镜像 Already-loaded）。 */
+  var PT_EVO_IMG_HOT = {};
+  function ptEvoPrimeImg(rel) {
+    if (!rel || PT_EVO_IMG_HOT[rel]) return;
+    var srcs = ptGrowImgSrcs(rel);
+    if (!srcs.length) return;
+    /* 依次尝试镜像，任一 onload 即记入热缓存（浏览器同时拿到，演出时 img src 秒显） */
+    var i = 0, im = new Image();
+    var next = function () {
+      if (i >= srcs.length) return;
+      im.onload = function () { PT_EVO_IMG_HOT[rel] = srcs[i]; };
+      im.onerror = function () { i++; next(); };
+      im.src = srcs[i];
+    };
+    next();
+  }
+  /* 某只灵宠在某个阶段的形象（多镜像取首图；取不到退化成阶段表情，不空着）。
+     vT373：底层先铺 emoji 占位，img onload 后淡入；热缓存命中则用已加载的 src。 */
   function ptEvoPic(pet, stage, cls) {
-    var ph = '<div class="ptevo-noimg">' + (PT_STAGE_EMOJI[stage] || '🐾') + '</div>';
+    var ph = '<div class="ptevo-ph"><div class="ptevo-noimg">' + (PT_STAGE_EMOJI[stage] || '🐾') + '</div></div>';
     try {
       var imgs = pet && ptGrowImgsOf(pet);
       var rel = imgs && (imgs[stage] || imgs.adult);
       if (!rel) return ph;
       var srcs = ptGrowImgSrcs(rel);
       if (!srcs.length) return ph;
+      ptEvoPrimeImg(rel);   /* 兜底：即使外部没预热，渲染时也发起预载 */
       var key = 'ev' + (pet.id || '') + stage + '_' + (PT_EVO_SEQ++);
       PT_CX_SRCS[key] = srcs;
-      return '<img class="' + (cls || 'ptevo-img') + '" src="' + ptEsc(srcs[0]) +
-        '" data-cxk="' + ptEsc(key) + '" onerror="ptCodexImgErr(this)" alt="">';
+      var useSrc = PT_EVO_IMG_HOT[rel] || srcs[0];
+      return ph + '<img class="' + (cls || 'ptevo-img') + '" src="' + ptEsc(useSrc) +
+        '" data-cxk="' + ptEsc(key) + '" style="position:relative;opacity:0;transition:opacity .32s ease" onload="this.style.opacity=1" onerror="ptCodexImgErr(this)" alt="">';
     } catch (e) { return ph; }
   }
   /* 环形飞散的金色粒子：方向均匀铺开 + 随机抖动，每颗自己的距离与延迟 */
@@ -37177,12 +37206,23 @@ function cwInit(){
     el.addEventListener('click', fin);
     document.body.appendChild(el);
     ptSfx('evolve');
-    setTimeout(fin, list.length > 1 ? 3000 : 2600);
+    /* vT373：时长略延长给新阶段图加载留余量（图 onload 淡入，点击可提前收场） */
+    setTimeout(fin, list.length > 1 ? 3600 : 3200);
   }
   /* 对外统一入口：evos = [{id,name,who,from,to,note?}] */
   function ptEvolveCelebrate(evos, cb) {
     var list = (evos || []).filter(function (x) { return x && x.id; });
     if (!list.length) { if (cb) cb(); return; }
+    /* vT373：进化一触发就预热每只「新阶段」图，趁演出动画(head/闪光/冲击环)播放的
+       近 1 秒窗口把图拉进浏览器缓存，等 figure 出现时 img 基本秒显，不再空白。 */
+    try {
+      list.forEach(function (ev) {
+        var p = ptEvoPet(ev.id);
+        var imgs = p && ptGrowImgsOf(p);
+        var rel = imgs && (imgs[ev.to] || imgs.adult);
+        if (rel) ptEvoPrimeImg(rel);
+      });
+    } catch (e) {}
     /* vT245 工作台通知：每只进化记一条「奶团子→幼年」 */
     try {
       list.forEach(function (ev) {
