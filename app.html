@@ -20800,6 +20800,43 @@ function hmHwCha(){
   var tot=0;list.forEach(function(x){tot+=x.n});
   return {list:list,total:tot,from:wsS};
 }
+/* vT380 请假学生及缺交作业：本周登记为「请假」的学生，列出其请假那天被登记的作业名。
+   请假不扣分、不计分母、不进未交名单；这里单独汇总供首页展示，方便老师记返校补交。
+   双数据源（飞书 HW_ROWS + Gitee HW_GITEE_HW）按「姓名|作业|日期」去重，与 hmHwCha 同口径。 */
+function hmHwLeave(){
+  var ws=hmWeekStart(new Date()),we=new Date(ws.getTime()+7*864e5);
+  var wsS=ymd(ws),weS=ymd(we);
+  var byName={},seen={};
+  function add(nm,it,dt){
+    var n=String(nm==null?'':nm).replace(/\s+/g,'').trim();
+    var d=hwDateOnly(dt);
+    if(!n||!d||d<wsS||d>=weS)return;
+    var i=String(it==null?'':it).replace(/\s+/g,'');
+    if(!i)return;
+    var k=n+'|'+i+'|'+d;
+    if(seen[k])return;seen[k]=1;
+    if(!byName[n])byName[n]={name:n,items:[],days:{}};
+    if(byName[n].items.indexOf(i)<0)byName[n].items.push(i);
+    byName[n].days[d]=1;
+  }
+  try{
+    (typeof HW_ROWS!=='undefined'?HW_ROWS:[]).forEach(function(r){
+      if(!r)return;
+      if(hwLvNorm(String(fval(r,'等级')||''))!=='请假')return;
+      add(fval(r,'学生姓名'),fval(r,'作业名称'),fval(r,'日期'));
+    });
+  }catch(e){}
+  try{
+    (typeof HW_GITEE_HW!=='undefined'&&HW_GITEE_HW?HW_GITEE_HW:[]).forEach(function(r){
+      if(!r||hwLvNorm(String(r.level||''))!=='请假')return;
+      add(r.name,r.item,r.date);
+    });
+  }catch(e2){}
+  var list=Object.keys(byName).map(function(n){return byName[n]});
+  list.sort(function(a,b){return String(a.name).localeCompare(String(b.name),'zh')});
+  var totalItems=list.reduce(function(s,o){return s+o.items.length},0);
+  return {list:list,totalItems:totalItems,from:wsS};
+}
 /* 渲染一个分组（本周 / 过往） */
 function hmHwGroup(title,items){
   var box=el('div','hm-hwgrp');
@@ -21208,6 +21245,42 @@ function renderHome(){
       gf.appendChild(cCha);
     }
   }catch(e2){console.error('[首页] 本周作业「欠佳」榜失败',e2)}
+
+  /* ---------- vT380 请假学生及缺交作业（本周，蓝灰卡，与桌面首页同口径） ---------- */
+  try{
+    var lv=hmHwLeave();
+    if(lv.list.length){
+      var cLv=el('div','hm-card');
+      cLv.style.marginBottom='16px';
+      cLv.style.border='2px solid #9ab8c9';
+      cLv.style.background='#f4f9fc';
+      cLv.style.boxShadow='0 2px 12px rgba(91,143,168,.16)';
+      var hdLv=el('div','hm-hd');
+      var hLv=el('h4',null,'🏖️ 本周请假 · 缺交作业');
+      hdLv.appendChild(hLv);
+      var lvRight=el('div');
+      lvRight.style.cssText='display:flex;gap:8px;align-items:center';
+      lvRight.appendChild(el('span','hm-cha-tag',lv.list.length+' 人 · 缺 '+lv.totalItems+' 项'));
+      var mLv=el('button','more','去作业登记 →');
+      mLv.type='button';mLv.onclick=function(){hmGo('hw')};
+      lvRight.appendChild(mLv);
+      hdLv.appendChild(lvRight);
+      cLv.appendChild(hdLv);
+      var lvList=el('ul');
+      lvList.style.cssText='margin:8px 0 0;padding-left:18px;line-height:1.9;color:#3f5c70';
+      lv.list.forEach(function(o){
+        var li=el('li');
+        li.appendChild(el('b',null,o.name));
+        li.appendChild(document.createTextNode('：'+o.items.join('、')+'（'+o.items.length+' 项，返校补交）'));
+        li.style.cursor='pointer';
+        li.onclick=function(){hmGo('hw')};
+        lvList.appendChild(li);
+      });
+      cLv.appendChild(lvList);
+      cLv.appendChild(el('div','hm-cha-tip',lv.from+' 起统计（周一至今）· 请假不计入未交名单与完成率'));
+      gf.appendChild(cLv);
+    }
+  }catch(e3){console.error('[首页] 请假缺交卡失败',e3)}
 
   /* ---------- vT57 自省补责（生效中：date<=今天 且还有未完成的人/未删除；vT154 不设期限） ----------
      只布置给部分同学的追加任务（违纪/未按要求完成）。与桌面标签、教室大屏、小程序首页同一口径。 */
@@ -24078,9 +24151,9 @@ document.addEventListener('click',function(e){
   if(p.contains(e.target)||(b&&b.contains(e.target)))return;
   p.classList.remove('on');
 });
-var WB_VER_TAG = 'v379';
-var WB_MY_VER = '优化版 vT379 · 周报改名/自动退出/视频防退回图片/课表浅色/作文不错';
-var WB_BUILD_DATE = '12-11', WB_BUILD_NO = '2.6.362';
+var WB_VER_TAG = 'v380';
+var WB_MY_VER = '优化版 vT380 · 首页请假缺交/技能本地优先/请假播报具体到作业/小程序删未交档';
+var WB_BUILD_DATE = '12-11', WB_BUILD_NO = '2.6.363';
 try{wbPaintVer()}catch(_){}   /* 2.6.60 解析到此处即刷新标题栏版本号 */
 function wbVerPutInline() { return WB_MY_VER; }   /* 发布标记：写回时挂在 doc 顶层 */
 function wbPaintVer(){
