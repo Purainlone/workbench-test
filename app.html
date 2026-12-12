@@ -24151,9 +24151,9 @@ document.addEventListener('click',function(e){
   if(p.contains(e.target)||(b&&b.contains(e.target)))return;
   p.classList.remove('on');
 });
-var WB_VER_TAG = 'v380';
-var WB_MY_VER = '优化版 vT380 · 首页请假缺交/技能本地优先/请假播报具体到作业/小程序删未交档';
-var WB_BUILD_DATE = '12-11', WB_BUILD_NO = '2.6.363';
+var WB_VER_TAG = 'v381';
+var WB_MY_VER = '优化版 vT381 · 修复灵宠半价回收标记被旧副本复活（回收盖updatedAt）';
+var WB_BUILD_DATE = '12-12', WB_BUILD_NO = '2.6.364';
 try{wbPaintVer()}catch(_){}   /* 2.6.60 解析到此处即刷新标题栏版本号 */
 function wbVerPutInline() { return WB_MY_VER; }   /* 发布标记：写回时挂在 doc 顶层 */
 function wbPaintVer(){
@@ -36991,8 +36991,12 @@ function cwInit(){
       if (back > 0) jobs.push(ptAddManual(pet.studentName, '成长灵宠 · 半价回收', back));
       var rid = null;
       if (jobs.length) { /* 记一条赠送/流水记录，方便追溯 */ }
-      pet.deleted = true; pet.deletedAt = Date.now(); pet.recycledHalf = 1; pet.recycleBack = back;
-      s.petGift.push({ id: ptNewId('gf'), studentName: pet.studentName, kind: 'recycle', item: pet.name, qty: 1, at: Date.now(), atText: ptYmd(new Date()), note: '半价回收 +' + back + ' 分' });
+      /* vT381 修复：回收必须同时盖 updatedAt，否则云端 LWW 认为这条没变，
+         本机/小程序旧副本会把 deleted 冲回去（廖海雯灵宠复活事故根因）。 */
+      var _nowR = Date.now();
+      pet.deleted = true; pet.deletedAt = _nowR; pet.recycledHalf = 1; pet.recycleBack = back;
+      pet.updatedAt = _nowR; pet.ts = _nowR; pet.updatedBy = 'teacher';
+      s.petGift.push({ id: ptNewId('gf'), studentName: pet.studentName, kind: 'recycle', item: pet.name, qty: 1, petId: pet.id, at: _nowR, atText: ptYmd(new Date(_nowR)), note: '半价回收 +' + back + ' 分' });
       ptSave(s); PET_DB = s; ptKickSync();
       return Promise.all(jobs).then(function () {
         toastMsg('♻️ 已回收「' + pet.name + '」，退回 ' + back + ' 分（回收站 1 天内可恢复）');
@@ -38429,8 +38433,11 @@ function cwInit(){
       if (!petR) return Promise.reject(new Error('要回收的灵宠不存在'));
       var backR = Math.round(ptCost('petDraw') * 0.5 * 10) / 10;
       return ptAddManual(petR.studentName, '成长灵宠 · 家长半价回收' + (byAuto ? '（自动批准）' : ''), backR).then(function () {
-        petR.deleted = true; petR.deletedAt = Date.now(); petR.recycledHalf = 1; petR.recycleBack = backR;
-        s.petGift.push({ id: ptNewId('gf'), studentName: petR.studentName, kind: 'recycle', item: petR.name, qty: 1, at: Date.now(), atText: ptYmd(new Date()), note: '家长半价回收 +' + backR + ' 分' });
+        /* vT381 修复：同 ptPetRecycleHalf，回收必须盖 updatedAt，防旧副本复活 */
+        var _nowPR = Date.now();
+        petR.deleted = true; petR.deletedAt = _nowPR; petR.recycledHalf = 1; petR.recycleBack = backR;
+        petR.updatedAt = _nowPR; petR.ts = _nowPR; petR.updatedBy = 'teacher';
+        s.petGift.push({ id: ptNewId('gf'), studentName: petR.studentName, kind: 'recycle', item: petR.name, qty: 1, petId: petR.id, at: _nowPR, atText: ptYmd(new Date(_nowPR)), note: '家长半价回收 +' + backR + ' 分' });
         it.status = 'done'; it.doneAt = Date.now(); it.doneBy = byAuto ? 'auto' : 'teacher';
         ptSave(s); PET_DB = s; ptKickSync();
         ptRenderParent(); ptRenderHome(); ptRenderIncubator();
