@@ -439,7 +439,7 @@
 
   var GITEE = 'https://gitee.com/api/v5';
   var SNAP = 'wb_parent_snap.json';
-  var PA_PAGE_VER = 'v275';   /* v275：跟随 vT382 成年技能上线，技能弹窗容器自适应（方案B） */
+  var PA_PAGE_VER = 'v276';   /* v276：跟随 vT383 灵力系统次数制，家长端新增购买灵力入口 */
   try { window.PA_PAGE_VER = PA_PAGE_VER; } catch (e) {}
   var K_ACCESS = 'wb_pa_access', K_NAME = 'wb_pa_name', K_CODE = 'wb_pa_code', K_PEND = 'wb_pa_pending';
 
@@ -1237,6 +1237,30 @@
         var item = pool.filter(function (x) { return x.id === def; })[0];
         paEcoClose();
         submitProposal('buy', item.price, { defId: def, petName: item.name });
+      };
+    });
+  }
+  /* 40.1.104 购买灵力：0.5分/2次，家长提交 buyEnergy 提案（老师端即时批准，扣孩子积分+加灵力） */
+  function paBuyEnergyMenu() {
+    var packs = [
+      { n: 1, gain: 2, cost: 0.5 },
+      { n: 2, gain: 4, cost: 1 },
+      { n: 4, gain: 8, cost: 2 }
+    ];
+    var inner = '<div style="display:grid;gap:8px">' +
+      '<div style="font-size:12px;color:#76867e">帮「' + esc(ST.name || '') + '」购买灵力，扣孩子的启灵积分（0.5分/2次）。' +
+      '灵力不设期限、用完即止；每日基础次数用完后自动消耗灵力。提交后即时到账。</div>' +
+      packs.map(function (x) {
+        return '<button class="btn2 pa-en" data-n="' + x.n + '" data-gain="' + x.gain + '" data-cost="' + x.cost + '" style="text-align:left">⚡ 灵力 +' + x.gain + ' 次 · -' + x.cost + ' 分</button>';
+      }).join('') + '</div>';
+    var wrap = paEcoShell('⚡ 购买灵力', inner);
+    Array.prototype.forEach.call(wrap.querySelectorAll('.pa-en'), function (b) {
+      b.onclick = function () {
+        var gain = Number(b.getAttribute('data-gain')) || 2;
+        var cost = Number(b.getAttribute('data-cost')) || 0.5;
+        var n = Number(b.getAttribute('data-n')) || 1;
+        paEcoClose();
+        submitProposal('buyEnergy', cost, { packs: n, gain: gain });
       };
     });
   }
@@ -2361,6 +2385,9 @@
         '<button class="btn2" id="btnGiftPet"' + (perm0.draw ? '' : ' disabled') + '>🎁 赠送灵宠</button>' +
         '<button class="btn2" id="btnRecyclePet"' + (perm0.draw ? '' : ' disabled') + '>♻️ 半价回收</button>' +
         '</div>' +
+        '<div class="acts" style="margin-top:8px;flex-wrap:wrap">' +
+        '<button class="btn2" id="btnBuyEnergy"' + (perm0.draw ? '' : ' disabled') + '>⚡ 购买灵力（0.5分/2次）</button>' +
+        '</div>' +
         '<div class="note">抽灵杰卡：抽到还没有的灵杰会同时唤醒上墙；重复的卡自动升星（最高 ★5）。<br>' +
         '抽灵宠：抽一只成长灵宠（奶团子态）；<b>名下还有未成年灵宠时不能抽</b>，养到成年才能抽下一只。<br>' +
         '喂养：点孩子的灵宠卡 →「🍚 喂食」，米饭 +5 / 胡萝卜 +10 / 肉干 +20 成长值（1 点 = 1 分），攒满自动进化。<br>' +
@@ -2418,6 +2445,7 @@
       submitProposal('growdraw', petCost);
     };
     var bb = document.getElementById('btnBuyPet'); if (bb) bb.onclick = function () { paBuyMenu(); };
+    var be = document.getElementById('btnBuyEnergy'); if (be) be.onclick = function () { paBuyEnergyMenu(); };
     var br = document.getElementById('btnRecyclePet'); if (br) br.onclick = function () { paRecycleMenu(); };
     var bg = document.getElementById('btnGiftPet'); if (bg) bg.onclick = function () { toast('赠送灵宠请在老师工作台「灵宠唤醒 → 🎁 赠送灵宠」里操作（可选接收同学）'); };
     wirePetFun();   /* vT136 灵宠卡互动：捏捏 / 摸摸 / 玩耍 */
@@ -2781,6 +2809,7 @@
     var actName = (action === 'growdraw') ? '抽一只成长灵宠'
       : (action === 'growfeed') ? ('给「' + (extra.petName || '灵宠') + '」喂一份' + (food ? food.n : '食物'))
       : (action === 'buy') ? ('购买「' + (extra.petName || '灵宠') + '」')
+      : (action === 'buyEnergy') ? ('购买灵力 ' + (extra.gain || 2) + ' 次')
       : (action === 'recycle') ? ('半价回收' + (extra.petName || '灵宠'))
         : '抽一张灵杰卡';
     if (!confirm('帮「' + ST.name + '」' + actName + '，消耗 ' + cost + ' 启灵积分？\n（' +
@@ -2795,6 +2824,7 @@
       id: 'pq_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
       studentId: ST.name, studentName: ST.name, action: action, item: '',
       petId: extra.petId || '', defId: extra.defId || '', food: extra.food || '',
+      packs: Number(extra.packs) || 0, energyGain: Number(extra.gain) || 0,   /* 40.1.104 买灵力 */
       pickDefId: pick ? (pick.defId || '') : '', pickBy: pick ? 'preDraw' : '',
       at: Date.now(), atText: ymd(), status: 'pending', by: 'parent-web',
       ts: Date.now(), updatedAt: Date.now(), updatedBy: 'parent'
