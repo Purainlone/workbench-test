@@ -439,7 +439,7 @@
 
   var GITEE = 'https://gitee.com/api/v5';
   var SNAP = 'wb_parent_snap.json';
-  var PA_PAGE_VER = 'v274';   /* v273：跟随 vT380 发版（边距15%不影响功能） */
+  var PA_PAGE_VER = 'v275';   /* v275：跟随 vT382 成年技能上线，技能弹窗容器自适应（方案B） */
   try { window.PA_PAGE_VER = PA_PAGE_VER; } catch (e) {}
   var K_ACCESS = 'wb_pa_access', K_NAME = 'wb_pa_name', K_CODE = 'wb_pa_code', K_PEND = 'wb_pa_pending';
 
@@ -910,7 +910,7 @@
         var acts = (se.acts && se.acts.length) ? se.acts : (se.act ? [{ label: '技能', f: se.act }] : []);
         if (acts.length) {
           var a = acts[0];
-          return { label: a.label || '技能', srcs: [paAnimUrl(a.f), paAnimUrl(a.f, true)] };
+          return { label: a.label || '技能', srcs: [paAnimUrl(a.f), paAnimUrl(a.f, true)], bg: a.bg || '#ffffff' };
         }
       }
     }
@@ -1197,10 +1197,13 @@
     wrap.style.cssText = 'position:fixed;inset:0;z-index:10000;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center';
     wrap.onclick = function (e) { if (e.target === wrap) close(); };
     var box = document.createElement('div');
-    box.style.cssText = 'background:#fff;border-radius:16px;padding:14px;position:relative;box-shadow:0 10px 40px rgba(0,0,0,.3)';
+    /* v274 容器自适应：背景取映射 bg，video 边缘羽化盖AI擦除残块（方案B，四端一致） */
+    var skBg = sk.bg || '#ffffff';
+    box.style.cssText = 'background:' + skBg + ';border-radius:16px;padding:14px;position:relative;box-shadow:0 10px 40px rgba(0,0,0,.3)';
     box.innerHTML = '<div style="text-align:center;margin-bottom:8px;font-weight:700">' + esc(p.name || '灵宠') + ' · ' + esc(sk.label || '技能') + '</div>' +
       '<video id="ppSkV" src="' + esc(sk.srcs[0]) + '" data-alt="' + esc(sk.srcs[1] || '') + '" playsinline autoplay preload="auto" ' +
-      'style="width:min(78vw,360px);height:min(78vw,360px);object-fit:cover;background:#fff;border-radius:10px"></video>' +
+      'style="width:min(78vw,360px);height:min(78vw,360px);object-fit:cover;background:' + skBg + ';border-radius:10px;' +
+      '-webkit-mask-image:radial-gradient(ellipse 100% 100% at 50% 50%,#000 84%,transparent 100%);mask-image:radial-gradient(ellipse 100% 100% at 50% 50%,#000 84%,transparent 100%)"></video>' +
       '<div style="text-align:center;margin-top:8px"><button id="ppSkClose" class="btn2 sm">关闭</button></div>';
     wrap.appendChild(box); document.body.appendChild(wrap);
     var v = box.querySelector('#ppSkV');
