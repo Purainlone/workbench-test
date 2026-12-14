@@ -2994,6 +2994,7 @@ html[data-theme] .as-subj-select{background:var(--th-light)!important;color:var(
       <div class="syncbtnrow" style="gap:10px;flex-wrap:wrap;margin-top:8px;align-items:center">
         <button class="btn2" onclick="giteeDiag()" title="打印 Gitee 原始返回，排查同步问题">🩺 诊断</button>
         <button class="btn2" onclick="wbCleanLocalStale()" title="清理本机误杀标记，让云端正确的积分在网页显示（三台电脑各点一次）">🧹 清理本机旧数据</button>
+        <button class="btn2" onclick="wbFreeSpaceNow()" title="清理本机旧备份/旧快照，释放浏览器 storage 空间；不动云端数据">🧹 一键释放本机空间</button>
         <button class="btn2" onclick="giteeCodeExport()">🔑 生成设置码（给小程序）</button>
         <button class="btn2" onclick="giteeCodeImport()">📥 导入设置码</button>
         <button class="btn2" onclick="wbSwitchToIsolated()" title="把数据中心换到旧版够不到的新文件，彻底断绝旧版污染">🛡 切到隔离数据中心</button>
@@ -16965,6 +16966,7 @@ function hwMarkAllOverdue(){
     renderHW();renderStu();setTimeout(function(){try{renderHome()}catch(e){}},0);
     toastMsg(_est?('✅ 已记未交 '+remain.length+' 人'):('✅ 已记超时未交 '+remain.length+' 人'));
     try{wbPushNow()}catch(e){}   /* vT210 秒级上云 */
+    try{wbCloudWarnCheck(true)}catch(e){}   /* vT386 没上云就当场提醒 */
   }).catch(function(err){
     console.error('[作业] 超时未交批量写入失败',err);
     renderHW();renderStu();
@@ -17087,6 +17089,7 @@ function hwBatchRun(item,plan,okMsg){
     renderHW();renderStu();setTimeout(function(){try{renderHome()}catch(e){}},0);
     toastMsg(okMsg);
     try{wbPushNow()}catch(e){}   /* vT210 秒级上云：批量登记写完立即推 Gitee + 通知桌面 */
+    try{wbCloudWarnCheck(true)}catch(e){}   /* vT386 */
   }).catch(function(err){
     HW_BATCH_BUSY=false;
     console.error('[作业] 批量登记失败',err);
@@ -17457,6 +17460,7 @@ function hwToggleCell(td,name,item){
       renderHW();renderStu();
       setTimeout(function(){try{renderHome()}catch(e){}},0);
       try{wbPushNow()}catch(e){}   /* vT210 秒级上云：作业登记写完立即推 Gitee + 通知桌面 */
+      try{wbCloudWarnCheck(true)}catch(e){}   /* vT386 */
     };
     /* vT370 第2次列：优秀/不错 → 第3次自动写「合格」；改判为修改/重写/未交或取消 → 撤掉那条自动合格 */
     if(st===2){
@@ -20806,7 +20810,30 @@ function hmWeekStart(d){
   x.setDate(x.getDate()-((x.getDay()+6)%7));
   return x;
 }
-/* 从 HW_ROWS 推导出全部作业列（不限 12 列，保证过往未交不全漏） */
+/* vT386 本机存储满时的兜底：云端快照已经在内存里（HW_GITEE_HW），不需要再写 localStorage。
+   原来未交名单只读 HW_ROWS（本机库），本机写满 157 条没落盘时，已登记的同学被误报为未交。 */
+function hmHwCloudRows(){
+  return (Array.isArray(typeof HW_GITEE_HW!=='undefined'?HW_GITEE_HW:null)?HW_GITEE_HW:[]);
+}
+/* 键必须与 hwKey(name,item)=姓名||作业名 完全一致，否则 hmHwUndone 里 m[hwKey(...)] 查不到 */
+function hmHwBizKey(n,it){return String(n||'').trim()+'||'+String(it||'').trim()}
+/* 双源登记映射：本机优先；本机缺失或仍是「未交/空」而云端有明确等级时，用云端快照补上 */
+function hmHwAllMap(){
+  var m=hwMapRows();
+  hmHwCloudRows().forEach(function(r){
+    if(!r)return;
+    var n=String(r.name||'').trim(),it=String(r.item||'').trim(),d=String(r.date||'').slice(0,10);
+    if(!n||!it||!d)return;
+    var k=hmHwBizKey(n,it),cur=m[k];
+    var clv=cur?String(fval(cur,'等级')||''):'';
+    var lv=String(r.level||'');
+    if(!cur||((!clv||hwIsUndoneLv(clv))&&lv&&!hwIsUndoneLv(lv))){
+      m[k]={id:r.id,'日期':d,'作业名称':it,'学生姓名':n,'等级':lv,'分值':Number(r.score)||0};
+    }
+  });
+  return m;
+}
+/* 从 HW_ROWS + 云端快照推导出全部作业列（不限 12 列，保证过往未交不全漏） */
 function hmHwItemsAll(){
   var seen={},out=[];
   (typeof HW_ROWS!=='undefined'?HW_ROWS:[]).forEach(function(r){
@@ -20815,6 +20842,14 @@ function hmHwItemsAll(){
     var k=it+'||'+dd;
     if(seen[k])return;seen[k]=1;
     out.push({name:it,date:dd,subject:hwSubjOf({name:it,date:dd})});
+  });
+  hmHwCloudRows().forEach(function(r){
+    if(!r)return;
+    var it=String(r.item||'').trim(),dd=String(r.date||'').slice(0,10);
+    if(!it||!dd)return;
+    var k=it+'||'+dd;
+    if(seen[k])return;seen[k]=1;
+    out.push({name:it,date:dd,subject:String(r.subject||'')||hwSubjOf({name:it,date:dd})});
   });
   out.sort(function(a,b){return String(b.date).localeCompare(String(a.date))||String(b.name).localeCompare(String(b.name))});
   return out;
@@ -20838,7 +20873,7 @@ function hmHwUndone(){
   var stu=stuAll.filter(function(s){return !hwNotCounted(s.姓名)});
   var total=stuAll.length, exN=stuAll.length-stu.length;
   if(!stu.length)return {week:[],past:[],weekN:0,pastN:0,total:total,exN:exN};
-  var m=hwMapRows();
+  var m=hmHwAllMap();   /* vT386：本机 + 云端快照兜底，本机存储满时不再误报未交 */
   var ws=hmWeekStart(new Date()),we=new Date(ws);we.setDate(we.getDate()+7);
   var byItem={},overByItem={};
   hmHwItemsAll().forEach(function(it){
@@ -23465,7 +23500,7 @@ function mergeCommit() {
      先清历史备份腾空间，再安全写库。 */
   try { wbPurgeOldBackups(0) } catch (e) {}
   if (!wbSafeSetDB(JSON.stringify(local))) {
-    toastMsg('⚠️ 本机存储已满：数据量超过浏览器上限（约5MB）。请先点「导出备份」存到电脑，清理浏览器本站数据后再导入；或改用桌面版。');
+    toastMsg('⚠️ 本机存储已满（约5MB）。请到「同步设置」点「🧹 一键释放本机空间」——只删旧备份，令牌和设置都保留。⚠️ 不要清理本站数据，会把令牌一起删掉！');
     return;
   }
   /* vT252：导入备份包 = 用户明确写入 → 打脏标记，保证这批数据会推到云端 */
@@ -24256,9 +24291,9 @@ document.addEventListener('click',function(e){
   if(p.contains(e.target)||(b&&b.contains(e.target)))return;
   p.classList.remove('on');
 });
-var WB_VER_TAG = 'v385';
-var WB_MY_VER = '优化版 vT385 · 固定座位可自己设置（第7排8座，轮转可留空）';
-var WB_BUILD_DATE = '12-14', WB_BUILD_NO = '2.6.368';
+var WB_VER_TAG = 'v386';
+var WB_MY_VER = '优化版 vT386 · 登记未上云会醒目提醒（防换电脑/清数据后静默丢数据）';
+var WB_BUILD_DATE = '12-14', WB_BUILD_NO = '2.6.369';
 try{wbPaintVer()}catch(_){}   /* 2.6.60 解析到此处即刷新标题栏版本号 */
 function wbVerPutInline() { return WB_MY_VER; }   /* 发布标记：写回时挂在 doc 顶层 */
 function wbPaintVer(){
@@ -24853,7 +24888,7 @@ function giteeMergeIntoLocal(mpTables) {
   try { _saved = !!wbSafeSetDB(JSON.stringify(local)) } catch (e1) { _saved = false }
   if (!_saved) {
     window.__WB_MERGE_FAIL__ = totalNew;
-    try { toastMsg('⚠️ 本机存储已满：' + totalNew + ' 条没能写入本机（云端数据完好）。请先「导出备份」存到电脑，再清理浏览器本站数据') } catch (e2) {}
+    try { toastMsg('⚠️ 本机存储已满：' + totalNew + ' 条没能写入本机（云端数据完好）。请到「同步设置」点「🧹 一键释放本机空间」——只删旧备份，令牌/设置/业务数据都保留，别清理本站数据！') } catch (e2) {}
     return 0;
   }
   return Promise.resolve(totalNew);
@@ -26137,6 +26172,90 @@ function wbPushNow() {
     else syncScheduleSoon();
   } catch (e) { try { syncScheduleSoon() } catch (e2) {} }
 }
+
+/* ===== vT386 云端同步健康自检 =====
+   事故背景：测试版网页不内置 Gitee 令牌（WB_GITEE_DEFAULTS 全空），配置只存在
+   localStorage。换电脑 / 清了本站数据后， syncCycleCore 在「未配置 Gitee」处
+   静默 return，登记照样写本机、首页照样更新，但云端一个字没变 —— 老师以为
+   已经登记好，教室桌面和其它设备永远看不到。这里把「静默失败」改成醒目提示。 */
+function wbCloudReady() {
+  try {
+    var s = mpSyncSettings();
+    if (String(s.mode || '') !== 'gitee') return { ok: false, why: '同步模式不是 Gitee' };
+    if (!s.gAuto) return { ok: false, why: '自动同步已关闭' };
+    var c = giteeCfg();
+    if (!c || !c.owner || !c.repo || !c.token) return { ok: false, why: 'Gitee 地址或令牌丢失（换电脑 / 清理浏览器数据会发生）' };
+    return { ok: true, why: '' };
+  } catch (e) { return { ok: false, why: '同步配置读取失败' } }
+}
+function wbGoSync() {
+  try {
+    var b = document.querySelector('#nav button[data-s="sync"]');
+    if (b) b.click();
+    else { var sec = document.getElementById('s-sync'); if (sec) sec.classList.add('active') }
+  } catch (e) {}
+  try { syncInit() } catch (e2) {}
+  try { window.scrollTo(0, 0) } catch (e3) {}
+}
+/* vT386 一键释放本机空间：只删可再生的旧备份/旧快照，绝不动令牌和业务数据。
+   ★ 白名单：wb_g_*（令牌/仓库/路径）、wb_sync_*（配置+最近快照）、
+     wb_mtime_v1 / wb_mtsnap_v1（LWW 时间戳）一律保留 —— 清掉令牌会导致
+     网页从此静默不同步（这正是老师 12-14 早上登记没上云的根因）。 */
+function wbProtectedKey(k) {
+  return k.indexOf('wb_g_') === 0 || k.indexOf('wb_sync_') === 0 ||
+         k === 'wb_mtime_v1' || k === 'wb_mtsnap_v1' || k === 'wb_owner_auth_v1' ||
+         k === 'wb_local_db_v1' || k === 'wb_bak_list';
+}
+function wbFreeSpaceNow() {
+  var n = 0, kb = 0;
+  try {
+    for (var i = localStorage.length - 1; i >= 0; i--) {
+      var k = localStorage.key(i);
+      if (!k) continue;
+      if (wbProtectedKey(k)) continue;                       /* 令牌 / 配置 / 主库 / 时间戳：绝不删 */
+      if (k.indexOf('wb_local_db_v1.bak') === 0 || k.indexOf('wb_bak_') === 0) {
+        try { var v = localStorage.getItem(k); kb += (v ? v.length : 0); localStorage.removeItem(k); n++ } catch (e) {}
+      }
+    }
+  } catch (e) {}
+  toastMsg('🧹 已清理 ' + n + ' 份旧备份（约 ' + (kb / 1024 / 1024).toFixed(1) + 'MB）。令牌、同步设置、业务数据全部保留，云端也没动。'
+    + (n ? ' 请点「立即同步」把没上云的登记补上。' : ' 本机没有可清理的旧备份；若仍提示空间满，请先用「导出备份」保存后联系我。'));
+  try { wbCloudWarnCheck() } catch (e2) {}
+  try { syncCycle(true) } catch (e3) {}
+  return n;
+}
+var WB_CLOUD_WARN_OFF = false;
+function wbCloudWarnHide() {
+  WB_CLOUD_WARN_OFF = true;
+  var b = document.getElementById('wbCloudWarnBar'); if (b) b.style.display = 'none';
+}
+/* loud=true：刚登记完，额外弹一条 toast，避免老师没看见右上角红条 */
+function wbCloudWarnCheck(loud) {
+  try {
+    var r = wbCloudReady(), bar = document.getElementById('wbCloudWarnBar');
+    var failN = Number(window.__WB_MERGE_FAIL__ || 0);
+    /* 存储满是另一类故障：令牌好好的，但本机库塞不下 → 未交名单会误报、登记盖章会失败 */
+    if (r.ok && !failN) { if (bar) bar.style.display = 'none'; return }
+    if (WB_CLOUD_WARN_OFF && !loud) { if (bar) bar.style.display = 'none'; return }
+    if (!bar) {
+      bar = document.createElement('div');
+      bar.id = 'wbCloudWarnBar';
+      bar.style.cssText = 'position:fixed;right:12px;top:12px;z-index:99999;max-width:460px;padding:10px 12px;background:#c0392b;color:#fff;border-radius:10px;box-shadow:0 4px 18px rgba(0,0,0,.28);font-size:13px;line-height:1.55';
+      (document.body || document.documentElement).appendChild(bar);
+    }
+    var why = !r.ok ? ('云端同步未就绪：' + r.why) : ('本机存储已满：' + failN + ' 条没能写入本机');
+    var tip = !r.ok
+      ? '现在的登记只保存在这台电脑，<b>教室桌面和手机看不到</b>。请到「同步设置」重新填 Gitee 或导入设置码，再点「立即同步」。'
+      : '本机旧备份占满了空间，<b>首页未交名单可能误报、登记时间戳可能没盖上</b>。令牌和设置都不会被删，一键清理旧备份即可。';
+    var btn = !r.ok
+      ? '<button onclick="wbGoSync()" style="margin-top:6px;padding:4px 10px;border:0;border-radius:6px;background:#fff;color:#c0392b;cursor:pointer;font-weight:700">去设置</button>'
+      : '<button onclick="wbFreeSpaceNow()" style="margin-top:6px;padding:4px 10px;border:0;border-radius:6px;background:#fff;color:#c0392b;cursor:pointer;font-weight:700">🧹 一键释放空间（保留令牌）</button>';
+    bar.innerHTML = '⚠️ <b>' + wbEsc(why) + '</b><br>' + tip + '<br>' + btn
+      + '<button onclick="wbCloudWarnHide()" style="margin:6px 0 0 8px;padding:4px 10px;border:1px solid #fff;border-radius:6px;background:transparent;color:#fff;cursor:pointer">本次关闭</button>';
+    bar.style.display = '';
+    if (loud) toastMsg('⚠️ ' + why + '（见右上角红条）');
+  } catch (e) {}
+}
 /* vT172 忙时排队补推：以前同步进行中的写入会被直接吞掉（GITEE_BUSY 就 return），
    那一两秒里改的东西只能等下一轮（最坏 10 分钟）。现在记一笔，本轮结束 0.6 秒后立刻补推。 */
 function wbFlushPending() {
@@ -26172,7 +26291,7 @@ function ntNotifyDesks() {
 try { syncLockResetOnBoot() } catch (_slr) {}
 /* v133：启动这轮不算「手动」—— 以前传 true，开机自动同步一旦并入数据就刷新页面，
    配合存储满时（写库静默失败）就是无限刷新；现在启动同步只提示不刷新。 */
-setTimeout(function () { if (mpSyncSettings().gAuto) syncCycle(false) }, 3 * 1000);
+setTimeout(function () { if (mpSyncSettings().gAuto) syncCycle(false); try { wbCloudWarnCheck() } catch (e) {} }, 3 * 1000);
 setInterval(function () { if (mpSyncSettings().gAuto) syncCycle() }, 10 * 60 * 1000);
 /* vT72：守护页停在前台时每 30 秒按最新云端缓存重算一次，不再「切走再切回才变」 */
 setInterval(function () { if (document.visibilityState === 'visible') { try { gdRenderIfVisible() } catch (e) {} } }, 30 * 1000);
@@ -27766,6 +27885,9 @@ function hwSetLevelFor(name, item, lv) {
     }).then(function () {
       HW_ROWS.forEach(function (x) { if (recId(x) === rid) { x['等级'] = lv; x['分值'] = score; } });
       hwTomDropRec(name, item.name, item.date);
+      hwStampWebWrite(name, item, lv, score, '');   /* vT386 补盖真实时间，出站别再 ts=1 被判旧 */
+      try { wbPushNow() } catch (e) {}              /* vT386 秒级上云 */
+      try { wbCloudWarnCheck(true) } catch (e) {}
       return 'upd';
     });
   } else {
@@ -27782,6 +27904,9 @@ function hwSetLevelFor(name, item, lv) {
       HW_ROWS.push({ id: r.id, '日期': item.date, '作业名称': item.name, '学生姓名': name, '等级': lv, '分值': score });
       hwSubjSet(item.name, item.date, item.subject || '语文');
       hwTomDropRec(name, item.name, item.date);
+      hwStampWebWrite(name, item, lv, score, '');   /* vT386 */
+      try { wbPushNow() } catch (e) {}              /* vT386 */
+      try { wbCloudWarnCheck(true) } catch (e) {}
       return 'add';
     });
   }
