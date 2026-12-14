@@ -347,13 +347,23 @@ code { background:#eef6f0; border-radius:5px; padding:1px 6px; font-size:12px; }
 
 var ME = null, DOC = null, SHA = '', BRANCH = '';
 var STU = [], HWI = [], HW = [], SC = [], SA = [];   /* SA = s-assign 布置作业 */
-/* vT100 作业登记名单：方浩轩、柯骏豪不进入科任作业网格与未交统计，
-   徐曼桦及其余同学照常登记。与网页 app.html 的 hwRoster、小程序 store.hwStudents 同一口径。 */
-var SUBJ_HW_EXCLUDE = { '方浩轩': 1, '柯骏豪': 1 };
-function hwStu() { return (STU || []).filter(function (s) { return !SUBJ_HW_EXCLUDE[s.name]; }); }
-/* 未交统计再过一遍同一份名单（防御：将来两份名单若分开配置也不会漏）。 */
-var SUBJ_STAT_EXCLUDE = { '方浩轩': 1, '柯骏豪': 1 };
-function hwStatStu() { return hwStu().filter(function (s) { return !SUBJ_STAT_EXCLUDE[s.name]; }); }
+/* vT100 / vT384 作业登记名单：不再写死两人——网页「⚙️ 名单设置 ③ 不参与作业登记 / 未交统计」
+   经云端 locals.kv['wb_hw_undone_exclude_v1'] 下发，科任端从 DOC.locals 读同一份。
+   仅当云端这份 key 缺失/损坏时才回退默认方浩轩/柯骏豪；空对象=不屏蔽任何人。 */
+var HW_EX_DEFAULT = { '方浩轩': 1, '柯骏豪': 1 };
+function subjHwExclude(){
+  try{
+    var kv=(DOC && DOC.locals && DOC.locals.kv)||{};
+    var raw=kv['wb_hw_undone_exclude_v1'];
+    if(raw==null)return HW_EX_DEFAULT;
+    var o=(typeof raw==='string')?JSON.parse(raw):raw;
+    if(!o||typeof o!=='object'||Array.isArray(o))return HW_EX_DEFAULT;
+    return o;
+  }catch(e){return HW_EX_DEFAULT}
+}
+function hwStu(){var ex=subjHwExclude();return (STU||[]).filter(function(s){return !ex[s.name]})}
+/* 未交统计与作业网格共用同一份名单（网页/桌面/小程序同口径）。 */
+function hwStatStu(){return hwStu()}
 var LV_SCORE = { '优': 2, '良': 1, '中': 0, '差': -1, '超时未交': -2, '未交': 0, '已交': 0, '修改': 0, '重写': 0, '免登记': 0 };   /* vT306 + 未交（0 分）；vT317 + 作文三次登记四档（均 0 分） */
 function lvIsUndone(v) { return String(v || '').trim() === '未交'; }   /* vT306 未交判据 */
 var dirtyHw = {}, flushTimer = null, curLv = '优';
