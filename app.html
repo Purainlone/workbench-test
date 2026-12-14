@@ -19318,6 +19318,9 @@ function stuPoints(){
     }catch(_cfe){}
     return out;
   }
+  /* vT398：wbCloudStExtraFlow 定义在 stuPoints 内部，openStuPanel 在外部作用域拿不到，
+     必须挂到 window，否则流水面板并入代码永远 return ——「还是找不到那条流水」的真因。 */
+  try{ window.wbCloudStExtraFlow = wbCloudStExtraFlow }catch(_wx){}
 
   /* vT156 个人积分统一口径：云端 manual 流水（手机/桌面录入的奖惩 + 启灵消费扣分）
      并进奖惩分。此前这张表只进小程序/桌面/家长端的账，工作台统计表看不到，
@@ -20572,8 +20575,10 @@ function openStuPanel(name){
      积分已算（-10）但流水面板原来只读 ST_ROWS + manual，这些行根本不显示 →
      老师删不掉、退不了分、也收不回灵宠。这里并入显示，标 src='rw' 带 row 让✕删除按钮可用。 */
   (function(){ try{
-    if(typeof wbCloudStExtraFlow!=='function')return;
-    var extra=wbCloudStExtraFlow(name)||[];
+    var getExtra=(typeof window!=='undefined'&&typeof window.wbCloudStExtraFlow==='function')?window.wbCloudStExtraFlow
+      :(typeof wbCloudStExtraFlow==='function'?wbCloudStExtraFlow:null);
+    if(!getExtra)return;
+    var extra=getExtra(name)||[];
     var seen={};
     flow.forEach(function(f){
       var rs=String(f.t||'').replace(/^(作业|小组|奖惩|作业积分|悬浮球|手动)\s*·\s*/,'');
@@ -24682,9 +24687,9 @@ document.addEventListener('click',function(e){
   if(p.contains(e.target)||(b&&b.contains(e.target)))return;
   p.classList.remove('on');
 });
-var WB_VER_TAG = 'v397';
-var WB_MY_VER = '优化版 vT397 · 云端独有消费流水可见可删，能退分收回';
-var WB_BUILD_DATE = '12-14', WB_BUILD_NO = '2.6.380';
+var WB_VER_TAG = 'v398';
+var WB_MY_VER = '优化版 vT398 · 修复云端独有流水面板不显示的跨作用域调用';
+var WB_BUILD_DATE = '12-14', WB_BUILD_NO = '2.6.381';
 try{wbPaintVer()}catch(_){}   /* 2.6.60 解析到此处即刷新标题栏版本号 */
 function wbVerPutInline() { return WB_MY_VER; }   /* 发布标记：写回时挂在 doc 顶层 */
 function wbPaintVer(){
