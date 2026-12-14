@@ -24292,9 +24292,9 @@ document.addEventListener('click',function(e){
   if(p.contains(e.target)||(b&&b.contains(e.target)))return;
   p.classList.remove('on');
 });
-var WB_VER_TAG = 'v387';
-var WB_MY_VER = '优化版 vT387 · 存储占用诊断 + 释放整份快照（不删令牌）';
-var WB_BUILD_DATE = '12-14', WB_BUILD_NO = '2.6.370';
+var WB_VER_TAG = 'v388';
+var WB_MY_VER = '优化版 vT388 · 快照空间自适应（清了不再满）+ 清理白名单校正';
+var WB_BUILD_DATE = '12-14', WB_BUILD_NO = '2.6.371';
 try{wbPaintVer()}catch(_){}   /* 2.6.60 解析到此处即刷新标题栏版本号 */
 function wbVerPutInline() { return WB_MY_VER; }   /* 发布标记：写回时挂在 doc 顶层 */
 function wbPaintVer(){
@@ -25377,7 +25377,8 @@ function syncCycleCore(manual) {
       var pTom = Promise.resolve(pRepair).then(function (fix) {
         if (fix && fix.repaired) {
           var sp = wbSnapLoad();
-          if (sp) { tables = sp.tables || tables; doc.rev = sp.rev; }
+          /* vT388：轻量快照没有 tables，用它覆盖会把云端数据抹成空表 */
+          if (sp && sp.tables && Object.keys(sp.tables).length) { tables = sp.tables; doc.rev = sp.rev; }
         }
         return isCloud ? tomApplyCloud() : Promise.resolve(tomApplyLocal());
       });
@@ -26025,12 +26026,26 @@ function wbSnapLoad() {
 }
 function wbSnapSave(doc) {
   try {
-    localStorage.setItem(WB_SNAP_KEY, JSON.stringify({
+    var snap = {
       rev: Number(doc && doc.rev) || 0, syncVersion: SYNC_PROTO,
-      tables: (doc && doc.tables) || {}, deletes: (doc && doc.deletes) || [], at: Date.now(),
+      deletes: (doc && doc.deletes) || [], at: Date.now(),
       /* vT30 快照里也要存口令记录：自愈写回时若不带，doc.ownerAuth 就被抹掉了 */
       ownerAuth: wbOwnerAuthRead(doc) || null
-    }));
+    };
+    /* vT388 空间自适应：完整 tables 快照约 4MB，和主库一起把浏览器 5MB 撑爆，
+       且每次同步都写回 → 老师清完空间下一轮又满。判断本机已占用：
+       超过 3.2MB 就只存轻量快照（rev + 指纹），不再重复整份 tables。
+       轻量快照只用于「云端被旧版写脏」的自愈检测；真到那一步会重新从云端补齐。 */
+    var used = 0;
+    try {
+      for (var i = 0; i < localStorage.length; i++) {
+        var k = localStorage.key(i); if (!k || k === WB_SNAP_KEY) continue;
+        used += (localStorage.getItem(k) || '').length * 2;   /* UTF-16 约 2 字节/字符 */
+      }
+    } catch (eU) {}
+    if (used < 3.2 * 1024 * 1024) snap.tables = (doc && doc.tables) || {};
+    else { snap.lite = true; try { snap.fp = wbLedgerFp(doc) } catch (eF) {} }
+    localStorage.setItem(WB_SNAP_KEY, JSON.stringify(snap));
   } catch (e) {}
 }
 function wbIsStaleDoc(doc) {
@@ -26088,6 +26103,12 @@ function wbRepairIfStale(res) {
   if (!wbIsStaleDoc(doc)) return Promise.resolve(null);
   var snap = wbSnapLoad();
   if (!snap) { wbSnapSave(doc); return Promise.resolve(null) }
+  /* vT388：空间紧张时存的是轻量快照（无 tables），绝不能拿它整份覆盖云端，
+     否则 1722 条作业会被抹成空表。轻量快照跳过自愈，等空间宽裕后自然重建。 */
+  if (snap.lite || !snap.tables || !Object.keys(snap.tables).length) {
+    try { console.info('[gitee-sync] 轻量快照，跳过自愈（避免抹掉云端数据）') } catch (eL) {}
+    return Promise.resolve(null);
+  }
   var fixed = {
     rev: Number(snap.rev) || 0,      /* vT172 同款：交给 giteePut 递增，避免 rev 跳号 */
     syncVersion: SYNC_PROTO,
