@@ -16685,6 +16685,15 @@ function stStripMpsSpendShadows(rows) {
   });
   return out;
 }
+/* vT399：编辑积分这类「一次编辑只该有一条」的修正流水，12-13 补日期脚本只改 date 不改 id，
+   网页同步桥按新 date 又算出一条新 MPS_ id → 云端同键两条，小程序/桌面把两条都算（-6），
+   网页本机只有一条（-3）→ 对账差 -3。只能对这类唯一性事项去重；抽卡/喂养同日同价可能
+   合法重复，绝不能一起收敛。 */
+function stOnceReason(rs) {
+  var s = String(rs || '').replace(/\s+/g, '');
+  return s === '积分修正（编辑）' || s === '积分修正';
+}
+try { window.stOnceReason = stOnceReason } catch (_sore) {}
 /* ===== vT286：删「MPS_ 桥接影子」时，连云端真源 id 一起封掉 =====
    病根（11-22 蒋子霆复盘，老师一句「删除只影响了网页、没影响云端」点中要害）：
      家长抽卡在云端 doc.tables.st 里是 Lmw* 真源，网页本地却桥接出一条
@@ -19239,6 +19248,9 @@ function stuPoints(){
       if(typeof stStripMpsSpendShadows==='function')_cloudSt=stStripMpsSpendShadows(_cloudSt);
       /* 本机已有身份：id 键 + 业务键（含日期） */
       var _haveId={},_haveBiz={};
+      /* vT399：云端自己也可能有同键两条修正行（补日期脚本改 date 不改 id 造成），
+         这里按业务键收敛，防网页把两条都算进去。只管唯一性事项，不碰消费流水。 */
+      var _cloudOnceSeen={};
       ST_ROWS.forEach(function(r){
         var rid=String((r&&(r.id||r.record_id))||'');
         var n=String(fval(r,'姓名')||'').replace(/\s+/g,'');
@@ -19254,6 +19266,12 @@ function stuPoints(){
         var rs=String(x.reason||'');
         if(!rs)return;
         var v=Number(x.score)||0, d=String(x.date||'').slice(0,10), rid=String(x.id||'');
+        /* vT399：唯一性修正行同键只算一次（抽卡/喂养不进这里） */
+        if(typeof stOnceReason==='function'&&stOnceReason(rs)){
+          var _ock=(typeof stTombKeyOf==='function')?stTombKeyOf(n,rs,d,v):(n+'|'+rs+'|'+d+'|'+v);
+          if(_cloudOnceSeen[_ock])return;
+          _cloudOnceSeen[_ock]=1;
+        }
         /* vT396：id 墓碑优先 —— 删除流水写的 stid 墓碑必须在这里生效，
            否则删掉的行从云端快照复活（同 manual 段 stManDead 的判据）。 */
         if(rid&&typeof stIdDead==='function'&&stIdDead(rid))return;
@@ -19288,7 +19306,7 @@ function stuPoints(){
       var cloud=Array.isArray(gc.st)?gc.st:[];
       if(typeof stStripMpsSpendShadows==='function')cloud=stStripMpsSpendShadows(cloud);
       /* 本机已有身份（id 键 + 业务键），与 wbCloudStIngest 同口径 */
-      var haveId={},haveBiz={};
+      var haveId={},haveBiz={},cloudOnceSeen={};
       (typeof ST_ROWS!=='undefined'?ST_ROWS:[]).forEach(function(r){
         var rid=String((r&&(r.id||r.record_id))||'');
         var n=String(fval(r,'姓名')||'').replace(/\s+/g,'');
@@ -19305,6 +19323,12 @@ function stuPoints(){
         var rs=String(x.reason||'');
         if(!rs)return;
         var v=Number(x.score)||0, d=String(x.date||'').slice(0,10), rid=String(x.id||'');
+        /* vT399：云端同键的重复修正行只显示一条（删一条即可退分，不要出现两条让人删两次） */
+        if(typeof stOnceReason==='function'&&stOnceReason(rs)){
+          var ock=(typeof stTombKeyOf==='function')?stTombKeyOf(n,rs,d,v):(n+'|'+rs+'|'+d+'|'+v);
+          if(cloudOnceSeen[ock])return;
+          cloudOnceSeen[ock]=1;
+        }
         if(rid&&typeof stIdDead==='function'&&stIdDead(rid))return;   /* 已删的不显示 */
         if(typeof stTombKeyOf==='function'&&typeof stTombSet==='function'){
           var tk=stTombKeyOf(n,rs,d,v),ts=stTombSet();
@@ -19473,6 +19497,22 @@ function wbDelEmptyDup() {
 try { window.wbDelEmptyDup = wbDelEmptyDup } catch (e) {}
 try { window.stEmptyDupRows = stEmptyDupRows } catch (e) {}
 
+/* vT399：封掉云端 st 里同键重复的修正行旧 id（写 stid 墓碑 + 秒推）。
+   只对对账面板列出的重复行调用；抽卡/喂养等同价合法消费不在名单里，不会误删。 */
+function wbCloudStDedupFix(rows) {
+  var ids = [];
+  (Array.isArray(rows) ? rows : []).forEach(function (x) {
+    var id = String((x && x.id) || '');
+    if (id && ids.indexOf(id) < 0) ids.push(id);
+  });
+  ids.forEach(function (id) { try { if (typeof stDeadAdd === 'function') stDeadAdd(id) } catch (e) {} });
+  try { wbMarkLocalDirty() } catch (e) {}
+  try { syncCycle(1) } catch (e) {}
+  try { if (typeof wbPushNow === 'function') wbPushNow() } catch (e) {}
+  return ids.length;
+}
+try { window.wbCloudStDedupFix = wbCloudStDedupFix } catch (_sdfe) {}
+
 function wbPointsReconcile() {
   var p = stuPoints(), stu = stuRoster();
   var c = null;
@@ -19500,6 +19540,38 @@ function wbPointsReconcile() {
       }
     } catch (e) {}
   });
+  /* vT399：云端 st 里「同姓名+事项+日期+分值」重复的唯一性修正行。
+     12-13 补日期脚本只改 date 不改 id，网页桥又按新 date 造了一条新 MPS_ id，
+     小程序/桌面两条都算、网页只算一条 → 差额正好是一条的分数。 */
+  var stDupRows = {}, stDupBy = {}, stSeenOnce = {}, stDupFix = [];
+  (c.st || []).forEach(function (x) {
+    if (!x || typeof stOnceReason !== 'function' || !stOnceReason(x.reason)) return;
+    var n2 = S(x.name), d2 = String(x.date == null ? '' : x.date).slice(0, 10), v2 = Number(x.score) || 0;
+    if (!n2) return;
+    var k2 = '';
+    try { k2 = stTombKeyOf(n2, x.reason, d2, v2) } catch (e) { k2 = '' }
+    if (!k2) return;
+    if (!stSeenOnce[k2]) { stSeenOnce[k2] = x; return; }
+    if (!stDupRows[k2]) stDupRows[k2] = { n: n2, rs: String(x.reason), d: d2, v: v2, by: {}, ids: [String(stSeenOnce[k2].id || '')] };
+    stDupRows[k2].ids.push(String(x.id || ''));
+    stDupRows[k2].by[n2] = (stDupRows[k2].by[n2] || 0) + v2;
+    stDupBy[n2] = (stDupBy[n2] || 0) + v2;
+    stDupFix.push({ id: String(x.id || ''), n: n2, rs: String(x.reason), d: d2, v: v2 });
+  });
+  /* vT399：本机科任端作业调整（s-hwadj）只读 wb_nt_v1，云端 hwadj 表经常是空的。
+     网页算分含它、小程序/桌面看不到，是「网页高 3 分」的另一条路径，必须列出来。 */
+  var hwadjBy = {}, hwadjRows = [];
+  try {
+    var _nt = JSON.parse(localStorage.getItem('wb_nt_v1') || '{}');
+    var _ha = Array.isArray(_nt['s-hwadj']) ? _nt['s-hwadj'] : [];
+    _ha.forEach(function (r) {
+      if (!r || r.deleted || !r.name) return;
+      var v = Number(r.delta) || 0; if (!v) return;
+      var nn = S(r.name);
+      hwadjBy[nn] = (hwadjBy[nn] || 0) + v;
+      hwadjRows.push({ n: nn, rs: String(r.reason || ''), d: String(r.date || '').slice(0, 10), v: v, id: String(r.id || '') });
+    });
+  } catch (e) {}
   var names = {}, rows = [];
   stu.forEach(function (s) { names[s.姓名] = 1 });
   [cHw, cSt, cMan].forEach(function (o) { Object.keys(o).forEach(function (n) { names[n] = 1 }) });
@@ -19509,7 +19581,10 @@ function wbPointsReconcile() {
     var app = Math.round(((cHw[n] || 0) + (cSt[n] || 0) + (cMan[n] || 0)) * 10) / 10;
     rows.push({ n: n, web: web, app: app, d: Math.round((app - web) * 10) / 10,
                 dh: Math.round((cHw[n] || 0) * 10) / 10, ds: Math.round((cSt[n] || 0) * 10) / 10,
-                dm: Math.round((cMan[n] || 0) * 10) / 10, dup: Math.round((dupBy[n] || 0) * 10) / 10 });
+                dm: Math.round((cMan[n] || 0) * 10) / 10, dup: Math.round((dupBy[n] || 0) * 10) / 10,
+                /* vT399 差额拆解字段 */
+                wh: Math.round((p.hw[n] || 0) * 10) / 10, wr: Math.round((p.rw[n] || 0) * 10) / 10,
+                ha: Math.round((hwadjBy[n] || 0) * 10) / 10, sd: Math.round((stDupBy[n] || 0) * 10) / 10 });
   });
   rows.sort(function (a, b) { return Math.abs(b.d) - Math.abs(a.d) });
   var bad = rows.filter(function (r) { return Math.abs(r.d) > 0.05 });
@@ -19624,12 +19699,65 @@ function wbPointsReconcile() {
       '<button class="btn2 sm primary" id="ptRecPush" style="margin-top:8px">🔄 把这 ' + miss.length + ' 条补推上云端（同时清掉误杀它们的删除标记）</button>' +
       '</div>';
   }
+  /* vT399：云端 st 同键重复的唯一性修正行 —— 直接把 id 列出来，可一键封掉旧 id */
+  var stDupHtml = '', _dupFixList = stDupFix.slice();
+  if (_dupFixList.length) {
+    stDupHtml = '<div style="margin-top:14px;border-top:1px dashed #e5e7eb;padding-top:10px">' +
+      '<div style="font-size:13.5px;font-weight:700;color:#c2410c;margin-bottom:6px">' +
+      '⚠️ 云端 st 有 ' + _dupFixList.length + ' 条重复修正行（小程序/桌面多算了 ' +
+      (Math.round(_dupFixList.reduce(function (a, x) { return a + (Number(x.v) || 0) }, 0) * 10) / 10) + ' 分）</div>' +
+      '<div style="font-size:12.5px;color:#556;margin-bottom:6px">同一条「积分修正（编辑）」被存了两份：12-13 补日期只改 date 不改 id，网页又按新 date 造了一条。' +
+      '封掉旧 id 后云端只剩一条，三端立刻对齐；抽卡/喂养消费不受影响。</div>' +
+      '<table style="width:100%;border-collapse:collapse;font-size:12.5px">' +
+      '<thead><tr style="background:#fef2f2;color:#7f1d1d"><th style="text-align:left;padding:5px 8px">姓名</th>' +
+      '<th style="text-align:left;padding:5px 8px">事项</th><th style="padding:5px 8px">日期</th>' +
+      '<th style="padding:5px 8px">分值</th><th style="text-align:left;padding:5px 8px">旧 id（将封掉）</th></tr></thead><tbody>';
+    _dupFixList.slice(0, 25).forEach(function (m) {
+      stDupHtml += '<tr style="border-top:1px solid #f3e8e8"><td style="padding:5px 8px">' + m.n + '</td>' +
+        '<td style="padding:5px 8px;color:#7f1d1d">' + m.rs + '</td>' +
+        '<td style="text-align:center;padding:5px 8px">' + (m.d || '—') + '</td>' +
+        '<td style="text-align:center;padding:5px 8px">' + m.v + '</td>' +
+        '<td style="padding:5px 8px;color:#7f1d1d">' + m.id + '</td></tr>';
+    });
+    stDupHtml += '</tbody></table>' +
+      '<button class="btn2 sm primary" id="ptRecStDup" style="margin-top:8px">🩹 封掉这 ' + _dupFixList.length + ' 条旧 id 并推一次</button>' +
+      '</div>';
+  }
+  /* vT399：异常行逐人拆解 —— 网页侧作业/奖惩、本机科任调整、云端缺行、云端重复，一次看清 */
+  var detailHtml = '';
+  if (bad.length) {
+    var _dm = {}, _dh = {}, _dd = {};
+    miss.forEach(function (m) { (_dm[m.n] = _dm[m.n] || []).push(m) });
+    hwadjRows.forEach(function (m) { (_dh[m.n] = _dh[m.n] || []).push(m) });
+    Object.keys(stDupRows).forEach(function (k) {
+      var g = stDupRows[k];
+      Object.keys(g.by).forEach(function (nn) { (_dd[nn] = _dd[nn] || []).push(g) });
+    });
+    detailHtml = '<div style="margin-top:14px;border-top:1px dashed #e5e7eb;padding-top:10px">' +
+      '<div style="font-size:13.5px;font-weight:700;color:#334;margin-bottom:6px">🔎 差额明细（只列对不上的 ' + bad.length + ' 人）</div>' +
+      '<div style="font-size:12.5px;color:#556;line-height:1.9">';
+    bad.slice(0, 12).forEach(function (r) {
+      detailHtml += '<div style="border-top:1px solid #f1f5f9;padding:5px 0"><b>' + r.n + '</b>（差 ' +
+        (r.d > 0 ? '+' : '') + r.d + '）：学生管理 = 本机作业 <b>' + r.wh + '</b>（含科任调整 ' + r.ha +
+        '）+ 本机奖惩 <b>' + r.wr + '</b>；小程序/桌面 = 云端作业 <b>' + r.dh + '</b> + 云端 st <b>' + r.ds +
+        '</b> + 云端 manual <b>' + r.dm + '</b>。';
+      if (r.ha) detailHtml += '<br>　· 本机科任作业调整 s-hwadj：' +
+        (_dh[r.n] || []).map(function (m) { return (m.d || '无日期') + ' ' + m.rs + ' ' + m.v }).join('；') +
+        '（云端 hwadj 表没有，小程序/桌面看不到）';
+      if (r.sd) detailHtml += '<br>　· 云端 st 同键重复修正行：多算 ' + r.sd + ' 分，id ' +
+        ((_dd[r.n] || []).map(function (g) { return g.ids.join(' / ') }).join('；'));
+      if (_dm[r.n] && _dm[r.n].length) detailHtml += '<br>　· 本机有、云端 st 没有：' +
+        _dm[r.n].slice(0, 6).map(function (m) { return (m.d || '无日期') + ' ' + m.rs + ' ' + m.v }).join('；');
+      detailHtml += '</div>';
+    });
+    detailHtml += '</div></div>';
+  }
   var foot = '<div style="margin-top:12px;font-size:12.5px;color:#556;line-height:1.8">' +
     '<b>怎么看：</b>差额为正 = 小程序偏高（云端多算了）；为负 = 小程序偏低（云端缺行）。<br>' +
     '「其中跨表重复」不为 0，就是同一次加分在 st 和 manual 各存了一份，小程序把两份都加。<br>' +
     '<button class="btn2 sm primary" id="ptRecFix" style="margin-top:8px">🩹 删掉重复的手动分并推一次</button>' +
     '</div>';
-  bx.innerHTML = head + tb + dupHtml + missHtml + foot;
+  bx.innerHTML = head + tb + detailHtml + dupHtml + missHtml + stDupHtml + foot;
   ov.appendChild(bx); document.body.appendChild(ov);
   function close() { try { ov.remove() } catch (e) {} }
   document.getElementById('ptRecX').onclick = close;
@@ -19647,6 +19775,14 @@ function wbPointsReconcile() {
     try { syncCycle(1) } catch (e) {}
     close();
     try { toastMsg('⏳ 已补推 ' + n + ' 条，几秒后刷新小程序 / 教室桌面看看') } catch (e) {}
+  };
+  var stDupBtn = document.getElementById('ptRecStDup');
+  if (stDupBtn) stDupBtn.onclick = function () {
+    if (!confirm('封掉 ' + _dupFixList.length + ' 条重复修正行的旧 id（写删除标记，云端行不再复活）并立即同步？\n\n' +
+        '只针对同姓名+同事项+同日期+同分值的「积分修正（编辑）」重复行，抽卡/喂养消费不动。')) return;
+    var n = wbCloudStDedupFix(_dupFixList);
+    close();
+    try { toastMsg('⏳ 已封 ' + n + ' 条旧 id，几秒后重新打开对账看差额') } catch (e) {}
   };
   document.getElementById('ptRecFix').onclick = function () {
     if (!confirm('把云端 manual 表里「与奖惩流水完全同一条」的重复行剔除，并立即同步一次？\n\n只会删完全重复的手动分，其它记录不动。')) return;
@@ -24687,9 +24823,9 @@ document.addEventListener('click',function(e){
   if(p.contains(e.target)||(b&&b.contains(e.target)))return;
   p.classList.remove('on');
 });
-var WB_VER_TAG = 'v398';
-var WB_MY_VER = '优化版 vT398 · 修复云端独有流水面板不显示的跨作用域调用';
-var WB_BUILD_DATE = '12-14', WB_BUILD_NO = '2.6.381';
+var WB_VER_TAG = 'v399';
+var WB_MY_VER = '优化版 vT399 · 云端修正行同键去重，对账差额逐人拆解';
+var WB_BUILD_DATE = '12-14', WB_BUILD_NO = '2.6.382';
 try{wbPaintVer()}catch(_){}   /* 2.6.60 解析到此处即刷新标题栏版本号 */
 function wbVerPutInline() { return WB_MY_VER; }   /* 发布标记：写回时挂在 doc 顶层 */
 function wbPaintVer(){
