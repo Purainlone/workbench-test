@@ -317,8 +317,9 @@ table.tt tr.tt-split td,table.tt tr.tt-split th{border-top:3px solid #c9d9ea}
 .actseat.dragging,.actfixed.dragging{opacity:.45;outline:2px dashed #9ca3af;outline-offset:-3px}
 .actseat.drop-hot,.actfixed.drop-hot{outline:3px dashed #d97706;outline-offset:-3px;background:#fff7e6}
 .actseat.empty.drop-hot,.actfixed.ghost.drop-hot{background:#fff3cd}
-.actseat[draggable="true"],.actfixed[draggable="true"]{cursor:grab}
-.actseat[draggable="true"]:active,.actfixed[draggable="true"]:active{cursor:grabbing}
+.actseat[data-act-drag],.actfixed[data-act-drag]{cursor:grab;touch-action:none}
+.actseat[data-act-drag]:active,.actfixed[data-act-drag]:active{cursor:grabbing}
+.actdrag-ghost{position:fixed;z-index:99999;pointer-events:none;background:#fff3cd;border:2px solid #d97706;border-radius:8px;padding:6px 10px;font-size:13px;font-weight:700;color:#b45309;box-shadow:0 4px 14px rgba(0,0,0,.2)}
 /* 2.6.51 固定同学身份互换：换过去的普通同学直接成为固定同学，无需特殊样式（角色标签自动跟随） */
 /* 小组加减分菜单 */
 .actmenu-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:7px;margin:10px 0}
@@ -13728,49 +13729,74 @@ var ACT_FIXPUT=null;   /* 待放入同学的第7排空座列号 1-8 */
    拖到空位=直接移动过去；拖到有人座位=互换（含固定⇄普通身份互换）；
    拖到固定座空位=放进/换到该固定座；拖到固定座上的人=两位固定同学换列。 */
 var ACT_DRAG=null;   /* {nm:学生, gno:来源组号；固定座来源为 0} */
-/* vT394：改成 document 事件委托 + data 属性。旧内联 ondrag* 在 Chromium 上会因目标
-   重绘/悬停样式变化把 drop 判到别的元素，表现为"能拖但放不上去"。 */
+/* vT395：放弃浏览器原生 HTML5 拖放，改用 Pointer Events（鼠标/触屏同一条链）。
+   原生 drag 在某些屏幕上 dragover 会丢落点；指针拖拽用 elementFromPoint 直接命中目标，稳定得多。 */
 function actDragSrcAttr(nm,gno){
-  return ' draggable="true" data-act-drag="'+nm+'" data-act-drag-gno="'+(Number(gno)||0)+'"';
+  return ' data-act-drag="'+nm+'" data-act-drag-gno="'+(Number(gno)||0)+'"';
 }
 function actDropSeatAttr(gno,pos){ return ' data-act-drop-seat="'+gno+'|'+pos+'"' }
 function actDropFixAttr(col){ return ' data-act-drop-fix="'+col+'"' }
-function actDragTarget(e){
-  var t=e&&e.target;
-  return (t&&t.closest)?t.closest('[data-act-drop-seat],[data-act-drop-fix]'):null;
+function actDragTargetAt(x,y){
+  var el=document.elementFromPoint(x,y);
+  return (el&&el.closest)?el.closest('[data-act-drop-seat],[data-act-drop-fix]'):null;
+}
+var ACT_PTR=null, ACT_GHOST=null, ACT_SUPPRESS_CLICK=false;
+function actDragCleanup(){
+  ACT_PTR=null;ACT_DRAG=null;
+  if(ACT_GHOST&&ACT_GHOST.parentNode)ACT_GHOST.parentNode.removeChild(ACT_GHOST);
+  ACT_GHOST=null;
+  var ls=document.querySelectorAll('.dragging,.drop-hot');
+  for(var i=0;i<ls.length;i++)ls[i].classList.remove('dragging','drop-hot');
 }
 function actDragInstall(){
   if(window.__ACT_DRAG_INSTALLED__)return;
   window.__ACT_DRAG_INSTALLED__=true;
-  document.addEventListener('dragstart',function(e){
+  document.addEventListener('pointerdown',function(e){
+    if(e.button!==0)return;
     var t=e.target&&e.target.closest&&e.target.closest('[data-act-drag]');
     if(!t)return;
-    ACT_DRAG={nm:t.getAttribute('data-act-drag'),gno:Number(t.getAttribute('data-act-drag-gno'))||0};
-    try{e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',ACT_DRAG.nm)}catch(err){}
-    t.classList.add('dragging');
+    ACT_PTR={x:e.clientX,y:e.clientY,nm:t.getAttribute('data-act-drag'),gno:Number(t.getAttribute('data-act-drag-gno'))||0,src:t,moved:false};
   },true);
-  document.addEventListener('dragover',function(e){
-    if(!ACT_DRAG)return;
-    var t=actDragTarget(e);if(!t)return;
+  document.addEventListener('pointermove',function(e){
+    if(!ACT_PTR)return;
+    var dx=e.clientX-ACT_PTR.x,dy=e.clientY-ACT_PTR.y;
+    if(!ACT_PTR.moved&&Math.abs(dx)+Math.abs(dy)<8)return;
+    if(!ACT_PTR.moved){
+      ACT_PTR.moved=true;
+      ACT_DRAG={nm:ACT_PTR.nm,gno:ACT_PTR.gno};
+      ACT_PTR.src.classList.add('dragging');
+      var gh=document.createElement('div');
+      gh.className='actdrag-ghost';
+      gh.textContent='⇄ '+ACT_PTR.nm;
+      document.body.appendChild(gh);
+      ACT_GHOST=gh;
+    }
+    if(ACT_GHOST){ACT_GHOST.style.left=(e.clientX+14)+'px';ACT_GHOST.style.top=(e.clientY+12)+'px'}
+    var t=actDragTargetAt(e.clientX,e.clientY);
+    var ls=document.querySelectorAll('.drop-hot');
+    for(var i=0;i<ls.length;i++)if(ls[i]!==t)ls[i].classList.remove('drop-hot');
+    if(t)t.classList.add('drop-hot');
     e.preventDefault();
-    try{e.dataTransfer.dropEffect='move'}catch(err){}
-    t.classList.add('drop-hot');
   },true);
-  document.addEventListener('dragleave',function(e){
-    var t=actDragTarget(e);if(t)t.classList.remove('drop-hot');
-  },true);
-  document.addEventListener('drop',function(e){
-    if(!ACT_DRAG)return;
-    var t=actDragTarget(e);if(!t)return;
-    e.preventDefault();e.stopPropagation();
-    t.classList.remove('drop-hot');
+  document.addEventListener('pointerup',function(e){
+    if(!ACT_PTR)return;
+    var moved=ACT_PTR.moved,drag=ACT_DRAG,t=moved?actDragTargetAt(e.clientX,e.clientY):null;
+    actDragCleanup();
+    if(!moved||!t)return;
+    ACT_DRAG=drag;   /* 供 actDropSeat / actDropFix 读取 */
+    ACT_SUPPRESS_CLICK=true;
+    setTimeout(function(){ACT_SUPPRESS_CLICK=false},0);
+    var fake={preventDefault:function(){},stopPropagation:function(){}};
     var s=t.getAttribute('data-act-drop-seat');
-    if(s){var a=s.split('|');actDropSeat(e,Number(a[0]),Number(a[1]),t)}
-    else{var c=t.getAttribute('data-act-drop-fix');if(c)actDropFix(e,Number(c),t)}
-    /* vT394：拖完直接保存并秒推云端，不必再点「💾 保存当前座位」 */
+    if(s){var a=s.split('|');actDropSeat(fake,Number(a[0]),Number(a[1]),t)}
+    else{var c=t.getAttribute('data-act-drop-fix');if(c)actDropFix(fake,Number(c),t)}
+    ACT_DRAG=null;
     try{if(typeof actSave==='function')actSave()}catch(err){}
   },true);
-  document.addEventListener('dragend',function(){actDragEnd(null)},true);
+  document.addEventListener('click',function(e){
+    if(ACT_SUPPRESS_CLICK){e.preventDefault();e.stopPropagation();ACT_SUPPRESS_CLICK=false}
+  },true);
+  window.addEventListener('blur',actDragCleanup,true);
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',actDragInstall,true);
 else actDragInstall();
@@ -24574,9 +24600,9 @@ document.addEventListener('click',function(e){
   if(p.contains(e.target)||(b&&b.contains(e.target)))return;
   p.classList.remove('on');
 });
-var WB_VER_TAG = 'v394';
-var WB_MY_VER = '优化版 vT394 · 拖放改用事件委托，拖到空位/对调即保存生效';
-var WB_BUILD_DATE = '12-14', WB_BUILD_NO = '2.6.377';
+var WB_VER_TAG = 'v395';
+var WB_MY_VER = '优化版 vT395 · 改用指针拖拽，固定座换列/对调更稳';
+var WB_BUILD_DATE = '12-14', WB_BUILD_NO = '2.6.378';
 try{wbPaintVer()}catch(_){}   /* 2.6.60 解析到此处即刷新标题栏版本号 */
 function wbVerPutInline() { return WB_MY_VER; }   /* 发布标记：写回时挂在 doc 顶层 */
 function wbPaintVer(){
