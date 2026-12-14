@@ -19513,6 +19513,26 @@ function wbCloudStDedupFix(rows) {
 }
 try { window.wbCloudStDedupFix = wbCloudStDedupFix } catch (_sdfe) {}
 
+/* vT400：把对账列出的「本机作业行」盖章并秒推，让本机版本在同步 LWW 中获胜。
+   只对明确列出的姓名+作业+日期行盖章，其它作业不动；盖章对象与 hwStampWebWrite 同键。 */
+function wbHwMissPush(rows) {
+  var n = 0;
+  (Array.isArray(rows) ? rows : []).forEach(function (m) {
+    if (!m || !m.n || !m.it) return;
+    try {
+      if (typeof hwStampWebWrite === 'function') {
+        hwStampWebWrite(m.n, { name: m.it, date: m.d || ymd(new Date()) }, m.lv || '', m.v, '对账补推');
+      }
+    } catch (e) {}
+    n++;
+  });
+  try { wbMarkLocalDirty() } catch (e) {}
+  try { syncCycle(1) } catch (e) {}
+  try { if (typeof wbPushNow === 'function') wbPushNow() } catch (e) {}
+  return n;
+}
+try { window.wbHwMissPush = wbHwMissPush } catch (_hmpe) {}
+
 function wbPointsReconcile() {
   var p = stuPoints(), stu = stuRoster();
   var c = null;
@@ -19522,10 +19542,16 @@ function wbPointsReconcile() {
     return;
   }
   var S = function (v) { return String(v == null ? '' : v).trim() };
-  var cHw = {}, cSt = {}, cMan = {};
+  var cHw = {}, cSt = {}, cMan = {}, cHwAdj = {};
   (c.hw || []).forEach(function (x) { var n = S(x.name); if (!n) return; cHw[n] = (cHw[n] || 0) + (Number(x.score) || 0) });
   (c.st || []).forEach(function (x) { var n = S(x.name); if (!n) return; cSt[n] = (cSt[n] || 0) + (Number(x.score) || 0) });
   (c.manual || []).forEach(function (x) { var n = S(x.name); if (!n) return; cMan[n] = (cMan[n] || 0) + (Number(x.score) || 0) });
+  /* vT400：桌面端把云端 hwadj 也算进作业分，对账的「小程序/桌面」列必须同口径 */
+  ((c.hwadj || [])).forEach(function (x) {
+    if (!x || x.deleted) return;
+    var n = S(x.name); if (!n) return;
+    cHwAdj[n] = (cHwAdj[n] || 0) + (Number(x.delta) || 0);
+  });
   /* 跨表重复：manual 里与 st 完全同键（姓名|事项|日期|分值）的行 —— 小程序/桌面会把两份都加进总分 */
   var stKeys = {}, dupBy = {}, dupRows = 0, dupSum = 0;
   (c.st || []).forEach(function (x) {
@@ -19572,19 +19598,46 @@ function wbPointsReconcile() {
       hwadjRows.push({ n: nn, rs: String(r.reason || ''), d: String(r.date || '').slice(0, 10), v: v, id: String(r.id || '') });
     });
   } catch (e) {}
+  /* vT400：本机作业行 vs 云端 hw —— 找出「本机有云端无」「同键分值不同」的具体行。
+     管萱萱差 +3 就是这一路：差额明细以前只显示 本机作业5 / 云端作业2，不说是哪条。 */
+  var hwMiss = {}, hwMissFix = [], cHwRow = {}, cHwDead = {};
+  try {
+    (c.hw || []).forEach(function (x) {
+      if (!x) return;
+      var k = S(x.name) + '|' + S(x.item) + '|' + String(x.date == null ? '' : x.date).slice(0, 10);
+      if (!cHwRow[k]) cHwRow[k] = x;
+    });
+    ((c.deletes || [])).forEach(function (x) { if (x && x.t === 'hw') cHwDead[String(x.k || '')] = 1 });
+    var _hwKeep = (typeof hwDedupRows === 'function') ? hwDedupRows(HW_ROWS).keep : (HW_ROWS || []);
+    (_hwKeep || []).forEach(function (r) {
+      var n = S(fval(r, '学生姓名')), it = S(fval(r, '作业名称')), d = String(fval(r, '日期') || '').slice(0, 10);
+      if (!n || !it) return;
+      var v = parseFloat(fval(r, '分值')); if (isNaN(v)) v = HW_SCORE[fval(r, '等级')] || 0;
+      var lv = S(fval(r, '等级')), k = n + '|' + it + '|' + d;
+      var cr = cHwRow[k], cv = cr ? (Number(cr.score) || 0) : 0;
+      if (cr && Math.abs(cv - v) < 0.05) return;       /* 分值一致 */
+      if (!cr && cHwDead[k]) return;                    /* 云端明确删掉的，不算本机多算 */
+      var kind = !cr ? '云端缺行' : '分值不同（云端 ' + cv + '）';
+      var m = { n: n, it: it, d: d, v: v, cv: cv, lv: lv, kind: kind };
+      (hwMiss[n] = hwMiss[n] || []).push(m);
+      if (Math.abs(v - cv) > 0.05) hwMissFix.push(m);
+    });
+  } catch (e) {}
   var names = {}, rows = [];
   stu.forEach(function (s) { names[s.姓名] = 1 });
-  [cHw, cSt, cMan].forEach(function (o) { Object.keys(o).forEach(function (n) { names[n] = 1 }) });
+  [cHw, cSt, cMan, cHwAdj].forEach(function (o) { Object.keys(o).forEach(function (n) { names[n] = 1 }) });
   Object.keys(names).forEach(function (n) {
     if (!n) return;
     var web = Math.round(((p.hw[n] || 0) + (p.rw[n] || 0)) * 10) / 10;
-    var app = Math.round(((cHw[n] || 0) + (cSt[n] || 0) + (cMan[n] || 0)) * 10) / 10;
+    var app = Math.round(((cHw[n] || 0) + (cHwAdj[n] || 0) + (cSt[n] || 0) + (cMan[n] || 0)) * 10) / 10;
     rows.push({ n: n, web: web, app: app, d: Math.round((app - web) * 10) / 10,
                 dh: Math.round((cHw[n] || 0) * 10) / 10, ds: Math.round((cSt[n] || 0) * 10) / 10,
                 dm: Math.round((cMan[n] || 0) * 10) / 10, dup: Math.round((dupBy[n] || 0) * 10) / 10,
                 /* vT399 差额拆解字段 */
                 wh: Math.round((p.hw[n] || 0) * 10) / 10, wr: Math.round((p.rw[n] || 0) * 10) / 10,
-                ha: Math.round((hwadjBy[n] || 0) * 10) / 10, sd: Math.round((stDupBy[n] || 0) * 10) / 10 });
+                ha: Math.round((hwadjBy[n] || 0) * 10) / 10, sd: Math.round((stDupBy[n] || 0) * 10) / 10,
+                /* vT400 云端科任调整 + 本机独有作业 */
+                hj: Math.round((cHwAdj[n] || 0) * 10) / 10, hm: (hwMiss[n] || []).slice() });
   });
   rows.sort(function (a, b) { return Math.abs(b.d) - Math.abs(a.d) });
   var bad = rows.filter(function (r) { return Math.abs(r.d) > 0.05 });
@@ -19739,8 +19792,8 @@ function wbPointsReconcile() {
     bad.slice(0, 12).forEach(function (r) {
       detailHtml += '<div style="border-top:1px solid #f1f5f9;padding:5px 0"><b>' + r.n + '</b>（差 ' +
         (r.d > 0 ? '+' : '') + r.d + '）：学生管理 = 本机作业 <b>' + r.wh + '</b>（含科任调整 ' + r.ha +
-        '）+ 本机奖惩 <b>' + r.wr + '</b>；小程序/桌面 = 云端作业 <b>' + r.dh + '</b> + 云端 st <b>' + r.ds +
-        '</b> + 云端 manual <b>' + r.dm + '</b>。';
+        '）+ 本机奖惩 <b>' + r.wr + '</b>；小程序/桌面 = 云端作业 <b>' + r.dh + '</b>（另有云端科任调整 ' + r.hj +
+        '）+ 云端 st <b>' + r.ds + '</b> + 云端 manual <b>' + r.dm + '</b>。';
       if (r.ha) detailHtml += '<br>　· 本机科任作业调整 s-hwadj：' +
         (_dh[r.n] || []).map(function (m) { return (m.d || '无日期') + ' ' + m.rs + ' ' + m.v }).join('；') +
         '（云端 hwadj 表没有，小程序/桌面看不到）';
@@ -19748,8 +19801,15 @@ function wbPointsReconcile() {
         ((_dd[r.n] || []).map(function (g) { return g.ids.join(' / ') }).join('；'));
       if (_dm[r.n] && _dm[r.n].length) detailHtml += '<br>　· 本机有、云端 st 没有：' +
         _dm[r.n].slice(0, 6).map(function (m) { return (m.d || '无日期') + ' ' + m.rs + ' ' + m.v }).join('；');
+      if (r.hm && r.hm.length) detailHtml += '<br>　· 本机作业与云端不一致（' + r.hm.length + ' 条）：' +
+        r.hm.slice(0, 8).map(function (m) {
+          return (m.d || '无日期') + '《' + m.it + '》' + m.lv + ' ' + m.v + ' 分（' + m.kind + '）';
+        }).join('；');
       detailHtml += '</div>';
     });
+    if (hwMissFix.length) detailHtml += '<div style="margin-top:8px">' +
+      '<button class="btn2 sm primary" id="ptRecHwPush">🚀 把本机多出的 ' + hwMissFix.length + ' 条作业分盖章补推上云端（本机为准）</button>' +
+      '<div style="font-size:12px;color:#889;margin-top:4px">只动上面列出的作业行，盖章后让本机版本在同步中获胜；其它数据不动。</div></div>';
     detailHtml += '</div></div>';
   }
   var foot = '<div style="margin-top:12px;font-size:12.5px;color:#556;line-height:1.8">' +
@@ -19783,6 +19843,14 @@ function wbPointsReconcile() {
     var n = wbCloudStDedupFix(_dupFixList);
     close();
     try { toastMsg('⏳ 已封 ' + n + ' 条旧 id，几秒后重新打开对账看差额') } catch (e) {}
+  };
+  var hwPushBtn = document.getElementById('ptRecHwPush');
+  if (hwPushBtn) hwPushBtn.onclick = function () {
+    if (!confirm('把本机多出的 ' + hwMissFix.length + ' 条作业分盖章补推上云端？\n\n' +
+        '以本机为准（管萱萱这类「网页高、云端低」的情况）；其它数据不动，随后立即同步一次。')) return;
+    var n = wbHwMissPush(hwMissFix);
+    close();
+    try { toastMsg('⏳ 已盖章补推 ' + n + ' 条，几秒后重新打开对账看差额') } catch (e) {}
   };
   document.getElementById('ptRecFix').onclick = function () {
     if (!confirm('把云端 manual 表里「与奖惩流水完全同一条」的重复行剔除，并立即同步一次？\n\n只会删完全重复的手动分，其它记录不动。')) return;
@@ -24823,9 +24891,9 @@ document.addEventListener('click',function(e){
   if(p.contains(e.target)||(b&&b.contains(e.target)))return;
   p.classList.remove('on');
 });
-var WB_VER_TAG = 'v399';
-var WB_MY_VER = '优化版 vT399 · 云端修正行同键去重，对账差额逐人拆解';
-var WB_BUILD_DATE = '12-14', WB_BUILD_NO = '2.6.382';
+var WB_VER_TAG = 'v400';
+var WB_MY_VER = '优化版 vT400 · 对账列出本机独有作业行，可盖章补推';
+var WB_BUILD_DATE = '12-14', WB_BUILD_NO = '2.6.383';
 try{wbPaintVer()}catch(_){}   /* 2.6.60 解析到此处即刷新标题栏版本号 */
 function wbVerPutInline() { return WB_MY_VER; }   /* 发布标记：写回时挂在 doc 顶层 */
 function wbPaintVer(){
