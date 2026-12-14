@@ -2995,6 +2995,7 @@ html[data-theme] .as-subj-select{background:var(--th-light)!important;color:var(
         <button class="btn2" onclick="giteeDiag()" title="打印 Gitee 原始返回，排查同步问题">🩺 诊断</button>
         <button class="btn2" onclick="wbCleanLocalStale()" title="清理本机误杀标记，让云端正确的积分在网页显示（三台电脑各点一次）">🧹 清理本机旧数据</button>
         <button class="btn2" onclick="wbFreeSpaceNow()" title="清理本机旧备份/旧快照，释放浏览器 storage 空间；不动云端数据">🧹 一键释放本机空间</button>
+        <button class="btn2" onclick="wbStorageDiag()" title="查看哪些本机数据占了空间（只读，不删任何东西）">📊 存储占用诊断</button>
         <button class="btn2" onclick="giteeCodeExport()">🔑 生成设置码（给小程序）</button>
         <button class="btn2" onclick="giteeCodeImport()">📥 导入设置码</button>
         <button class="btn2" onclick="wbSwitchToIsolated()" title="把数据中心换到旧版够不到的新文件，彻底断绝旧版污染">🛡 切到隔离数据中心</button>
@@ -24291,9 +24292,9 @@ document.addEventListener('click',function(e){
   if(p.contains(e.target)||(b&&b.contains(e.target)))return;
   p.classList.remove('on');
 });
-var WB_VER_TAG = 'v386';
-var WB_MY_VER = '优化版 vT386 · 登记未上云会醒目提醒（防换电脑/清数据后静默丢数据）';
-var WB_BUILD_DATE = '12-14', WB_BUILD_NO = '2.6.369';
+var WB_VER_TAG = 'v387';
+var WB_MY_VER = '优化版 vT387 · 存储占用诊断 + 释放整份快照（不删令牌）';
+var WB_BUILD_DATE = '12-14', WB_BUILD_NO = '2.6.370';
 try{wbPaintVer()}catch(_){}   /* 2.6.60 解析到此处即刷新标题栏版本号 */
 function wbVerPutInline() { return WB_MY_VER; }   /* 发布标记：写回时挂在 doc 顶层 */
 function wbPaintVer(){
@@ -26202,24 +26203,60 @@ function wbGoSync() {
      wb_mtime_v1 / wb_mtsnap_v1（LWW 时间戳）一律保留 —— 清掉令牌会导致
      网页从此静默不同步（这正是老师 12-14 早上登记没上云的根因）。 */
 function wbProtectedKey(k) {
-  return k.indexOf('wb_g_') === 0 || k.indexOf('wb_sync_') === 0 ||
+  /* 注意：不能整段保护 wb_sync_* —— wb_sync_snapshot_v3 是整份云数据副本（>=1MB），
+     正是它和主库一起把 5MB 撑爆。这里只保护配置项，快照按大小单独处理。 */
+  var syncCfg = (k === 'wb_sync_url' || k === 'wb_sync_class' || k === 'wb_sync_token' ||
+                 k === 'wb_sync_mode' || k === 'wb_sync_lastrev' || k === 'wb_g_auto' ||
+                 k === 'wb_g_owner' || k === 'wb_g_repo' || k === 'wb_g_path' || k === 'wb_g_token');
+  return syncCfg || k.indexOf('wb_g_') === 0 ||
          k === 'wb_mtime_v1' || k === 'wb_mtsnap_v1' || k === 'wb_owner_auth_v1' ||
          k === 'wb_local_db_v1' || k === 'wb_bak_list';
 }
+/* vT387 存储诊断：列出占用前 15 名，找出真正的大户（只读，不删任何东西） */
+function wbStorageDiag() {
+  var rows = [], total = 0;
+  try {
+    for (var i = 0; i < localStorage.length; i++) {
+      var k = localStorage.key(i); if (!k) continue;
+      var v = localStorage.getItem(k) || '';
+      var kb = Math.round(v.length * 2 / 1024);   /* JS 字符按 UTF-16 约 2 字节 */
+      total += kb;
+      rows.push({ k: k, kb: kb, protect: wbProtectedKey(k) });
+    }
+  } catch (e) {}
+  rows.sort(function (a, b) { return b.kb - a.kb });
+  var top = rows.slice(0, 15).map(function (r, i) {
+    return (i + 1) + '. ' + r.k + ' — ' + r.kb + ' KB' + (r.protect ? '（保护）' : '（可清理）');
+  }).join('\n');
+  var msg = '本机浏览器存储占用合计约 ' + (total / 1024).toFixed(2) + ' MB（上限约 5 MB）\n\n' + top
+    + '\n\n浏览器请按 F12 → Application → Local Storage 看实际值更准。';
+  try { window.prompt('📊 本机存储占用诊断（复制此内容可发给我）', msg) } catch (e) { alert(msg) }
+  return rows;
+}
 function wbFreeSpaceNow() {
-  var n = 0, kb = 0;
+  var n = 0, kb = 0, freed = [];
   try {
     for (var i = localStorage.length - 1; i >= 0; i--) {
       var k = localStorage.key(i);
       if (!k) continue;
       if (wbProtectedKey(k)) continue;                       /* 令牌 / 配置 / 主库 / 时间戳：绝不删 */
-      if (k.indexOf('wb_local_db_v1.bak') === 0 || k.indexOf('wb_bak_') === 0) {
-        try { var v = localStorage.getItem(k); kb += (v ? v.length : 0); localStorage.removeItem(k); n++ } catch (e) {}
+      /* 三类可安全清理：①旧备份 ②整份云端快照（云端还在，下一轮自动重建）③可再生缓存 */
+      var isBak = k.indexOf('wb_local_db_v1.bak') === 0 || k.indexOf('wb_bak_') === 0;
+      var isSnap = (k === 'wb_sync_snapshot_v3');
+      var isCache = k.indexOf('wb_pt_') === 0 || k.indexOf('wb_diag_') === 0 || k.indexOf('__wb_cache') === 0;
+      if (isBak || isSnap || isCache) {
+        try {
+          var v = localStorage.getItem(k) || '';
+          kb += v.length * 2;
+          localStorage.removeItem(k); n++;
+          freed.push(isSnap ? '云端快照' : (isBak ? '旧备份' : '临时缓存'));
+        } catch (e) {}
       }
     }
   } catch (e) {}
-  toastMsg('🧹 已清理 ' + n + ' 份旧备份（约 ' + (kb / 1024 / 1024).toFixed(1) + 'MB）。令牌、同步设置、业务数据全部保留，云端也没动。'
-    + (n ? ' 请点「立即同步」把没上云的登记补上。' : ' 本机没有可清理的旧备份；若仍提示空间满，请先用「导出备份」保存后联系我。'));
+  var uniq = freed.filter(function (x, i) { return freed.indexOf(x) === i });
+  toastMsg('🧹 已清理 ' + n + ' 项（约 ' + (kb / 1024 / 1024).toFixed(2) + 'MB）：' + (uniq.join('、') || '无')
+    + '。令牌、同步设置、本机业务数据全部保留，云端也没动。请点「立即同步」重建快照并补推登记。');
   try { wbCloudWarnCheck() } catch (e2) {}
   try { syncCycle(true) } catch (e3) {}
   return n;
