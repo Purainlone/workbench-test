@@ -306,6 +306,8 @@ table.tt tr.tt-split td,table.tt tr.tt-split th{border-top:3px solid #c9d9ea}
 .actfixed .nm{font-size:12.5px;font-weight:700;color:#92650a}
 .actfixed .lb{font-size:10px;color:#b98a1e;margin-top:1px}
 .actfixed.ghost{background:transparent;border-style:dashed;border-color:#e5e9e7;visibility:hidden}
+.actfixed.fixsel{background:#fff3cd;border:2px solid #d97706;box-shadow:0 0 0 3px rgba(217,119,6,.18)}
+.actfixed.fixsel .nm::after{content:' ⇄ 待换';color:#b45309;font-size:10.5px}
 /* 2.6.51 固定同学身份互换：换过去的普通同学直接成为固定同学，无需特殊样式（角色标签自动跟随） */
 /* 小组加减分菜单 */
 .actmenu-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:7px;margin:10px 0}
@@ -12453,7 +12455,7 @@ function actRender(){
       var pos=posOrder[pi];
       var nm=mem[pos-1]||null;
       var role2=rolesG[pos-1];
-      if(!nm||nm.indexOf('__空')===0){html+='<div class="actseat empty">空位</div>';continue}
+      if(!nm||nm.indexOf('__空')===0){html+='<div class="actseat empty"'+(ACT_FIXSEL?(' onclick="actFixToEmpty('+gno+','+pos+')" title="点此把选中的固定同学放到这个空位" style="cursor:pointer;outline:1px dashed #d97706"'):'')+'>空位</div>';continue}
       var tot=stuTotal(pt,nm);
       var lay=ACT.layers[nm]||'';
       /* 2.6.39 组长=红底、副组长=蓝底，一眼看清岗位 */
@@ -12462,8 +12464,9 @@ function actRender(){
       var cls='actseat'+(isCap?' cap':(isVice?' vice':''))+selCls+(ACT_MANUAL?' manual':'');
       var ptCls=tot>0?' pos':(tot<0?' neg':'');
       var roleColor=isCap?'color:#c81e1e;font-weight:800':(isVice?'color:#1d4ed8;font-weight:700':'color:var(--muted)');
-      /* 2.6.41 手动模式下点座位=选/换；否则点开个人菜单 */
-      var seatOnclick=ACT_MANUAL?('actManualClick(\''+nm+'\','+gno+')'):('actMenu(\''+nm+'\','+gno+',this)');
+      /* 2.6.41 手动模式下点座位=选/换；否则点开个人菜单。
+         vT389：固定座处于「待换」时，点这里直接与固定同学互换 */
+      var seatOnclick=(ACT_MANUAL||ACT_FIXSEL)?('actFixQuick(\''+nm+'\','+gno+')'):('actMenu(\''+nm+'\','+gno+',this)');
       html+='<div class="'+cls+'" onclick="'+seatOnclick+'"><div class="nm">'+nm+'</div><div style="font-size:11.5px;'+roleColor+';margin-top:1px">'+role2+'</div><div class="pt'+ptCls+'">'+(tot>0?'+':'')+tot+'</div></div>';
     }
     html+='</div></div>';
@@ -12479,7 +12482,8 @@ function actRender(){
   for(var c2=1;c2<=8;c2++){
     var key=c2+'-7',hit=fixByCol[key]||null;
     var fg=fixedGroupOf(hit);
-    fh+=hit?('<div class="actfixed" onclick="'+(ACT_MANUAL?('actManualClick(\''+hit+'\','+fg+')'):('actMenu(\''+hit+'\','+fg+',this)'))+'" style="cursor:pointer"><div class="nm">📌 '+hit+'</div><div class="lb">第 '+fg+' 组成员 · 固定</div></div>'):'<div class="actfixed ghost" onclick="actFixedSeatPanel('+c2+')" title="点这里手动安排固定座位" style="cursor:pointer">+</div>';
+    var fxSel=(ACT_FIXSEL===hit)?' fixsel':'';
+    fh+=hit?('<div class="actfixed'+fxSel+'" onclick="'+(ACT_MANUAL?('actManualClick(\''+hit+'\','+fg+')'):('actFixQuick(\''+hit+'\','+fg+')'))+'" title="点一下选中，再点下面任意同学即可换位" style="cursor:pointer"><div class="nm">📌 '+hit+'</div><div class="lb">第 '+fg+' 组成员 · 固定</div></div>'):'<div class="actfixed ghost" onclick="actFixedSeatPanel('+c2+')" title="点这里手动安排固定座位" style="cursor:pointer">+</div>';
   }
   fr.innerHTML=fh+'</div>';
   var frw=fr.firstChild; if(frw)frw.className='actfixedrow'+(ACT.flip?' actflip':'');
@@ -12799,14 +12803,14 @@ function act4Render(){
       var pos=posOrder[pi];
       var nm=mem[pos]||null;
       var role2=rolesG[pos]||'';
-      if(!nm||nm.indexOf('__空')===0){html+='<div class="actseat empty">空位</div>';continue}
+      if(!nm||nm.indexOf('__空')===0){html+='<div class="actseat empty"'+(ACT_FIXSEL?(' onclick="actFixToEmpty('+gno+','+pos+')" title="点此把选中的固定同学放到这个空位" style="cursor:pointer;outline:1px dashed #d97706"'):'')+'>空位</div>';continue}
       var tot=stuTotal(pt,nm);
       var isCap=(role2==='组长'), isVice=(String(role2).indexOf('副组长')===0);
       var selCls=(ACT_MANUAL&&ACT_SEL&&ACT_SEL.nm===nm)?' sel':'';
       var cls='actseat'+(isCap?' cap':(isVice?' vice':''))+selCls+(ACT_MANUAL?' manual':'');
       var ptCls=tot>0?' pos':(tot<0?' neg':'');
       var roleColor=isCap?'color:#c81e1e;font-weight:800':(isVice?'color:#1d4ed8;font-weight:700':'color:var(--muted)');
-      var seatOnclick=ACT_MANUAL?('actManualClick(\''+nm+'\','+gno+')'):('actMenu(\''+nm+'\','+gno+',this)');
+      var seatOnclick=(ACT_MANUAL||ACT_FIXSEL)?('actFixQuick(\''+nm+'\','+gno+')'):('actMenu(\''+nm+'\','+gno+',this)');
       html+='<div class="'+cls+'" onclick="'+seatOnclick+'"><div class="nm">'+nm+'</div><div style="font-size:11.5px;'+roleColor+';margin-top:1px">'+role2+'</div><div class="pt'+ptCls+'">'+(tot>0?'+':'')+tot+'</div></div>';
     }
     html+='</div></div>';
@@ -12822,7 +12826,8 @@ function act4Render(){
     for(var c2=1;c2<=8;c2++){
       var key=c2+'-7',hit=fixByCol[key]||null;
       var fg=fixedGroupOf(hit);
-      fh+=hit?('<div class="actfixed" onclick="'+(ACT_MANUAL?('actManualClick(\''+hit+'\','+fg+')'):('actMenu(\''+hit+'\','+fg+',this)'))+'" style="cursor:pointer"><div class="nm">📌 '+hit+'</div><div class="lb">第 '+fg+' 组成员 · 固定</div></div>'):'<div class="actfixed ghost" onclick="actFixedSeatPanel('+c2+')" title="点这里手动安排固定座位" style="cursor:pointer">+</div>';
+    var fxSel=(ACT_FIXSEL===hit)?' fixsel':'';
+      fh+=hit?('<div class="actfixed'+fxSel+'" onclick="'+(ACT_MANUAL?('actManualClick(\''+hit+'\','+fg+')'):('actFixQuick(\''+hit+'\','+fg+')'))+'" title="点一下选中，再点下面任意同学即可换位" style="cursor:pointer"><div class="nm">📌 '+hit+'</div><div class="lb">第 '+fg+' 组成员 · 固定</div></div>'):'<div class="actfixed ghost" onclick="actFixedSeatPanel('+c2+')" title="点这里手动安排固定座位" style="cursor:pointer">+</div>';
     }
     fr.innerHTML=fh+'</div>';
     var frw=fr.firstChild; if(frw)frw.className='actfixedrow'+(ACT.flip?' actflip':'');
@@ -13654,6 +13659,36 @@ function actManualReset(){
   if(b){b.classList.remove('on');b.textContent='✋ 手动调座位'}
 }
 /* 手动点两个座位互换（支持跨组）；固定 3 人不在 members 中，不会被选到 */
+/* vT389：第 7 排固定座「点两格直接换」——普通模式也能用，不必切手动/开设置弹窗。
+   点固定座的人 → 记为待换（高亮）→ 再点下面小组的人 = 身份互换；
+   复用 actManualClick 的成熟互换逻辑，保证固定关系/岗位/归属组一起正确迁移。 */
+var ACT_FIXSEL=null;   /* 待换的固定同学姓名 */
+function actFixQuick(nm,gno){
+  if(!nm||nm.indexOf('__空')===0)return;
+  if(ACT_MANUAL){actManualClick(nm,gno);return}   /* 手动模式沿用原逻辑 */
+  if(!ACT_FIXSEL){ACT_FIXSEL=nm;actRender();toastMsg('已选固定座「'+nm+'」，再点下面任意一位同学即可换位（再点自己取消）');return}
+  if(ACT_FIXSEL===nm){ACT_FIXSEL=null;actRender();return}
+  var a=ACT_FIXSEL;ACT_FIXSEL=null;ACT_SEL=null;
+  /* 借用 ACT_SEL 走 actManualClick 现成的身份互换分支（固定⇄普通），它内部会 touch/render */
+  ACT_SEL={nm:a,gno:0};
+  actManualClick(nm,gno);
+  ACT_SEL=null;
+}
+/* vT389：把选中的固定同学直接放进小组空位（撤出固定座，转为普通成员） */
+function actFixToEmpty(gno,pos){
+  var nm=ACT_FIXSEL;if(!nm||!ACT_FIXED_NAMES[nm]){ACT_FIXSEL=null;return}
+  actPush();
+  delete ACT_FIXED_NAMES[nm];delete ACT_FIXED_GROUP[nm];
+  var arr=ACT.members[String(gno)]||[];
+  arr[pos-1]=nm;
+  ACT.layers[nm]=ACT.layers[nm]||'MB';
+  ACT.pr[nm]=ACT.pr[nm]||'成员';
+  ACT.order[nm]=pos;
+  ACT_FIXSEL=null;
+  try{actRebuildRoles()}catch(e){}
+  actSyncRolesLight();actTouch();actRender();
+  toastMsg('✅ '+nm+' 已从固定座撤到 '+gno+' 组第 '+pos+' 座（普通成员，点「💾 保存当前座位」后生效）');
+}
 function actManualClick(nm,gno){
   if(!nm||nm.indexOf('__空')===0)return;
   if(!ACT_SEL){ACT_SEL={nm:nm,gno:gno};actRender();toastMsg('已选「'+nm+'」（第'+gno+'组），再点另一个座位完成互换');return}
@@ -24292,9 +24327,9 @@ document.addEventListener('click',function(e){
   if(p.contains(e.target)||(b&&b.contains(e.target)))return;
   p.classList.remove('on');
 });
-var WB_VER_TAG = 'v388';
-var WB_MY_VER = '优化版 vT388 · 快照空间自适应（清了不再满）+ 清理白名单校正';
-var WB_BUILD_DATE = '12-14', WB_BUILD_NO = '2.6.371';
+var WB_VER_TAG = 'v389';
+var WB_MY_VER = '优化版 vT389 · 第7排固定座可直接点两格换位（含撤到空位）';
+var WB_BUILD_DATE = '12-14', WB_BUILD_NO = '2.6.372';
 try{wbPaintVer()}catch(_){}   /* 2.6.60 解析到此处即刷新标题栏版本号 */
 function wbVerPutInline() { return WB_MY_VER; }   /* 发布标记：写回时挂在 doc 顶层 */
 function wbPaintVer(){
