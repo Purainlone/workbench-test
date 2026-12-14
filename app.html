@@ -302,7 +302,9 @@ table.tt tr.tt-split td,table.tt tr.tt-split th{border-top:3px solid #c9d9ea}
 .btn2.flipbtn{background:#fff7e6;border:1px solid #f0b429;color:#92400e;font-weight:700}
 .btn2.flipbtn.on{background:#f0b429;color:#fff}
 .actfixedrow{display:grid;grid-template-columns:repeat(8,1fr);gap:8px;min-width:900px;margin-bottom:8px}
-.actfixed{border:1px solid #f0b429;border-radius:9px;background:#fffaf0;padding:7px 4px;text-align:center;min-height:44px;display:flex;flex-direction:column;justify-content:center}
+.actfixed{position:relative;border:1px solid #f0b429;border-radius:9px;background:#fffaf0;padding:7px 4px;text-align:center;min-height:44px;display:flex;flex-direction:column;justify-content:center}
+.actfixed .fxgear{position:absolute;right:3px;top:2px;font-size:11px;line-height:1;color:#b45309;cursor:pointer;padding:2px 3px;border-radius:5px}
+.actfixed .fxgear:hover{background:#fde68a}
 .actfixed .nm{font-size:12.5px;font-weight:700;color:#92650a}
 .actfixed .lb{font-size:10px;color:#b98a1e;margin-top:1px}
 .actfixed.ghost{background:#fcfcfa;border:1px dashed #cfd6d0;border-radius:9px;min-height:44px;display:flex;flex-direction:column;justify-content:center;align-items:center;color:#9aa6a0;font-size:18px;line-height:1}
@@ -311,6 +313,12 @@ table.tt tr.tt-split td,table.tt tr.tt-split th{border-top:3px solid #c9d9ea}
 .actfixed.fixput{background:#fff3cd;border:2px solid #d97706;box-shadow:0 0 0 3px rgba(217,119,6,.18);color:#b45309}
 .actfixed.fixsel{background:#fff3cd;border:2px solid #d97706;box-shadow:0 0 0 3px rgba(217,119,6,.18)}
 .actfixed.fixsel .nm::after{content:' ⇄ 待换';color:#b45309;font-size:10.5px}
+/* vT393：拖动换位——拖起半透明、目标高亮，鼠标可直接拖学生卡到任意座位/固定座 */
+.actseat.dragging,.actfixed.dragging{opacity:.45;outline:2px dashed #9ca3af;outline-offset:-3px}
+.actseat.drop-hot,.actfixed.drop-hot{outline:3px dashed #d97706;outline-offset:-3px;background:#fff7e6;transform:scale(1.015)}
+.actseat.empty.drop-hot,.actfixed.ghost.drop-hot{background:#fff3cd}
+.actseat[draggable="true"],.actfixed[draggable="true"]{cursor:grab}
+.actseat[draggable="true"]:active,.actfixed[draggable="true"]:active{cursor:grabbing}
 /* 2.6.51 固定同学身份互换：换过去的普通同学直接成为固定同学，无需特殊样式（角色标签自动跟随） */
 /* 小组加减分菜单 */
 .actmenu-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:7px;margin:10px 0}
@@ -12458,7 +12466,7 @@ function actRender(){
       var pos=posOrder[pi];
       var nm=mem[pos-1]||null;
       var role2=rolesG[pos-1];
-      if(!nm||nm.indexOf('__空')===0){var eoc=ACT_FIXSEL?('actFixToEmpty('+gno+','+pos+')'):((ACT_MANUAL&&ACT_SEL)?('actManualToEmpty('+gno+','+pos+')'):'');html+='<div class="actseat empty"'+(eoc?(' onclick="'+eoc+'" title="'+(ACT_FIXSEL?'点此把选中的固定同学放到这个空位':'点此把选中的同学直接移动过来')+'" style="cursor:pointer;outline:1px dashed #d97706"'):'')+'>空位</div>';continue}
+      if(!nm||nm.indexOf('__空')===0){var eoc=ACT_FIXSEL?('actFixToEmpty('+gno+','+pos+')'):((ACT_MANUAL&&ACT_SEL)?('actManualToEmpty('+gno+','+pos+')'):'');html+='<div class="actseat empty"'+actDropSeatAttr(gno,pos)+(eoc?(' onclick="'+eoc+'" title="'+(ACT_FIXSEL?'点此把选中的固定同学放到这个空位':'点此把选中的同学直接移动过来，也可以直接把同学拖过来')+'" style="cursor:pointer;outline:1px dashed #d97706"'):'')+'>空位</div>';continue}
       var tot=stuTotal(pt,nm);
       var lay=ACT.layers[nm]||'';
       /* 2.6.39 组长=红底、副组长=蓝底，一眼看清岗位 */
@@ -12470,7 +12478,7 @@ function actRender(){
       /* 2.6.41 手动模式下点座位=选/换；否则点开个人菜单。
          vT389：固定座处于「待换」时，点这里直接与固定同学互换 */
       var seatOnclick=(ACT_FIXPUT||ACT_FIXSEL)?('actFixQuick(\''+nm+'\','+gno+')'):(ACT_MANUAL?('actManualClick(\''+nm+'\','+gno+')'):('actMenu(\''+nm+'\','+gno+',this)'));
-      html+='<div class="'+cls+'" onclick="'+seatOnclick+'"><div class="nm">'+nm+'</div><div style="font-size:11.5px;'+roleColor+';margin-top:1px">'+role2+'</div><div class="pt'+ptCls+'">'+(tot>0?'+':'')+tot+'</div></div>';
+      html+='<div class="'+cls+'"'+actDragSrcAttr(nm,gno)+actDropSeatAttr(gno,pos)+' onclick="'+seatOnclick+'"><div class="nm">'+nm+'</div><div style="font-size:11.5px;'+roleColor+';margin-top:1px">'+role2+'</div><div class="pt'+ptCls+'">'+(tot>0?'+':'')+tot+'</div></div>';
     }
     html+='</div></div>';
   }
@@ -12487,7 +12495,7 @@ function actRender(){
     var fg=fixedGroupOf(hit);
     var fxSel=(ACT_FIXSEL===hit)?' fixsel':'';
     var putCls=(ACT_FIXPUT===c2)?' fixput':'';
-    fh+=hit?('<div class="actfixed'+fxSel+'" onclick="'+(ACT_MANUAL?('actManualClick(\''+hit+'\','+fg+')'):('actFixQuick(\''+hit+'\','+fg+')'))+'" title="点一下选中，再点下面任意同学即可换位" style="cursor:pointer"><div class="nm">📌 '+hit+'</div><div class="lb">第 '+fg+' 组成员 · 固定</div></div>'):('<div class="actfixed ghost'+putCls+'" onclick="actFixPutPick('+c2+')" title="点此空座，再点下面一位同学即可放入固定座" style="cursor:pointer"><div class="nm">＋</div><div class="lb">'+(ACT_FIXPUT===c2?'待放入':'空座')+'</div></div>');
+    fh+=hit?('<div class="actfixed'+fxSel+'"'+actDragSrcAttr(hit,0)+actDropFixAttr(c2)+' onclick="'+(ACT_MANUAL?('actManualClick(\''+hit+'\','+fg+')'):('actFixQuick(\''+hit+'\','+fg+')'))+'" title="拖到别的座位可直接移动/互换；点一下选中，再点空固定座可换列" style="cursor:pointer"><span class="fxgear" title="设置归属组 / 取消分组" onclick="event.stopPropagation();actFixedGroupMenu(\''+hit+'\',this)">⚙</span><div class="nm">📌 '+hit+'</div><div class="lb">'+(fg?('第 '+fg+' 组成员 · 固定'):'未分组 · 固定')+'</div></div>'):('<div class="actfixed ghost'+putCls+'"'+actDropFixAttr(c2)+' onclick="actFixPutPick('+c2+')" title="点此空座，再点下面一位同学即可放入固定座；也可把固定同学拖过来" style="cursor:pointer"><div class="nm">＋</div><div class="lb">'+(ACT_FIXPUT===c2?'待放入':'空座')+'</div></div>');
   }
   fr.innerHTML=fh+'</div>';
   var frw=fr.firstChild; if(frw)frw.className='actfixedrow'+(ACT.flip?' actflip':'');
@@ -12807,7 +12815,7 @@ function act4Render(){
       var pos=posOrder[pi];
       var nm=mem[pos]||null;
       var role2=rolesG[pos]||'';
-      if(!nm||nm.indexOf('__空')===0){var eoc=ACT_FIXSEL?('actFixToEmpty('+gno+','+(pos+1)+')'):((ACT_MANUAL&&ACT_SEL)?('actManualToEmpty('+gno+','+(pos+1)+')'):'');html+='<div class="actseat empty"'+(eoc?(' onclick="'+eoc+'" title="'+(ACT_FIXSEL?'点此把选中的固定同学放到这个空位':'点此把选中的同学直接移动过来')+'" style="cursor:pointer;outline:1px dashed #d97706"'):'')+'>空位</div>';continue}
+      if(!nm||nm.indexOf('__空')===0){var eoc=ACT_FIXSEL?('actFixToEmpty('+gno+','+(pos+1)+')'):((ACT_MANUAL&&ACT_SEL)?('actManualToEmpty('+gno+','+(pos+1)+')'):'');html+='<div class="actseat empty"'+actDropSeatAttr(gno,pos+1)+(eoc?(' onclick="'+eoc+'" title="'+(ACT_FIXSEL?'点此把选中的固定同学放到这个空位':'点此把选中的同学直接移动过来，也可以直接把同学拖过来')+'" style="cursor:pointer;outline:1px dashed #d97706"'):'')+'>空位</div>';continue}
       var tot=stuTotal(pt,nm);
       var isCap=(role2==='组长'), isVice=(String(role2).indexOf('副组长')===0);
       var selCls=(ACT_MANUAL&&ACT_SEL&&ACT_SEL.nm===nm)?' sel':'';
@@ -12815,7 +12823,7 @@ function act4Render(){
       var ptCls=tot>0?' pos':(tot<0?' neg':'');
       var roleColor=isCap?'color:#c81e1e;font-weight:800':(isVice?'color:#1d4ed8;font-weight:700':'color:var(--muted)');
       var seatOnclick=(ACT_FIXPUT||ACT_FIXSEL)?('actFixQuick(\''+nm+'\','+gno+')'):(ACT_MANUAL?('actManualClick(\''+nm+'\','+gno+')'):('actMenu(\''+nm+'\','+gno+',this)'));
-      html+='<div class="'+cls+'" onclick="'+seatOnclick+'"><div class="nm">'+nm+'</div><div style="font-size:11.5px;'+roleColor+';margin-top:1px">'+role2+'</div><div class="pt'+ptCls+'">'+(tot>0?'+':'')+tot+'</div></div>';
+      html+='<div class="'+cls+'"'+actDragSrcAttr(nm,gno)+actDropSeatAttr(gno,pos+1)+' onclick="'+seatOnclick+'"><div class="nm">'+nm+'</div><div style="font-size:11.5px;'+roleColor+';margin-top:1px">'+role2+'</div><div class="pt'+ptCls+'">'+(tot>0?'+':'')+tot+'</div></div>';
     }
     html+='</div></div>';
   }
@@ -12832,7 +12840,7 @@ function act4Render(){
       var fg=fixedGroupOf(hit);
       var fxSel=(ACT_FIXSEL===hit)?' fixsel':'';
       var putCls=(ACT_FIXPUT===c2)?' fixput':'';
-      fh+=hit?('<div class="actfixed'+fxSel+'" onclick="'+(ACT_MANUAL?('actManualClick(\''+hit+'\','+fg+')'):('actFixQuick(\''+hit+'\','+fg+')'))+'" title="点一下选中，再点下面任意同学即可换位" style="cursor:pointer"><div class="nm">📌 '+hit+'</div><div class="lb">第 '+fg+' 组成员 · 固定</div></div>'):('<div class="actfixed ghost'+putCls+'" onclick="actFixPutPick('+c2+')" title="点此空座，再点下面一位同学即可放入固定座" style="cursor:pointer"><div class="nm">＋</div><div class="lb">'+(ACT_FIXPUT===c2?'待放入':'空座')+'</div></div>');
+      fh+=hit?('<div class="actfixed'+fxSel+'"'+actDragSrcAttr(hit,0)+actDropFixAttr(c2)+' onclick="'+(ACT_MANUAL?('actManualClick(\''+hit+'\','+fg+')'):('actFixQuick(\''+hit+'\','+fg+')'))+'" title="拖到别的座位可直接移动/互换；点一下选中，再点空固定座可换列" style="cursor:pointer"><span class="fxgear" title="设置归属组 / 取消分组" onclick="event.stopPropagation();actFixedGroupMenu(\''+hit+'\',this)">⚙</span><div class="nm">📌 '+hit+'</div><div class="lb">'+(fg?('第 '+fg+' 组成员 · 固定'):'未分组 · 固定')+'</div></div>'):('<div class="actfixed ghost'+putCls+'"'+actDropFixAttr(c2)+' onclick="actFixPutPick('+c2+')" title="点此空座，再点下面一位同学即可放入固定座；也可把固定同学拖过来" style="cursor:pointer"><div class="nm">＋</div><div class="lb">'+(ACT_FIXPUT===c2?'待放入':'空座')+'</div></div>');
     }
     fr.innerHTML=fh+'</div>';
     var frw=fr.firstChild; if(frw)frw.className='actfixedrow'+(ACT.flip?' actflip':'');
@@ -13388,7 +13396,8 @@ function actFixedSeatPanel(focusCol){
     +'从座位里撤出的同学会回到前 6 排空位。<b>归属组</b>只影响小组积分归属，不移动座位。</div>';
   for(var c=1;c<=8;c++){
     var key=c+'-7',cur=bySeat[key]||'';
-    var grp=cur?(ACT_FIXED_GROUP[cur]||actFixedDefaultGroup(c)):actFixedDefaultGroup(c);
+    /* vT393：0=已取消分组，必须保住，不能再回落到默认组 */
+    var grp=cur?((ACT_FIXED_GROUP[cur]!=null)?ACT_FIXED_GROUP[cur]:actFixedDefaultGroup(c)):actFixedDefaultGroup(c);
     html+='<div style="display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px dashed var(--line)">'
       +'<b style="width:72px;flex:none">第 '+c+' 列 · 7排</b>'
       +'<select id="fxseat_'+c+'" style="flex:1;min-width:150px"><option value="">（空座位）</option>'
@@ -13451,6 +13460,35 @@ function actFixedSeatSave(){
   var rotating=0;
   for(var g3=1;g3<=actSysG();g3++)rotating+=(ACT.members[String(g3)]||[]).filter(Boolean).length;
   toastMsg('✅ 固定座位已保存：'+picks.length+' 人坐第 7 排，轮转区 '+rotating+' 人（留空 '+(actSysG()*actSysS()-rotating)+' 座）');
+}
+/* ===== vT393：第 7 排固定座归属组可随时改，也可取消分组（无组）=====
+   归属组只影响小组积分/名单统计，不改变第 7 排座位；0 = 未分组。 */
+function actFixedGroupMenu(nm,el){
+  if(!nm||!ACT_FIXED_NAMES||!ACT_FIXED_NAMES[nm])return;
+  var fg=ACT_FIXED_GROUP[nm]||0;
+  var html='<h3>📌 '+esc(nm)+' · 归属组</h3>'
+    +'<div style="font-size:12.5px;color:var(--muted);line-height:1.8;margin-bottom:8px">'
+    +'只影响小组积分与名单归属，<b>不动第 7 排座位</b>。点「不分组」即取消他的分组（无组）。</div>'
+    +'<div class="actmenu-ls">'
+    +'<button onclick="actSetFixedGroup(\''+nm+'\',0)"'+(fg===0?' style="font-weight:700;background:#f3f4f6"':'')+'>不分组（无组）</button>';
+  for(var g=1;g<=actSysG();g++){
+    html+='<button onclick="actSetFixedGroup(\''+nm+'\','+g+')"'+(fg===g?' style="font-weight:700;background:#fff3cd;color:#b45309"':'')+'>第 '+g+' 组</button>';
+  }
+  html+='</div><div style="text-align:right;margin-top:10px"><button class="btn2" onclick="actMenuClose()">关闭</button></div>';
+  document.getElementById('actMenuBody').innerHTML=html;
+  ACT_MENU_NM=nm;ACT_MENU_GNO=fg;ACT_MENU_ANCHOR=actAnchorRect(el);ACT_MENU_KIND='stu';
+  actMenuPopover();
+}
+function actSetFixedGroup(nm,g){
+  if(!nm||!ACT_FIXED_NAMES||!ACT_FIXED_NAMES[nm])return;
+  var n=parseInt(g,10)||0;
+  actPush();
+  if(n)ACT_FIXED_GROUP[nm]=n;
+  else delete ACT_FIXED_GROUP[nm];   /* 0=未分组，彻底删掉归属，避免各处 || 回落默认组 */
+  ACT_FIXSEL=null;ACT_FIXPUT=null;
+  try{actSave()}catch(e){actTouch()}
+  actMenuClose();actRender();
+  toastMsg(n?('✅ '+nm+' 已设为第 '+n+' 组（座位不变，已同步）'):('✅ 已取消 '+nm+' 的分组（未分组，座位不变，已同步）'));
 }
 function actLayerPanel(){
   actPools();   /* 2.6.53 打开面板先自愈：残缺的 MA/MB 会被钦定名册补回，面板人数即真实 */
@@ -13566,6 +13604,14 @@ function actMenu(nm,gno,el){
     empties.forEach(function(ei){html+='<button onclick="actPlaceToEmpty(\''+nm+'\','+gno+','+(ei+1)+')">第 '+(ei+1)+' 座（空）</button>'});
     html+='</div>';
   }
+  /* vT393：固定座学生的归属组可在这里直接改/取消，不动第 7 排座位 */
+  if(ACT_FIXED_NAMES&&ACT_FIXED_NAMES[nm]){
+    var fg0=ACT_FIXED_GROUP[nm]||0;
+    var fopts='<option value="0"'+(fg0===0?' selected':'')+'>不分组（无组）</option>';
+    for(var fg1=1;fg1<=actSysG();fg1++)fopts+='<option value="'+fg1+'"'+(fg0===fg1?' selected':'')+'>第 '+fg1+' 组</option>';
+    html+='<div style="font-size:12px;color:#b45309;font-weight:700;margin:8px 0 4px">📌 固定座归属组（改组不动座位）</div>';
+    html+='<select onchange="actSetFixedGroup(\''+nm+'\',this.value)" style="width:100%;max-width:260px;padding:5px">'+fopts+'</select>';
+  }
   html+='<div style="font-size:12px;color:var(--muted);margin:6px 0 4px">移到别的组（座位与分组双向联动）</div>';
   html+='<div class="actmenu-ls">';
   for(var i=1;i<=8;i++){if(i===gno)continue;html+='<button onclick="actMove(\''+nm+'\','+i+')">第 '+i+' 组</button>'}
@@ -13678,8 +13724,66 @@ function actManualReset(){
    复用 actManualClick 的成熟互换逻辑，保证固定关系/岗位/归属组一起正确迁移。 */
 var ACT_FIXSEL=null;   /* 待换的固定同学姓名 */
 var ACT_FIXPUT=null;   /* 待放入同学的第7排空座列号 1-8 */
+/* ===== vT393：拖动换位（鼠标拖学生卡到任意座位）=====
+   拖到空位=直接移动过去；拖到有人座位=互换（含固定⇄普通身份互换）；
+   拖到固定座空位=放进/换到该固定座；拖到固定座上的人=两位固定同学换列。 */
+var ACT_DRAG=null;   /* {nm:学生, gno:来源组号；固定座来源为 0} */
+function actDragSrcAttr(nm,gno){
+  return ' draggable="true" ondragstart="actDragStart(event,\''+nm+'\','+(Number(gno)||0)+')" ondragend="actDragEnd(event)"';
+}
+function actDropSeatAttr(gno,pos){
+  return ' ondragover="actDragOver(event,this)" ondragleave="actDragLeave(this)" ondrop="actDropSeat(event,'+gno+','+pos+',this)"';
+}
+function actDropFixAttr(col){
+  return ' ondragover="actDragOver(event,this)" ondragleave="actDragLeave(this)" ondrop="actDropFix(event,'+col+',this)"';
+}
+function actDragStart(e,nm,gno){
+  ACT_DRAG={nm:nm,gno:Number(gno)||0};
+  try{e.dataTransfer.setData('text/plain',nm);e.dataTransfer.effectAllowed='move'}catch(err){}
+  if(e.currentTarget)e.currentTarget.classList.add('dragging');
+}
+function actDragEnd(e){
+  ACT_DRAG=null;
+  var ls=document.querySelectorAll('.dragging,.drop-hot');
+  for(var i=0;i<ls.length;i++)ls[i].classList.remove('dragging','drop-hot');
+}
+function actDragOver(e,el){
+  if(!ACT_DRAG)return;
+  e.preventDefault();
+  try{e.dataTransfer.dropEffect='move'}catch(err){}
+  el.classList.add('drop-hot');
+}
+function actDragLeave(el){el.classList.remove('drop-hot')}
+function actDropSeat(e,gno,pos,el){
+  e.preventDefault();e.stopPropagation();
+  try{el.classList.remove('drop-hot')}catch(err){}
+  var d=ACT_DRAG;ACT_DRAG=null;
+  if(!d||!d.nm)return;
+  var arr=ACT.members[String(gno)]||[],occ=arr[pos-1];
+  if(!occ||String(occ).indexOf('__空')===0){actPlaceToEmpty(d.nm,gno,pos);return}
+  if(occ===d.nm){toastMsg('「'+d.nm+'」已经在这个座位了');return}
+  ACT_SEL={nm:d.nm,gno:d.gno};actManualClick(occ,gno);ACT_SEL=null;
+}
+function actDropFix(e,col,el){
+  e.preventDefault();e.stopPropagation();
+  try{el.classList.remove('drop-hot')}catch(err){}
+  var d=ACT_DRAG;ACT_DRAG=null;
+  if(!d||!d.nm)return;
+  var key=col+'-7',occ=null;
+  Object.keys(ACT_FIXED_NAMES||{}).forEach(function(n){if(ACT_FIXED_NAMES[n]===key)occ=n});
+  if(!occ){
+    if(ACT_FIXED_NAMES&&ACT_FIXED_NAMES[d.nm])actFixMoveToCol(d.nm,col);
+    else actFixPutStudent(d.nm,col);
+    return;
+  }
+  if(occ===d.nm){toastMsg('「'+d.nm+'」已经在第 '+col+' 列固定座了');return}
+  if(ACT_FIXED_NAMES&&ACT_FIXED_NAMES[d.nm]){actFixSwapCols(d.nm,occ);return}
+  ACT_SEL={nm:d.nm,gno:d.gno};actManualClick(occ,fixedGroupOf(occ)||actFixedDefaultGroup(col));ACT_SEL=null;
+}
 /* vT390：点第7排空座 → 记为"待放入"，再点下面任意同学即把该同学放进这个空座 */
 function actFixPutPick(col){
+  /* vT393：若已选中一位固定同学，点空座=把这位固定同学挪到第 col 列（保留归属组） */
+  if(ACT_FIXSEL&&typeof ACT_FIXED_NAMES!=='undefined'&&ACT_FIXED_NAMES[ACT_FIXSEL]&&typeof actFixMoveToCol==='function'){actFixMoveToCol(ACT_FIXSEL,col);return}
   ACT_FIXSEL=null;
   if(ACT_FIXPUT===col){ACT_FIXPUT=null;actRender();return}
   ACT_FIXPUT=col;actRender();
@@ -13688,7 +13792,12 @@ function actFixPutPick(col){
 /* vT390：把一位普通同学放进指定第7排空座（从轮转区摘除，成为固定座） */
 function actFixPutStudent(nm,col){
   if(!nm||!ACT_FIXED_NAMES){return}
-  if(ACT_FIXED_NAMES[nm]){toastMsg('「'+nm+'」已经是固定座了');ACT_FIXPUT=null;return}
+  if(ACT_FIXED_NAMES[nm]){   /* vT393：固定同学点空座=挪列，不再被拦住 */
+    ACT_FIXPUT=null;
+    if(typeof actFixMoveToCol==='function')actFixMoveToCol(nm,col);
+    else toastMsg('「'+nm+'」已经是固定座了');
+    return;
+  }
   var key=col+'-7';
   /* 该空座若已被占（理论上不会），让原固定同学回轮转区 */
   Object.keys(ACT_FIXED_NAMES).forEach(function(n){if(ACT_FIXED_NAMES[n]===key){
@@ -13710,6 +13819,32 @@ function actFixPutStudent(nm,col){
   try{actRebuildRoles()}catch(e){}
   actSyncRolesLight();actTouch();actRender();
   toastMsg('✅ '+nm+' 已放进第 '+col+' 列固定座（点「💾 保存当前座位」后生效）');
+}
+/* vT393：固定同学从第 X 列挪到第 col 列空座。归属组保持不变（0=不分组），
+   不把人踢回轮转区；若目标列已有人则退化为两位固定同学互换座位。 */
+function actFixMoveToCol(nm,col){
+  if(!nm||!ACT_FIXED_NAMES||!ACT_FIXED_NAMES[nm]){toastMsg('请先选中一位固定座同学');return}
+  var key=col+'-7',occ=null;
+  Object.keys(ACT_FIXED_NAMES).forEach(function(n){if(n!==nm&&ACT_FIXED_NAMES[n]===key)occ=n});
+  if(occ){actFixSwapCols(nm,occ);return}
+  actPush();
+  ACT_FIXED_NAMES[nm]=key;   /* ACT_FIXED_GROUP[nm] 原样保留：可能是 0（未分组） */
+  ACT_FIXSEL=null;ACT_FIXPUT=null;ACT_SEL=null;
+  actSyncRolesLight();actTouch();actRender();
+  var g=ACT_FIXED_GROUP[nm]||0;
+  toastMsg('✅ '+nm+' 已移到第 '+col+' 列固定座（归属组'+(g?('第 '+g+' 组'):'保持不变·未分组')+'，点「💾 保存当前座位」后生效）');
+}
+/* vT393：两位固定同学互换第 7 排列位（归属组随人一起走，已取消分组的仍保持未分组） */
+function actFixSwapCols(a,b){
+  if(!a||!b||a===b||!ACT_FIXED_NAMES||!ACT_FIXED_NAMES[a]||!ACT_FIXED_NAMES[b])return;
+  var ka=ACT_FIXED_NAMES[a],kb=ACT_FIXED_NAMES[b],ga=ACT_FIXED_GROUP[a],gb=ACT_FIXED_GROUP[b];
+  actPush();
+  ACT_FIXED_NAMES[a]=kb;ACT_FIXED_NAMES[b]=ka;
+  if(gb)ACT_FIXED_GROUP[a]=gb;else delete ACT_FIXED_GROUP[a];
+  if(ga)ACT_FIXED_GROUP[b]=ga;else delete ACT_FIXED_GROUP[b];
+  ACT_FIXSEL=null;ACT_FIXPUT=null;ACT_SEL=null;
+  actSyncRolesLight();actTouch();actRender();
+  toastMsg('✅ 两位固定同学已换位：'+a+' ↔ '+b+'（点「💾 保存当前座位」后生效）');
 }
 function actFixQuick(nm,gno){
   if(!nm||nm.indexOf('__空')===0)return;
@@ -13824,7 +13959,7 @@ function actRoleHelp(){
     +'<div><b>● 成员</b>：其余 5 座，分较强 / 较弱两层，每组保持「2 强 + 2 弱」。</div>'
     +'<div style="margin-top:8px;color:var(--muted)">📌 岗位跟人走：换区 / 换座 / 手动调座都不会让"副组长"身份错位；点任一学生即可加减分、改岗位、换组。</div>'
     +'<div style="margin-top:6px">🔀 <b>正交轮转（vT73）</b>：6 类席位各走一条不同轨道，每人 8 周走遍 8 组，任意两人 8 周内最多同组 1 次；3 套表轮换共 24 周。用「📅 轮转预览」「🔍 8 周查重」可自行核对。</div>'
-    +'<div style="margin-top:8px">✋ <b>手动调座位</b>：点工具栏「✋ 手动调座位」后，点一位同学再点另一位同学=互换（可跨组），点<b>空位</b>=直接移动过去（不换人）；普通模式点学生菜单里也有「移到本组空位」，适合微调布局；<b>组长/副组长也能手动换位</b>（红/蓝底跟人走，系统归位自动让路）；<b>📌 固定同学也能和任意小组的成员换座 = 身份互换</b>——换过去的普通同学变成固定同学（坐第 7 位，不再参与轮转），原固定同学转为普通同学（继承对方的层次/岗位，正常参与轮转），两人的能力层次跟着互换；再点两人可换回。</div>'
+    +'<div style="margin-top:8px">✋ <b>手动调座位</b>：<b>最快：直接用鼠标把学生卡拖到目标座位</b>——拖到空位=直接移动（不换人），拖到有人座位=互换，拖到第 7 排空固定座=放进去/换列；点工具栏「✋ 手动调座位」后，点一位同学再点另一位同学=互换（可跨组），点<b>空位</b>=直接移动过去（不换人）；普通模式点学生菜单里也有「移到本组空位」，适合微调布局；第 7 排固定座右上角的「⚙」可设置归属组或点「不分组」取消分组（不动座位）；<b>组长/副组长也能手动换位</b>（红/蓝底跟人走，系统归位自动让路）；<b>📌 固定同学也能和任意小组的成员换座 = 身份互换</b>——换过去的普通同学变成固定同学（坐第 7 位，不再参与轮转），原固定同学转为普通同学（继承对方的层次/岗位，正常参与轮转），两人的能力层次跟着互换；再点两人可换回。</div>'
     +'</div>'
     +'<div style="text-align:right;margin-top:12px"><button class="btn2" onclick="actMenuClose()">关闭</button></div>';
   document.getElementById('actMenuBody').innerHTML=html;
@@ -24401,9 +24536,9 @@ document.addEventListener('click',function(e){
   if(p.contains(e.target)||(b&&b.contains(e.target)))return;
   p.classList.remove('on');
 });
-var WB_VER_TAG = 'v392';
-var WB_MY_VER = '优化版 vT392 · 学生可直接移动到空座位（不再只能互换）';
-var WB_BUILD_DATE = '12-14', WB_BUILD_NO = '2.6.375';
+var WB_VER_TAG = 'v393';
+var WB_MY_VER = '优化版 vT393 · 座位可拖动，固定座可换列、可设/取消归属组';
+var WB_BUILD_DATE = '12-14', WB_BUILD_NO = '2.6.376';
 try{wbPaintVer()}catch(_){}   /* 2.6.60 解析到此处即刷新标题栏版本号 */
 function wbVerPutInline() { return WB_MY_VER; }   /* 发布标记：写回时挂在 doc 顶层 */
 function wbPaintVer(){
