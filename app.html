@@ -20578,6 +20578,9 @@ function hwNotCounted(n){return !!(HW_UNDONE_EX&&HW_UNDONE_EX[n])}
 function hwUndoneExSave(o){
   HW_UNDONE_EX=o||{};
   try{localStorage.setItem(HW_UNDONE_EX_KEY,JSON.stringify(HW_UNDONE_EX))}catch(e){}
+  /* vT384：名单改动必须打脏标记，否则下一轮同步云端较新时会把这份勾选静默覆盖，
+     桌面端/科任端/小程序也永远收不到老师新设的屏蔽名单（老师反馈"设了没权限/不同步"根因）。 */
+  wbDirtyTag();
   try{renderHW()}catch(e){}
   try{renderHome()}catch(e){}
 }
@@ -24153,9 +24156,9 @@ document.addEventListener('click',function(e){
   if(p.contains(e.target)||(b&&b.contains(e.target)))return;
   p.classList.remove('on');
 });
-var WB_VER_TAG = 'v383';
-var WB_MY_VER = '优化版 vT383 · 技能灵力系统（次数制+灵力购买/账本）+ 每日基础次数1/2/2/3';
-var WB_BUILD_DATE = '12-13', WB_BUILD_NO = '2.6.366';
+var WB_VER_TAG = 'v384';
+var WB_MY_VER = '优化版 vT384 · 作业屏蔽名单网页统一设置（桌面/科任/小程序跟随）';
+var WB_BUILD_DATE = '12-14', WB_BUILD_NO = '2.6.367';
 try{wbPaintVer()}catch(_){}   /* 2.6.60 解析到此处即刷新标题栏版本号 */
 function wbVerPutInline() { return WB_MY_VER; }   /* 发布标记：写回时挂在 doc 顶层 */
 function wbPaintVer(){
@@ -41439,7 +41442,11 @@ function cwInit(){
    · 待提升 = 作业未交/欠交/拖交/欠佳/补交合计 ≥2 次；其余为表现一般，不逐一点名。
    小程序不下发本模块，仅网页老师端与教室桌面使用。 */
 var WKR_OFF = 0;   /* 0=本周 1=上周 */
-var WKR_NO_HW = ['柯骏豪', '方浩轩'];   /* 不参与作业统计的两位（与未交播报同口径） */
+/* vT384：不再写死两位同学——直接读「⚙️ 名单设置 ③ 不参与作业登记 / 未交统计」，
+   网页/桌面/科任/小程序统一以这份云端名单为准；全部取消勾选时返回空数组（不屏蔽任何人）。 */
+function wkrNoHwNames(){
+  return Object.keys(HW_UNDONE_EX || {}).filter(function(n){ return !!HW_UNDONE_EX[n] });
+}
 /* vT329 周报小组来源：座位表当前分组优先。
    ACT.members 已随 ACT_MODE（长期/临时档）加载，组号即座位表组号；
    固定座 3 人不在 members 里，按 fixedGroupOf（随制度 g4:3/9/12、g6:8/6/2）并入；
@@ -41625,7 +41632,8 @@ function wkRCollect(from, to, groupsOverride) {
     });
   } catch (e) {}
   var excluded = {};
-  roster.forEach(function (s) { if (WKR_NO_HW.indexOf(s.name) >= 0) excluded[s.name] = 1; });
+  var noHw = wkrNoHwNames();
+  roster.forEach(function (s) { if (noHw.indexOf(s.name) >= 0) excluded[s.name] = 1; });
   /* ① 作业等级（去重后按周过滤） */
   var rows = [];
   try {
