@@ -19220,41 +19220,59 @@ function stuPoints(){
      导致云端有、网页本机缺的流水（如甄俊泓 11-19 背书 +6）在「学生管理」不显示。
      这里在显示层把云端 st 中「本机 ST_ROWS 没有」的行并入 rwP —— 不写飞书、不推云端，
      用 vT287 id 键 + 业务键双重去重，绝不重复计分。 */
-  (function(){ try{
-    var _gc2=(typeof gdCloud==='function')?gdCloud():null;
-    if(!_gc2||!Array.isArray(_gc2.st))return;
-    /* 本机已有身份：id 键 + 业务键（含日期） */
-    var _haveId={},_haveBiz={};
-    ST_ROWS.forEach(function(r){
-      var rid=String((r&&(r.id||r.record_id))||'');
-      var n=String(fval(r,'姓名')||'').replace(/\s+/g,'');
-      var rs=String(fval(r,'奖惩事项')||'');
-      var v=parseFloat(fval(r,'奖惩分值'))||0;
-      var d=String(fval(r,'日期')||'').slice(0,10);
-      if(rid&&rs.indexOf('成绩达标')!==0)_haveId['st|'+n+'|'+rs+'|'+v+'|id:'+rid]=1;
-      if(n&&rs)_haveBiz['st|'+n+'|'+rs+'|'+d+'|'+v]=1;
-    });
-    _gc2.st.forEach(function(x){
-      if(!x||!String(x.name||'').trim())return;
-      var n=String(x.name).replace(/\s+/g,'');
-      var rs=String(x.reason||'');
-      if(!rs)return;
-      var v=Number(x.score)||0, d=String(x.date||'').slice(0,10), rid=String(x.id||'');
-      /* 已删除的行不并入 */
-      if(typeof stTombKeyOf==='function'&&typeof stTombSet==='function'){
-        var tk=stTombKeyOf(n,rs,d,v),ts=stTombSet();
-        if(tk&&ts[tk])return;
-      }
-      var ik=(rid&&rs.indexOf('成绩达标')!==0)?('st|'+n+'|'+rs+'|'+v+'|id:'+rid):'';
-      if(ik&&_haveId[ik])return;
-      if(_haveBiz['st|'+n+'|'+rs+'|'+d+'|'+v])return;
-      /* 本机确实没有 → 并入显示（与小程序口径一致） */
-      rwP[n]=(rwP[n]||0)+v;
-      bill(n,v,rs,'st-cloud');
-      _stSeen['st|'+n+'|'+rs+'|'+d+'|'+v]=1;   /* 防止下面 manual 再把同一笔加一遍 */
-    });
-  }catch(_cse){}
-  })();
+  /* vT396：包装成具名函数，验收脚本可注入 mock 直接跑真实并入逻辑（行为不变）。
+     vT396 删抽卡流水退分根治：云端 st 快照并入前，先做两件与「删行」对齐的过滤。
+     病根：老师删一条抽卡 -10（st 表行），stuPoints 里本机 ST_ROWS 少了一条 → 分自然 +10；
+     但云端快照 _gc2.st 里这条 -10 又在（真源 + MPS_ 影子两份），旧逻辑只用
+     「本机业务键 _haveBiz」挡副本 —— 本机行一删，挡不住了，云端两份 -10 一起并入，
+     于是「没退回 10 分，反而又多扣 10 分」。
+     修法①：先剔「有真源同键」的 MPS_ 抽卡影子（与 loadST / mpFromDeskBuild 出口同口径），
+             云端快照里只留真源一份；
+     修法②：逐行按 id 墓碑 stIdDead 过滤 —— 删抽卡流水时写的是 stid(id) 墓碑
+             （_isDraw 分支刻意不写业务键墓碑，避免连坐同日同价抽卡），这里必须认它，
+             才和下面 manual 段的 stManDead 口径一致。 */
+  function wbCloudStIngest(rwP,_stSeen,bill){
+    try{
+      var _gc2=(typeof gdCloud==='function')?gdCloud():null;
+      if(!_gc2||!Array.isArray(_gc2.st))return;
+      var _cloudSt = Array.isArray(_gc2.st) ? _gc2.st : [];
+      if(typeof stStripMpsSpendShadows==='function')_cloudSt=stStripMpsSpendShadows(_cloudSt);
+      /* 本机已有身份：id 键 + 业务键（含日期） */
+      var _haveId={},_haveBiz={};
+      ST_ROWS.forEach(function(r){
+        var rid=String((r&&(r.id||r.record_id))||'');
+        var n=String(fval(r,'姓名')||'').replace(/\s+/g,'');
+        var rs=String(fval(r,'奖惩事项')||'');
+        var v=parseFloat(fval(r,'奖惩分值'))||0;
+        var d=String(fval(r,'日期')||'').slice(0,10);
+        if(rid&&rs.indexOf('成绩达标')!==0)_haveId['st|'+n+'|'+rs+'|'+v+'|id:'+rid]=1;
+        if(n&&rs)_haveBiz['st|'+n+'|'+rs+'|'+d+'|'+v]=1;
+      });
+      _cloudSt.forEach(function(x){
+        if(!x||!String(x.name||'').trim())return;
+        var n=String(x.name).replace(/\s+/g,'');
+        var rs=String(x.reason||'');
+        if(!rs)return;
+        var v=Number(x.score)||0, d=String(x.date||'').slice(0,10), rid=String(x.id||'');
+        /* vT396：id 墓碑优先 —— 删除流水写的 stid 墓碑必须在这里生效，
+           否则删掉的行从云端快照复活（同 manual 段 stManDead 的判据）。 */
+        if(rid&&typeof stIdDead==='function'&&stIdDead(rid))return;
+        /* 已删除的行不并入（业务键墓碑，保留原有判据） */
+        if(typeof stTombKeyOf==='function'&&typeof stTombSet==='function'){
+          var tk=stTombKeyOf(n,rs,d,v),ts=stTombSet();
+          if(tk&&ts[tk])return;
+        }
+        var ik=(rid&&rs.indexOf('成绩达标')!==0)?('st|'+n+'|'+rs+'|'+v+'|id:'+rid):'';
+        if(ik&&_haveId[ik])return;
+        if(_haveBiz['st|'+n+'|'+rs+'|'+d+'|'+v])return;
+        /* 本机确实没有 → 并入显示（与小程序口径一致） */
+        rwP[n]=(rwP[n]||0)+v;
+        bill(n,v,rs,'st-cloud');
+        _stSeen['st|'+n+'|'+rs+'|'+d+'|'+v]=1;   /* 防止下面 manual 再把同一笔加一遍 */
+      });
+    }catch(_cse){}
+  }
+  wbCloudStIngest(rwP,_stSeen,bill);
 
   /* vT156 个人积分统一口径：云端 manual 流水（手机/桌面录入的奖惩 + 启灵消费扣分）
      并进奖惩分。此前这张表只进小程序/桌面/家长端的账，工作台统计表看不到，
@@ -24600,9 +24618,9 @@ document.addEventListener('click',function(e){
   if(p.contains(e.target)||(b&&b.contains(e.target)))return;
   p.classList.remove('on');
 });
-var WB_VER_TAG = 'v395';
-var WB_MY_VER = '优化版 vT395 · 改用指针拖拽，固定座换列/对调更稳';
-var WB_BUILD_DATE = '12-14', WB_BUILD_NO = '2.6.378';
+var WB_VER_TAG = 'v396';
+var WB_MY_VER = '优化版 vT396 · 删除抽卡流水正确退回积分，不再反向多扣';
+var WB_BUILD_DATE = '12-14', WB_BUILD_NO = '2.6.379';
 try{wbPaintVer()}catch(_){}   /* 2.6.60 解析到此处即刷新标题栏版本号 */
 function wbVerPutInline() { return WB_MY_VER; }   /* 发布标记：写回时挂在 doc 顶层 */
 function wbPaintVer(){
