@@ -12458,7 +12458,7 @@ function actRender(){
       var pos=posOrder[pi];
       var nm=mem[pos-1]||null;
       var role2=rolesG[pos-1];
-      if(!nm||nm.indexOf('__空')===0){html+='<div class="actseat empty"'+(ACT_FIXSEL?(' onclick="actFixToEmpty('+gno+','+pos+')" title="点此把选中的固定同学放到这个空位" style="cursor:pointer;outline:1px dashed #d97706"'):'')+'>空位</div>';continue}
+      if(!nm||nm.indexOf('__空')===0){var eoc=ACT_FIXSEL?('actFixToEmpty('+gno+','+pos+')'):((ACT_MANUAL&&ACT_SEL)?('actManualToEmpty('+gno+','+pos+')'):'');html+='<div class="actseat empty"'+(eoc?(' onclick="'+eoc+'" title="'+(ACT_FIXSEL?'点此把选中的固定同学放到这个空位':'点此把选中的同学直接移动过来')+'" style="cursor:pointer;outline:1px dashed #d97706"'):'')+'>空位</div>';continue}
       var tot=stuTotal(pt,nm);
       var lay=ACT.layers[nm]||'';
       /* 2.6.39 组长=红底、副组长=蓝底，一眼看清岗位 */
@@ -12807,7 +12807,7 @@ function act4Render(){
       var pos=posOrder[pi];
       var nm=mem[pos]||null;
       var role2=rolesG[pos]||'';
-      if(!nm||nm.indexOf('__空')===0){html+='<div class="actseat empty"'+(ACT_FIXSEL?(' onclick="actFixToEmpty('+gno+','+pos+')" title="点此把选中的固定同学放到这个空位" style="cursor:pointer;outline:1px dashed #d97706"'):'')+'>空位</div>';continue}
+      if(!nm||nm.indexOf('__空')===0){var eoc=ACT_FIXSEL?('actFixToEmpty('+gno+','+(pos+1)+')'):((ACT_MANUAL&&ACT_SEL)?('actManualToEmpty('+gno+','+(pos+1)+')'):'');html+='<div class="actseat empty"'+(eoc?(' onclick="'+eoc+'" title="'+(ACT_FIXSEL?'点此把选中的固定同学放到这个空位':'点此把选中的同学直接移动过来')+'" style="cursor:pointer;outline:1px dashed #d97706"'):'')+'>空位</div>';continue}
       var tot=stuTotal(pt,nm);
       var isCap=(role2==='组长'), isVice=(String(role2).indexOf('副组长')===0);
       var selCls=(ACT_MANUAL&&ACT_SEL&&ACT_SEL.nm===nm)?' sel':'';
@@ -13557,6 +13557,15 @@ function actMenu(nm,gno,el){
     }
     html+='</div>';
   }
+  /* vT392：学生菜单直接移到本组空位（不换人），不用切手动模式 */
+  var empties=[];
+  for(var ei=0;ei<gm.length;ei++)if(!gm[ei]||String(gm[ei]).indexOf('__空')===0)empties.push(ei);
+  if(empties.length){
+    html+='<div style="font-size:12px;color:var(--muted);margin:6px 0 4px">移到本组空位（直接移动，不换人）</div>';
+    html+='<div class="actmenu-ls">';
+    empties.forEach(function(ei){html+='<button onclick="actPlaceToEmpty(\''+nm+'\','+gno+','+(ei+1)+')">第 '+(ei+1)+' 座（空）</button>'});
+    html+='</div>';
+  }
   html+='<div style="font-size:12px;color:var(--muted);margin:6px 0 4px">移到别的组（座位与分组双向联动）</div>';
   html+='<div class="actmenu-ls">';
   for(var i=1;i<=8;i++){if(i===gno)continue;html+='<button onclick="actMove(\''+nm+'\','+i+')">第 '+i+' 组</button>'}
@@ -13730,9 +13739,33 @@ function actFixToEmpty(gno,pos){
   actSyncRolesLight();actTouch();actRender();
   toastMsg('✅ '+nm+' 已从固定座撤到 '+gno+' 组第 '+pos+' 座（普通成员，点「💾 保存当前座位」后生效）');
 }
+/* vT392：把同学直接移动到空座位（不是互换）。手动模式点空位 / 学生菜单「移到本组空位」都走这里 */
+function actPlaceToEmpty(nm,gno,pos){
+  if(!nm||nm.indexOf('__空')===0)return;
+  if(ACT_FIXED_NAMES&&ACT_FIXED_NAMES[nm]){actFixToEmpty(gno,pos);return}
+  var idx=Number(pos)-1,arr=ACT.members[String(gno)]||[];
+  if(idx<0||idx>=arr.length||(arr[idx]&&String(arr[idx]).indexOf('__空')!==0)){toastMsg('这个座位不是空位，点另一位同学可互换');return}
+  var oldG=0,oldI=-1;
+  for(var g=1;g<=actSysG();g++){
+    var m=ACT.members[String(g)]||[];
+    for(var i=0;i<m.length;i++)if(m[i]===nm){oldG=g;oldI=i;break}
+    if(oldI>=0)break;
+  }
+  if(oldI<0){ACT_SEL=null;actRender();return}
+  actPush();
+  ACT.members[String(oldG)][oldI]=null;
+  ACT.members[String(gno)][idx]=nm;
+  ACT.order[nm]=idx+1;
+  if((ACT.pr[nm]==='组长'||ACT.pr[nm]==='副组长')&&(oldG!==Number(gno)||oldI!==idx))ACT.freeSeat=true;
+  ACT_SEL=null;
+  try{actRebuildRoles()}catch(e){}
+  actSyncRolesLight();actTouch();actRender();
+  toastMsg('✅ '+nm+' 已移动到第 '+gno+' 组第 '+pos+' 座（点「💾 保存当前座位」后生效）');
+}
+function actManualToEmpty(gno,pos){actPlaceToEmpty(ACT_SEL&&ACT_SEL.nm,gno,pos)}
 function actManualClick(nm,gno){
   if(!nm||nm.indexOf('__空')===0)return;
-  if(!ACT_SEL){ACT_SEL={nm:nm,gno:gno};actRender();toastMsg('已选「'+nm+'」（第'+gno+'组），再点另一个座位完成互换');return}
+  if(!ACT_SEL){ACT_SEL={nm:nm,gno:gno};actRender();toastMsg('已选「'+nm+'」（第'+gno+'组）：点另一位同学=互换，点空位=直接移动过去');return}
   if(ACT_SEL.nm===nm){ACT_SEL=null;actRender();return;}  /* 再点自己=取消 */
   /* 2.6.51 定位一个名字的"有效座位"：fix=固定同学（第7位）· seat=普通成员 */
   function locate(n2){
@@ -13791,7 +13824,7 @@ function actRoleHelp(){
     +'<div><b>● 成员</b>：其余 5 座，分较强 / 较弱两层，每组保持「2 强 + 2 弱」。</div>'
     +'<div style="margin-top:8px;color:var(--muted)">📌 岗位跟人走：换区 / 换座 / 手动调座都不会让"副组长"身份错位；点任一学生即可加减分、改岗位、换组。</div>'
     +'<div style="margin-top:6px">🔀 <b>正交轮转（vT73）</b>：6 类席位各走一条不同轨道，每人 8 周走遍 8 组，任意两人 8 周内最多同组 1 次；3 套表轮换共 24 周。用「📅 轮转预览」「🔍 8 周查重」可自行核对。</div>'
-    +'<div style="margin-top:8px">✋ <b>手动调座位</b>：点工具栏「✋ 手动调座位」后，点一位同学再点另一个座位即可互换（可跨组），适合微调布局；<b>组长/副组长也能手动换位</b>（红/蓝底跟人走，系统归位自动让路）；<b>📌 固定同学也能和任意小组的成员换座 = 身份互换</b>——换过去的普通同学变成固定同学（坐第 7 位，不再参与轮转），原固定同学转为普通同学（继承对方的层次/岗位，正常参与轮转），两人的能力层次跟着互换；再点两人可换回。</div>'
+    +'<div style="margin-top:8px">✋ <b>手动调座位</b>：点工具栏「✋ 手动调座位」后，点一位同学再点另一位同学=互换（可跨组），点<b>空位</b>=直接移动过去（不换人）；普通模式点学生菜单里也有「移到本组空位」，适合微调布局；<b>组长/副组长也能手动换位</b>（红/蓝底跟人走，系统归位自动让路）；<b>📌 固定同学也能和任意小组的成员换座 = 身份互换</b>——换过去的普通同学变成固定同学（坐第 7 位，不再参与轮转），原固定同学转为普通同学（继承对方的层次/岗位，正常参与轮转），两人的能力层次跟着互换；再点两人可换回。</div>'
     +'</div>'
     +'<div style="text-align:right;margin-top:12px"><button class="btn2" onclick="actMenuClose()">关闭</button></div>';
   document.getElementById('actMenuBody').innerHTML=html;
@@ -24368,9 +24401,9 @@ document.addEventListener('click',function(e){
   if(p.contains(e.target)||(b&&b.contains(e.target)))return;
   p.classList.remove('on');
 });
-var WB_VER_TAG = 'v391';
-var WB_MY_VER = '优化版 vT391 · 座位一保存就推云端（不再等10分钟轮询）';
-var WB_BUILD_DATE = '12-14', WB_BUILD_NO = '2.6.374';
+var WB_VER_TAG = 'v392';
+var WB_MY_VER = '优化版 vT392 · 学生可直接移动到空座位（不再只能互换）';
+var WB_BUILD_DATE = '12-14', WB_BUILD_NO = '2.6.375';
 try{wbPaintVer()}catch(_){}   /* 2.6.60 解析到此处即刷新标题栏版本号 */
 function wbVerPutInline() { return WB_MY_VER; }   /* 发布标记：写回时挂在 doc 顶层 */
 function wbPaintVer(){
