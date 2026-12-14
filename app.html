@@ -19274,6 +19274,51 @@ function stuPoints(){
   }
   wbCloudStIngest(rwP,_stSeen,bill);
 
+  /* vT397 流水显示缺口：云端 st 表里「本机飞书 ST_ROWS 没有」的消费行（如家长抽卡影子
+     MPS_lil8rl），积分已算（-10）但 openStuPanel 流水面板只读 ST_ROWS + manual，
+     这条不显示 → 老师删不掉、退不了分、也收不回灵宠。此函数返回这些"云端独有"行，
+     供流水面板并入显示（口径与 wbCloudStIngest 一致：剔影子 + 认 id 墓碑 + 业务键去重）。
+     入参 name 用于过滤到当前学生；返回数组元素结构与云端 st 行一致（id/name/reason/score/date）。 */
+  function wbCloudStExtraFlow(name){
+    var out=[];
+    try{
+      var gc=(typeof gdCloud==='function')?gdCloud():null;
+      if(!gc||!Array.isArray(gc.st))return out;
+      var me=String(name||'').replace(/\s+/g,'');
+      var cloud=Array.isArray(gc.st)?gc.st:[];
+      if(typeof stStripMpsSpendShadows==='function')cloud=stStripMpsSpendShadows(cloud);
+      /* 本机已有身份（id 键 + 业务键），与 wbCloudStIngest 同口径 */
+      var haveId={},haveBiz={};
+      (typeof ST_ROWS!=='undefined'?ST_ROWS:[]).forEach(function(r){
+        var rid=String((r&&(r.id||r.record_id))||'');
+        var n=String(fval(r,'姓名')||'').replace(/\s+/g,'');
+        var rs=String(fval(r,'奖惩事项')||'');
+        var v=parseFloat(fval(r,'奖惩分值'))||0;
+        var d=String(fval(r,'日期')||'').slice(0,10);
+        if(rid&&rs.indexOf('成绩达标')!==0)haveId['st|'+n+'|'+rs+'|'+v+'|id:'+rid]=1;
+        if(n&&rs)haveBiz['st|'+n+'|'+rs+'|'+d+'|'+v]=1;
+      });
+      cloud.forEach(function(x){
+        if(!x||!String(x.name||'').trim())return;
+        var n=String(x.name).replace(/\s+/g,'');
+        if(n!==me)return;
+        var rs=String(x.reason||'');
+        if(!rs)return;
+        var v=Number(x.score)||0, d=String(x.date||'').slice(0,10), rid=String(x.id||'');
+        if(rid&&typeof stIdDead==='function'&&stIdDead(rid))return;   /* 已删的不显示 */
+        if(typeof stTombKeyOf==='function'&&typeof stTombSet==='function'){
+          var tk=stTombKeyOf(n,rs,d,v),ts=stTombSet();
+          if(tk&&ts[tk])return;
+        }
+        var ik=(rid&&rs.indexOf('成绩达标')!==0)?('st|'+n+'|'+rs+'|'+v+'|id:'+rid):'';
+        if(ik&&haveId[ik])return;
+        if(haveBiz['st|'+n+'|'+rs+'|'+d+'|'+v])return;
+        out.push({id:rid,name:n,reason:rs,score:v,date:d});
+      });
+    }catch(_cfe){}
+    return out;
+  }
+
   /* vT156 个人积分统一口径：云端 manual 流水（手机/桌面录入的奖惩 + 启灵消费扣分）
      并进奖惩分。此前这张表只进小程序/桌面/家长端的账，工作台统计表看不到，
      两处「个人积分」一直对不上；现在两端同账 = 作业 + 小组 + 奖惩（含消费扣分）。 */
@@ -20523,6 +20568,25 @@ function openStuPanel(name){
       flow.push({d:d,t:(/悬浮球/.test(rs)?'悬浮球':'手动')+' · '+rs,v:v,src:'man',id:x.id||''});
     });
   }catch(_me){} })();
+  /* vT397：云端 st 表里「本机飞书 ST_ROWS 没有」的消费行（如家长抽卡影子 MPS_lil8rl）。
+     积分已算（-10）但流水面板原来只读 ST_ROWS + manual，这些行根本不显示 →
+     老师删不掉、退不了分、也收不回灵宠。这里并入显示，标 src='rw' 带 row 让✕删除按钮可用。 */
+  (function(){ try{
+    if(typeof wbCloudStExtraFlow!=='function')return;
+    var extra=wbCloudStExtraFlow(name)||[];
+    var seen={};
+    flow.forEach(function(f){
+      var rs=String(f.t||'').replace(/^(作业|小组|奖惩|作业积分|悬浮球|手动)\s*·\s*/,'');
+      seen[rs.replace(/\s+/g,'')+'|'+String(f.d||'').slice(0,10)+'|'+(Number(f.v)||0)]=1;
+    });
+    extra.forEach(function(x){
+      var v=Number(x.score)||0, d=String(x.date||'').slice(0,10), rs=String(x.reason||'').trim();
+      var key=rs.replace(/\s+/g,'')+'|'+d+'|'+v;
+      if(seen[key])return;
+      seen[key]=1;
+      flow.push({d:d,t:'奖惩 · '+rs,v:v,src:'rw',id:x.id,row:x});
+    });
+  }catch(_cfe){} })();
   flow.sort(function(a,b){return String(b.d||'').localeCompare(String(a.d||''))});
   if(!flow.length)ul.appendChild(el('li','empty','还没有积分记录'));
   flow.forEach(function(f){
@@ -24618,9 +24682,9 @@ document.addEventListener('click',function(e){
   if(p.contains(e.target)||(b&&b.contains(e.target)))return;
   p.classList.remove('on');
 });
-var WB_VER_TAG = 'v396';
-var WB_MY_VER = '优化版 vT396 · 删除抽卡流水正确退回积分，不再反向多扣';
-var WB_BUILD_DATE = '12-14', WB_BUILD_NO = '2.6.379';
+var WB_VER_TAG = 'v397';
+var WB_MY_VER = '优化版 vT397 · 云端独有消费流水可见可删，能退分收回';
+var WB_BUILD_DATE = '12-14', WB_BUILD_NO = '2.6.380';
 try{wbPaintVer()}catch(_){}   /* 2.6.60 解析到此处即刷新标题栏版本号 */
 function wbVerPutInline() { return WB_MY_VER; }   /* 发布标记：写回时挂在 doc 顶层 */
 function wbPaintVer(){
