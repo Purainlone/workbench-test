@@ -2715,6 +2715,7 @@ html[data-theme] .as-subj-select{background:var(--th-light)!important;color:var(
       <h3>🔊 教室端播报与显示设置</h3>
       <div style="display:flex;gap:14px;flex-wrap:wrap;align-items:center;margin-top:4px">
         <label><input type="checkbox" id="deskTtsOn" checked> 开启语音播报</label>
+        <label title="控制教室端语文课前2分钟上台提醒 + 课后评价弹窗；关闭后桌面不再提醒和弹评价"><input type="checkbox" id="deskPreShowOn" checked> 课前展示提醒</label>
         <span>语速
           <select id="deskTtsRate"><option value="0.8">慢</option><option value="1" selected>正常</option><option value="1.3">快</option></select>
         </span>
@@ -24891,9 +24892,9 @@ document.addEventListener('click',function(e){
   if(p.contains(e.target)||(b&&b.contains(e.target)))return;
   p.classList.remove('on');
 });
-var WB_VER_TAG = 'v400';
-var WB_MY_VER = '优化版 vT400 · 对账列出本机独有作业行，可盖章补推';
-var WB_BUILD_DATE = '12-14', WB_BUILD_NO = '2.6.383';
+var WB_VER_TAG = 'v401';
+var WB_MY_VER = '优化版 vT401 · 配套桌面课前展示开关与考试成绩播报';
+var WB_BUILD_DATE = '12-15', WB_BUILD_NO = '2.6.384';
 try{wbPaintVer()}catch(_){}   /* 2.6.60 解析到此处即刷新标题栏版本号 */
 function wbVerPutInline() { return WB_MY_VER; }   /* 发布标记：写回时挂在 doc 顶层 */
 function wbPaintVer(){
@@ -32451,6 +32452,7 @@ function cwInit(){
     ntUpsert('s-desktop', {
       id: 'client_cfg',
       'TTS开关': document.getElementById('deskTtsOn').checked,
+      '课前展示开关': document.getElementById('deskPreShowOn') ? document.getElementById('deskPreShowOn').checked : true,
       '语速': parseFloat(document.getElementById('deskTtsRate').value) || 1,
       '音量': parseInt(document.getElementById('deskTtsVol').value, 10) || 80,
       '通知保留分钟': parseInt((document.getElementById('deskNoticeKeep') || {}).value, 10) || 180,
@@ -32480,6 +32482,7 @@ function cwInit(){
     var old = deskCfgRec();
     if (!old) return;
     var on = document.getElementById('deskTtsOn'); if (on) on.checked = old['TTS开关'] !== false;
+    var ps = document.getElementById('deskPreShowOn'); if (ps) ps.checked = old['课前展示开关'] !== false;
     var rate = document.getElementById('deskTtsRate'); if (rate && old['语速']) rate.value = String(old['语速']);
     var vol = document.getElementById('deskTtsVol'); if (vol && old['音量']) vol.value = String(old['音量']);
     var keep = document.getElementById('deskNoticeKeep'); if (keep) keep.value = String(old['通知保留分钟'] || 180);
