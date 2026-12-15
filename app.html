@@ -17405,10 +17405,11 @@ function hwBatchRun(item,plan,okMsg){
   });
   Promise.all(jobs).then(function(){
     HW_BATCH_BUSY=false;
-    renderHW();renderStu();setTimeout(function(){try{renderHome()}catch(e){}},0);
+    /* vT402：批量登记只重绘一次；同步走 900ms 合并通道，连批不反复整份 PUT */
+    try{wbPaintDeferred()}catch(e){ renderHW();renderStu();setTimeout(function(){try{renderHome()}catch(e2){}},0) }
     toastMsg(okMsg);
-    try{wbPushNow()}catch(e){}   /* vT210 秒级上云：批量登记写完立即推 Gitee + 通知桌面 */
-    try{wbCloudWarnCheck(true)}catch(e){}   /* vT386 */
+    try{wbPushReg()}catch(e){ try{wbPushNow()}catch(e2){} }
+    try{wbCloudWarnCheck(false)}catch(e){}   /* vT386 */
   }).catch(function(err){
     HW_BATCH_BUSY=false;
     console.error('[作业] 批量登记失败',err);
@@ -17776,10 +17777,11 @@ function hwToggleCell(td,name,item){
   task.then(function(){
     delete HW_BUSY[k];
     var after=function(){
-      renderHW();renderStu();
-      setTimeout(function(){try{renderHome()}catch(e){}},0);
-      try{wbPushNow()}catch(e){}   /* vT210 秒级上云：作业登记写完立即推 Gitee + 通知桌面 */
-      try{wbCloudWarnCheck(true)}catch(e){}   /* vT386 */
+      /* vT402 登记流畅度：重绘合并到下一帧（连点 N 格只重绘一次），
+         同步走 vT402 防抖合并（SecPush），不再每格整份 GET+PUT 3MB。 */
+      try{wbPaintDeferred()}catch(e){ renderHW();renderStu(); }
+      try{wbPushReg()}catch(e){ try{wbPushNow()}catch(e2){} }
+      try{wbCloudWarnCheck(false)}catch(e){}   /* vT386：只在异常时才提示，不必每次弹 */
     };
     /* vT370 第2次列：优秀/不错 → 第3次自动写「合格」；改判为修改/重写/未交或取消 → 撤掉那条自动合格 */
     if(st===2){
@@ -18326,33 +18328,45 @@ function scnCommit(){
   }
   var btn=document.getElementById('scnCommitBtn');
   SCN_STATE.busy=true;
-  scnStatus('正在写入…');
+  if(btn)btn.disabled=true;
+  scnStatus('正在写入… 0/'+SCN_STATE.pending.length);
   var list=SCN_STATE.pending.slice();
   var ok=[],fail=[];
-  (function step(i){
-    if(i>=list.length){
-      SCN_STATE.busy=false;
-      SCN_STATE.pending=SCN_STATE.pending.filter(function(x){
-        return !ok.some(function(y){return y.姓名===x.姓名});
-      });
-      SCN_STATE.done=SCN_STATE.done.concat(ok);
-      scnPaintList();renderHW();renderStu();
-      scnStatus('已写入 '+ok.length+' 人'+(fail.length?('，失败 '+fail.length+' 人'):'')+(ok.length?' · 记得点主表的「完成登记」':''),'ok');
-      toastMsg('✅ 已登记 '+ok.length+' 人');
-      if(ok.length){try{wbPushNow()}catch(e){}}   /* vT210 秒级上云：扫码批量写完统一推一次 */
-      return;
-    }
-    var p=list[i];
-    scnWriteOne(p.姓名,it,lv).then(function(){
-      ok.push(p);step(i+1);
-    },function(err){
-      console.error('[扫描] 写入失败',p.姓名,err);fail.push(p);step(i+1);
+  /* vT402：扫码原来是 40 人 40 次串行写飞书，队伍一长就「点了没反应」。
+     改成 5 人一组受控并发；hwMapRows() 只建一次，后续复用同一份索引。
+     并发度刻意压低，避免把飞书表打限流；写完统一重绘 + 合并同步一次。 */
+  var mapCache=hwMapRows();
+  var cursor=0, CONC=5;
+  function finish(){
+    SCN_STATE.busy=false;
+    if(btn)btn.disabled=false;
+    SCN_STATE.pending=SCN_STATE.pending.filter(function(x){
+      return !ok.some(function(y){return y.姓名===x.姓名});
     });
-  })(0);
+    SCN_STATE.done=SCN_STATE.done.concat(ok);
+    scnPaintList();
+    try{wbPaintDeferred()}catch(e){ renderHW();renderStu() }
+    scnStatus('已写入 '+ok.length+' 人'+(fail.length?('，失败 '+fail.length+' 人'):'')+(ok.length?' · 记得点主表的「完成登记」':''),'ok');
+    toastMsg('✅ 已登记 '+ok.length+' 人');
+    if(ok.length){try{wbPushReg()}catch(e){ try{wbPushNow()}catch(e2){} }}
+  }
+  function pump(){
+    if(cursor>=list.length){finish();return}
+    var batch=list.slice(cursor,cursor+CONC);cursor+=CONC;
+    scnStatus('正在写入… '+(ok.length+fail.length)+'/'+list.length);
+    Promise.all(batch.map(function(p){
+      return scnWriteOne(p.姓名,it,lv,mapCache).then(function(){
+        ok.push(p);
+      },function(err){
+        console.error('[扫描] 写入失败',p.姓名,err);fail.push(p);
+      });
+    })).then(pump);
+  }
+  pump();
 }
-function scnWriteOne(name,item,lv){
+function scnWriteOne(name,item,lv,mapCache){
   var k=hwKey(name,item);
-  var m=hwMapRows();
+  var m=mapCache||hwMapRows();
   var had=m[k];
   if(had&&fval(had,'等级')===lv)return Promise.resolve();
   if(had){
@@ -18370,7 +18384,10 @@ function scnWriteOne(name,item,lv){
     '备注':{text:'扫码登记'}
   }}).then(function(r){
     if(!(r&&r.id))throw new Error('addRecord 未返回 id');
-    HW_ROWS.push({id:r.id,'日期':item.date,'作业名称':item.name,'学生姓名':name,'等级':lv,'分值':HW_SCORE[lv],'备注':'扫码登记'});
+    /* vT402：新行同步进复用的 map，下一小批不用再扫整张 HW_ROWS */
+    var row={id:r.id,'日期':item.date,'作业名称':item.name,'学生姓名':name,'等级':lv,'分值':HW_SCORE[lv],'备注':'扫码登记'};
+    HW_ROWS.push(row);
+    if(m)m[k]=row;
     hwSubjSet(item.name,item.date,item.subject||'语文');   /* 记住本列科目，工作台主页据此过滤 */
     hwStampWebWrite(name,item,lv,HW_SCORE[lv],'扫码登记');   /* vT305 */
     if(typeof ptwSchedule==='function')ptwSchedule();
@@ -24892,9 +24909,9 @@ document.addEventListener('click',function(e){
   if(p.contains(e.target)||(b&&b.contains(e.target)))return;
   p.classList.remove('on');
 });
-var WB_VER_TAG = 'v401';
-var WB_MY_VER = '优化版 vT401 · 配套桌面课前展示开关与考试成绩播报';
-var WB_BUILD_DATE = '12-15', WB_BUILD_NO = '2.6.384';
+var WB_VER_TAG = 'v402';
+var WB_MY_VER = '优化版 vT402 · 云端作业补正防覆盖 / 登记扫码防抖提速';
+var WB_BUILD_DATE = '12-15', WB_BUILD_NO = '2.6.385';
 try{wbPaintVer()}catch(_){}   /* 2.6.60 解析到此处即刷新标题栏版本号 */
 function wbVerPutInline() { return WB_MY_VER; }   /* 发布标记：写回时挂在 doc 顶层 */
 function wbPaintVer(){
@@ -26258,7 +26275,11 @@ function syncCycleCore(manual) {
         /* vT171 st / manual 也纳入并集：这两张表在「发布链接（本地模式）」下由各电脑各自
            维护，推送时整表覆盖 → 另一台电脑的目标加分/手动积分被清掉（11-17 事故）。
            并集后各端记录都能留在云端；同键 dedup 走 mpBizKey 的 st|/man| 业务键。 */
-        ['students', 'hw', 'hwItems', 'scores', 'rc', 'duty', 'st', 'manual'].forEach(function (k) {
+        /* vT402：hwadj 也纳入并集。12-14 给管萱萱写进云端的「作业分补正」只有云端有，
+           本机 wb_nt_v1['s-hwadj'] 是空的；旧逻辑并集白名单不含 hwadj，另一台电脑
+           一轮同步就用本机空表把云端这条整表盖掉（rev 10791→10955 补正消失）。
+           并集后云端独有行保留，本机新加的 hwadj 也照样能推上去。 */
+        ['students', 'hw', 'hwItems', 'scores', 'rc', 'duty', 'st', 'manual', 'hwadj'].forEach(function (k) {
           var mineN = (out.tables[k] || []).length;
           var remoteM = Array.isArray(tables[k]) ? tables[k].length : 0;
           if (!remoteM) return;
@@ -26794,6 +26815,62 @@ function wbPushNow() {
     else syncScheduleSoon();
   } catch (e) { try { syncScheduleSoon() } catch (e2) {} }
 }
+
+/* ===== vT402 登记流畅度：重绘合并器 =====
+   老逻辑每点一个格子都 renderHW() 全量重建 DOM + renderStu() + renderHome()，
+   连点十几个格子就是十几次全表重绘，手机上尤其明显。这里把重绘合并到
+   一个短定时器里：同一批点击只重画一次；重画仍走原生 renderXXX 函数，
+   不改变数据口径。 */
+var WB_PAINT_TIMER = null;
+function wbPaintFlush() {
+  try { renderHW() } catch (e) {}
+  try { renderStu() } catch (e) {}
+  try { setTimeout(function () { try { renderHome() } catch (e2) {} }, 0) } catch (e) {}
+}
+function wbPaintDeferred() {
+  if (WB_PAINT_TIMER) return;
+  WB_PAINT_TIMER = setTimeout(function () {
+    WB_PAINT_TIMER = null;
+    wbPaintFlush();
+  }, 16);
+}
+try { window.wbPaintDeferred = wbPaintDeferred } catch (e) {}
+
+/* ===== vT402 登记专用同步：合并整份云推送 =====
+   wbPushNow() 适合「一定要立刻上云」的关键动作；作业登记是高频连点场景，
+   直接走它会让每一格都触发 3MB+ 整份 GET+PUT，拇指连点时页面明显发卡。
+   wbPushReg() 做两件事：
+   ① 打脏本机（保证并集回写一定带本轮改动）；
+   ② 900ms 防抖合并，并且最多等 2.5 秒必推一次，避免长时间连点一直不落云。
+   推完再发 MQTT 信号给教室桌面，桌面拉取时拿到的就是新数据。 */
+var WB_REG_PUSH_TIMER = null, WB_REG_PUSH_FIRST = 0;
+function wbPushReg() {
+  try { if (typeof wbMarkLocalDirty === 'function') wbMarkLocalDirty() } catch (e) {}
+  if (!WB_REG_PUSH_FIRST) WB_REG_PUSH_FIRST = Date.now();
+  if (WB_REG_PUSH_TIMER) clearTimeout(WB_REG_PUSH_TIMER);
+  var age = Date.now() - WB_REG_PUSH_FIRST;
+  var delay = age >= 2500 ? 0 : Math.min(900, 2500 - age);
+  WB_REG_PUSH_TIMER = setTimeout(function () {
+    WB_REG_PUSH_TIMER = null; WB_REG_PUSH_FIRST = 0;
+    var fire = function () { try { mqttPublishSignal() } catch (e) {} };
+    try {
+      var g = giteeCfg();
+      if (mpSyncSettings().mode === 'gitee' && mpSyncSettings().gAuto && (g.owner || '').trim() && (g.repo || '').trim()) {
+        if (GITEE_BUSY) {   /* 正在跑整份同步：本轮会带上新数据，另发一次延迟信号兜底 */
+          try { syncScheduleSoon() } catch (e0) {}
+          setTimeout(fire, 12000);
+          return;
+        }
+        Promise.resolve(syncCycle()).then(fire, fire);
+        return;
+      }
+    } catch (e) {}
+    try { syncScheduleSoon() } catch (e2) {}
+    fire();
+  }, delay);
+  return true;
+}
+try { window.wbPushReg = wbPushReg } catch (e) {}
 
 /* ===== vT386 云端同步健康自检 =====
    事故背景：测试版网页不内置 Gitee 令牌（WB_GITEE_DEFAULTS 全空），配置只存在
@@ -27353,6 +27430,13 @@ function mpBizKey(k, r) {
   /* 2.6.82 班务记录：日期+类型+标题+学生姓名（与 recBizKey 的 aff| 键同构） */
   if (k === 'affairs') return (s(r.title) || s(r.body)) ? ('aff|' + s(r.date).slice(0, 10) + '|' + s(r.type) + '|' + s(r.title) + '|' + s(r.stu)) : '';
   if (k === 'hwItems') return s(r.item) ? 'hwi|' + s(r.item) + '|' + s(r.date).slice(0, 10) : '';
+  /* vT402：科任作业调整（hwadj）并集键。id 优先（补正行有稳定 id），
+     无 id 的老行退回「姓名|事项|日期|分值」，避免同键的多笔调整被误折叠。 */
+  if (k === 'hwadj') {
+    var _hid = String(r.id == null ? '' : r.id);
+    if (_hid) return 'hwa|id:' + _hid;
+    return nm ? ('hwa|' + nm + '|' + s(r.reason) + '|' + s(r.date).slice(0, 10) + '|' + (Number(r.delta) || 0)) : '';
+  }
   return '';
 }
 function mpUnionTable(k, mine, remote) {
