@@ -17710,8 +17710,12 @@ function hwStampWebWrite(name, item, lv, score, remark){
     var d = hwDateOnly(item.date) || ymd(new Date());
     var k = 'hw|' + String(name||'') + '|' + String(item.name||'') + '|' + String(d).slice(0,10);
     var fp = String(lv||'') + '/' + String(score||0) + '/' + String(remark||'');
-    mtSet(k, Date.now());
-    var o = mtSnapLoad(); o[k] = fp; mtSnapSave(o);
+    /* vT404：直接改内存缓存（mtLoad/mtSnapLoad 现在都走缓存，同步打包读到的是最新值），
+       落盘合并到 400ms 后的一个定时器里，连点十几格只 stringify 一次而不是每格两次。 */
+    var mt = mtLoad(); mt[k] = Date.now();
+    var o = mtSnapLoad(); o[k] = fp;
+    if (typeof wbStampFlushLater === 'function') wbStampFlushLater();
+    else { mtSave(mt); mtSnapSave(o) }
   }catch(e){}
 }
 function hwToggleCell(td,name,item){
@@ -23812,12 +23816,41 @@ function mergeCopy() {
    关键点：桌面打包时**不能**给每条记录刷 Date.now()——那会让电脑端永远比手机"新"，
    手机的修改永远同步不上来（这正是之前成绩改不动的原因之一）。 */
 var MT_KEY = 'wb_mtime_v1';
+/* vT404 登记流畅度：mtime / 内容快照两张表都加内存缓存。
+   老逻辑每盖一次章要 mtLoad()+mtSave()+mtSnapLoad()+mtSnapSave()，各是一次
+   整份 JSON.parse/stringify（mtime 近 2 万条）；登记连点时这是主线程大头。
+   现在首次从 localStorage 读进内存，之后读写内存对象；写盘只在实际变化时
+   才 stringify 一次。同步打包读的仍是同一份内存对象（mtSnapLoad 走缓存），
+   盖章口径不变；多标签页场景在 storage 事件里同步缓存。 */
+var MT_CACHE = null, MTS_CACHE = null;
 function mtLoad() {
-  try { return JSON.parse(localStorage.getItem(MT_KEY) || '{}') } catch (e) { return {} }
+  if (MT_CACHE) return MT_CACHE;
+  try { MT_CACHE = JSON.parse(localStorage.getItem(MT_KEY) || '{}') } catch (e) { MT_CACHE = {} }
+  return MT_CACHE;
 }
 function mtSave(o) {
-  try { localStorage.setItem(MT_KEY, JSON.stringify(o || {})) } catch (e) {}
+  MT_CACHE = o || {};
+  try { localStorage.setItem(MT_KEY, JSON.stringify(MT_CACHE)) } catch (e) {}
 }
+try { window.addEventListener('storage', function (ev) {
+  if (!ev) return;
+  if (ev.key === MT_KEY) MT_CACHE = null;       /* 别页改了 → 下次读时重载 */
+  if (ev.key === 'wb_mtsnap_v1') MTS_CACHE = null;
+}) } catch (e) {}
+/* vT404：登记盖章的延迟落盘器。连点 N 格只在最后一次 400ms 后 stringify 两张表一次；
+   wbStampFlushNow() 供同步打包 / 页面隐藏前强制落盘，保证盖章不丢。 */
+var WB_STAMP_TIMER = null;
+function wbStampFlushNow() {
+  if (WB_STAMP_TIMER) { clearTimeout(WB_STAMP_TIMER); WB_STAMP_TIMER = null }
+  try { if (MT_CACHE) localStorage.setItem(MT_KEY, JSON.stringify(MT_CACHE)) } catch (e) {}
+  try { if (MTS_CACHE) localStorage.setItem('wb_mtsnap_v1', JSON.stringify(MTS_CACHE)) } catch (e) {}
+}
+function wbStampFlushLater() {
+  if (WB_STAMP_TIMER) return;
+  WB_STAMP_TIMER = setTimeout(function () { WB_STAMP_TIMER = null; wbStampFlushNow() }, 400);
+}
+try { window.wbStampFlushNow = wbStampFlushNow } catch (e) {}
+try { window.addEventListener('pagehide', function () { try { wbStampFlushNow() } catch (e) {} }) } catch (e) {}
 /* 取某条记录的最后修改时间；从没见过的新记录按"很旧"处理（ts=1），
    这样另一端任何一次真实修改都能覆盖它，而不会反过来被无时间戳的旧数据压住。 */
 function mtGet(k) {
@@ -23850,10 +23883,13 @@ function mtIsNewer(k, ts) {
    内容没变就沿用旧时间，这样别端（手机）之后的修改才能盖过来。 */
 var MTS_KEY = 'wb_mtsnap_v1';
 function mtSnapLoad() {
-  try { return JSON.parse(localStorage.getItem(MTS_KEY) || '{}') } catch (e) { return {} }
+  if (MTS_CACHE) return MTS_CACHE;
+  try { MTS_CACHE = JSON.parse(localStorage.getItem(MTS_KEY) || '{}') } catch (e) { MTS_CACHE = {} }
+  return MTS_CACHE;
 }
 function mtSnapSave(o) {
-  try { localStorage.setItem(MTS_KEY, JSON.stringify(o || {})) } catch (e) {}
+  MTS_CACHE = o || {};
+  try { localStorage.setItem(MTS_KEY, JSON.stringify(MTS_CACHE)) } catch (e) {}
 }
 /* 打包时调用：传入业务键与当前内容指纹，返回这条记录该用的时间戳 */
 function mtStampAuto(k, fp) {
@@ -24909,9 +24945,9 @@ document.addEventListener('click',function(e){
   if(p.contains(e.target)||(b&&b.contains(e.target)))return;
   p.classList.remove('on');
 });
-var WB_VER_TAG = 'v402';
-var WB_MY_VER = '优化版 vT402 · 云端作业补正防覆盖 / 登记扫码防抖提速';
-var WB_BUILD_DATE = '12-15', WB_BUILD_NO = '2.6.385';
+var WB_VER_TAG = 'v404';
+var WB_MY_VER = '优化版 vT404 · 登记/扫码流畅度根治（按需重绘+批量写库）';
+var WB_BUILD_DATE = '12-16', WB_BUILD_NO = '2.6.386';
 try{wbPaintVer()}catch(_){}   /* 2.6.60 解析到此处即刷新标题栏版本号 */
 function wbVerPutInline() { return WB_MY_VER; }   /* 发布标记：写回时挂在 doc 顶层 */
 function wbPaintVer(){
@@ -26822,11 +26858,43 @@ function wbPushNow() {
    一个短定时器里：同一批点击只重画一次；重画仍走原生 renderXXX 函数，
    不改变数据口径。 */
 var WB_PAINT_TIMER = null;
-function wbPaintFlush() {
-  try { renderHW() } catch (e) {}
-  try { renderStu() } catch (e) {}
-  try { setTimeout(function () { try { renderHome() } catch (e2) {} }, 0) } catch (e) {}
+/* vT404 重绘按需化（老师第 3 次反馈登记卡）：
+   老逻辑每次都 renderHW()+renderStu()+renderHome() 三件套。renderStu() 内部
+   stuPoints() 要遍历 hw~1800 + st + manual + rc 数千条重算全班积分，renderHome()
+   同样重算首页 —— 而老师登记时人就在「作业登记」页，这两个面板根本不可见。
+   16ms 合并对人手点击（间隔 >100ms）几乎无效，等于每格都白算一遍全班积分。
+   现在只重绘当前可见面板，其余标脏，切到那一页时再补画（nav 点击处消费脏标记）。
+   数据表口径完全不变，只是把「看不见的面板」延后到真正要看时再算。 */
+var WB_DIRTY_PANELS = { hw: false, stu: false, home: false };
+function wbVisibleSection() {
+  var a = document.querySelector('.section.active');
+  return a ? String(a.id || '') : '';
 }
+function wbIsSectionVisible(sfx) {
+  var v = wbVisibleSection();
+  return v === ('s-' + sfx);
+}
+function wbPaintFlush() {
+  var vis = wbVisibleSection();
+  /* 作业登记表格：在 hw / scan 页才可见；其它页标脏，切回去时补画 */
+  if (vis === 's-hw' || vis === 's-scan') { try { renderHW() } catch (e) {} }
+  else { WB_DIRTY_PANELS.hw = true; }
+  /* 学生管理：stuPoints 最重，只有真在 stu 页才算 */
+  if (vis === 's-stu') { try { renderStu() } catch (e) {} }
+  else { WB_DIRTY_PANELS.stu = true; }
+  /* 今日首页 */
+  if (vis === 's-home') { try { renderHome() } catch (e) {} }
+  else { WB_DIRTY_PANELS.home = true; }
+}
+/* 切页时调用：补画此前被跳过的面板 */
+function wbPaintConsumeDirty(sfx) {
+  try {
+    if (sfx === 'hw' && WB_DIRTY_PANELS.hw) { WB_DIRTY_PANELS.hw = false; renderHW() }
+    else if (sfx === 'stu' && WB_DIRTY_PANELS.stu) { WB_DIRTY_PANELS.stu = false; renderStu() }
+    else if (sfx === 'home' && WB_DIRTY_PANELS.home) { WB_DIRTY_PANELS.home = false; renderHome() }
+  } catch (e) {}
+}
+try { window.wbPaintConsumeDirty = wbPaintConsumeDirty } catch (e) {}
 function wbPaintDeferred() {
   if (WB_PAINT_TIMER) return;
   WB_PAINT_TIMER = setTimeout(function () {
@@ -27528,6 +27596,9 @@ function mpFromDesk() {
 }
 /* 把一张「记录数组」转成小程序 tables（纯函数，数据源由调用方决定） */
 function mpFromDeskBuild(o) {
+  /* vT404：打包盖章用 mtime/快照内存缓存，先把待落盘的盖章刷到 localStorage，
+     避免同步后立刻刷新页面丢掉本轮登记的 ts（盖章口径本身读内存已是最新）。 */
+  try { if (typeof wbStampFlushNow === 'function') wbStampFlushNow() } catch (e) {}
   /* vT27 整列删除墓碑：回写打包前先剔掉被标记的列（作业记录 + 推导出的作业列）。
      这是最后一道保险 —— 万一飞书删除失败或合并时序竞争，被删的列也绝不再写回 Gitee，
      否则其它端（小程序/科任/桌面）又会把它拉回来。 */
@@ -29197,6 +29268,9 @@ document.getElementById('nav').addEventListener('click',e=>{
   document.querySelectorAll('#nav button').forEach(x=>x.classList.toggle('active',x===b));
   document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
   document.getElementById('s-'+b.dataset.s).classList.add('active');
+  /* vT404：补画此前登记时跳过的不面板（hw/stu/home），数据口径不变；
+     home 分支下方仍保留即时重绘，两者幂等（consume 只在脏时才画）。 */
+  try{if(typeof wbPaintConsumeDirty==='function')wbPaintConsumeDirty(b.dataset.s)}catch(e){}
   if(b.dataset.s==='home'){try{renderHome()}catch(e){console.error(e)}}
   if(b.dataset.s==='scan'){try{scnEnsureWasm();scnInit()}catch(e){console.error('[扫描] 初始化失败',e)}}
   if(b.dataset.s==='sync'){try{syncInit()}catch(e){console.error('[同步] 初始化失败',e)}}
