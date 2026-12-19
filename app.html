@@ -3080,7 +3080,7 @@ html[data-theme] .as-subj-select{background:var(--th-light)!important;color:var(
         </div>
       </div>
       <div style="margin-top:14px;padding-top:12px;border-top:1px dashed #dde5ee">
-        <div class="syncdesc"><b>👪 家长端权限 · 提案仓库（vT226）</b>：家长端「🎴 抽灵杰卡 / 🐾 抽灵宠 / 🍚 喂养」都是提交提案，老师批准（或自动批准）后才真正扣孩子积分、加成长值。提案要写进下面这个 Gitee 仓库，<b>以前只能在手机小程序「我的」里配，电脑端没配过家长端就会一直提示「老师还没开通」</b>。<br>
+        <div class="syncdesc"><b>👪 家长端权限 · 提案仓库（vT226）</b>：家长端「🎴 抽灵杰卡 / 🐾 抽灵宠 / 🍚 喂养 / 买灵力」提交提案后即时生效（无需老师批准，网页/桌面/小程序任一端开着就会自动入账），真正扣孩子积分、加成长值。提案要写进下面这个 Gitee 仓库，<b>以前只能在手机小程序「我的」里配，电脑端没配过家长端就会一直提示「老师还没开通」</b>。<br>
           <b>怎么填：</b>用户名＝Gitee 账号名；仓库名＝<b>当前云端数据仓库名后面加 <code>-pt</code></b>（例：数据仓库 <code>work-test-data</code> → 这里填 <code>work-test-data-pt</code>，家长快照和提案都放这个库）；令牌＝能读写该仓库的 Gitee 私人令牌。忘了叫什么就点下面「一键填入」。<br>
           <span style="color:#2b7a4e">vT226 修复：三个框保存在本机后，扫描提案<b>直接读这三个值</b>，不再先去 Gitee 匿名读快照（匿名读取会被墙成 403，明明配好了也报「读不到家长快照 403」）。</span></div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;align-items:center">
@@ -3092,10 +3092,10 @@ html[data-theme] .as-subj-select{background:var(--th-light)!important;color:var(
           <button class="btn2" onclick="paChannelTest()">🔍 检测连通</button>
         </div>
         <div class="syncstatus" id="paChStatus"></div>
-        <div class="syncdesc" style="margin-top:6px">权限开关在「📖 班级启灵图鉴 → 👪 家长提案」面板里：允许抽卡 / 允许喂养 + 自动批准（勾上就秒到账，不勾就等你手动批）。</div>
+        <div class="syncdesc" style="margin-top:6px">权限开关在「📖 班级启灵图鉴 → 👪 家长提案」面板里：允许抽卡 / 允许喂养是唯一入口闸门（关掉家长端就提交不了）；竞答 / 抽卡 / 抽灵宠 / 喂养 / 买灵力均即时生效，无需逐条批准，也无每日额度限制，但积分不足不会透支。</div>
       </div>
       <div style="margin-top:14px;padding-top:12px;border-top:1px dashed #dde5ee">
-        <div class="syncdesc"><b>📱 家长端网页</b>（vT111）：免审核、不限人数的家长查看入口。家长点链接 → 填「接入码 + 孩子姓名 + 绑定码」即可看作业、积分、诵读、图鉴、成绩，还能抽图鉴（提交后由你审批，或开启自动批准）。小程序审核期间用这个最省事。</div>
+        <div class="syncdesc"><b>📱 家长端网页</b>（vT111）：免审核、不限人数的家长查看入口。家长点链接 → 填「接入码 + 孩子姓名 + 绑定码」即可看作业、积分、诵读、图鉴、成绩，还能抽图鉴（提交后即时生效，无需你审批）。小程序审核期间用这个最省事。</div>
         <div class="syncbtnrow" style="gap:10px;flex-wrap:wrap;margin-top:8px;align-items:center">
           <code id="paWebUrl" style="font-size:12px;background:#f3f6fa;padding:5px 9px;border-radius:7px">https://purainlone.github.io/workbench-test/parent.html?v=v246</code>
           <button class="btn2" onclick="paCopyUrl()">📋 复制链接</button>
@@ -24351,7 +24351,7 @@ function paChannelStatus() {
   el.innerHTML = (ok ? '✅ 家长通道已开通（' + c.owner + '/' + c.repo + '）' : '⚠️ 家长通道未开通：三个框都填好并保存，家长端才能提交')
     + '　·　抽卡/抽灵宠 ' + (perm.draw ? '开' : '关')
     + '　·　喂养 ' + (perm.feed ? '开' : '关')
-    + '　·　自动批准 ' + (auto ? ('开（每人每天 ' + lim + ' 次）') : '关（手动批准）');
+    + '　·　竞答/抽卡/抽灵宠/喂养/买灵力：即时生效（无需批准）';
   el.style.color = ok ? '#2b7a4e' : '#b45309';
 }
 function paChannelSave() {
@@ -24945,9 +24945,9 @@ document.addEventListener('click',function(e){
   if(p.contains(e.target)||(b&&b.contains(e.target)))return;
   p.classList.remove('on');
 });
-var WB_VER_TAG = 'v404';
-var WB_MY_VER = '优化版 vT404 · 登记/扫码流畅度根治（按需重绘+批量写库）';
-var WB_BUILD_DATE = '12-16', WB_BUILD_NO = '2.6.386';
+var WB_VER_TAG = 'v405';
+var WB_MY_VER = '优化版 vT405 · 家长端抽卡/喂养/买灵力免批准即时生效';
+var WB_BUILD_DATE = '12-19', WB_BUILD_NO = '2.6.387';
 try{wbPaintVer()}catch(_){}   /* 2.6.60 解析到此处即刷新标题栏版本号 */
 function wbVerPutInline() { return WB_MY_VER; }   /* 发布标记：写回时挂在 doc 顶层 */
 function wbPaintVer(){
@@ -36130,9 +36130,9 @@ function cwInit(){
     var logHtml = logs.length ? logs.slice().reverse().map(function (g) {
       var d = new Date(g.at || 0), hm = ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2);
       return '<div class="pet-row"><span>' + hm + ' · ' + ptEsc(g.who || '') + ' · ' + ptEsc(g.act || '') + '（-' + (g.cost || 0) + '）</span><span class="pet-stu">' + ptEsc(g.msg || '') + '</span></div>';
-    }).join('') : '<div class="pet-empty">还没有自动批准记录</div>';
+    }).join('') : '<div class="pet-empty">还没有即时生效记录</div>';
     var autoHtml = '<div class="gpset" style="margin-top:10px">' +
-      '<span class="lbl">🤖 自动批准</span>' +
+      '<span class="lbl">⚡ 即时生效（无需批准）</span>' +
       '<label style="display:inline-flex;align-items:center;gap:4px"><input type="checkbox" id="ptAutoOn"' + (autoOn ? ' checked' : '') + '> 开启</label>' +
       '<span class="lbl">每人每天</span><input class="search" style="width:56px" type="number" min="0" max="20" id="ptAutoLimit" value="' + (Number(c.autoLimit) || 0) + '"> 次' +
       '<label style="display:inline-flex;align-items:center;gap:4px"><input type="checkbox" id="ptAutoActFeed"' + (acts.indexOf('feed') >= 0 ? ' checked' : '') + '> 🎴 抽灵杰卡</label>' +
@@ -36140,9 +36140,9 @@ function cwInit(){
       '<label style="display:inline-flex;align-items:center;gap:4px"><input type="checkbox" id="ptAutoActGrow"' + (acts.indexOf('growfeed') >= 0 ? ' checked' : '') + '> 🍚 喂养</label>' +
       '<button class="btn2 primary" onclick="ptAutoCfgSave()">💾 保存</button>' +
       '<button class="btn2" onclick="ptAutoRunNow()">🔄 立即扫描</button>' +
-      '<span class="sctip" id="ptaStatus">' + (autoOn ? '开启中：家长提交后约 5~20 秒自动入账（需本页或教室电脑保持打开）' : '未开启：家长提案需要你手动批准') + '</span>' +
+      '<span class="sctip" id="ptaStatus">' + '已免批准：竞答/抽卡/抽灵宠/喂养/买灵力 家长提交后约 5~20 秒自动入账（需本页或教室电脑保持打开扫描）；下方"自动批准"开关与每日额度已不再约束这些动作，保留仅为兼容旧数据。' + '</span>' +
       '</div>' +
-      '<div class="sub" style="margin-top:6px">自动批准只对「家长端提交 + 已开启的动作 + 每人每天未超额 + 积分足够」的提案生效，每一笔都会写进学生奖惩流水；关掉开关立即回到人工审批。抽卡与喂养的每日额度分开计算。</div>' +
+      '<div class="sub" style="margin-top:6px">即时生效仍受两个底线约束：①老师在「家长端权限」里没有关掉对应入口；②孩子积分足够，绝不透支。每一笔都写进学生奖惩流水，重复提案由 CAS 抢占保证只入账一次。</div>' +
       /* vT137 家长端权限总开关：关掉后家长端连提案都提交不了 */
       '<div class="gpset" style="margin-top:8px">' +
       '<span class="lbl">👪 家长端权限</span>' +
@@ -39720,20 +39720,17 @@ function cwInit(){
       if (!afB.ok) return { ok: false, reason: whoB + ' 积分不足（需 ' + costB + '，现有 ' + afB.bal + '）' };
       return { ok: true, action: 'buyEnergy', who: whoB, cost: costB, instant: true };
     }
-    if (!c.autoApprove) return { ok: false, reason: '自动批准未开启' };
     var who = it.studentName || it.studentId;
-    var acts = Array.isArray(c.autoActs) ? c.autoActs : ['feed'];
-    /* vT137 三种动作：feed=抽灵杰卡 · growdraw=抽成长灵宠 · growfeed=喂养 */
+    /* 免批准：抽卡/抽灵宠/喂养也改成即时生效（老师口径，与竞答/购买灵力一致）。
+       不依赖「自动批准」开关、autoActs 白名单、每人每天上限；仍保留老师的总开关
+       parentDraw/parentFeed（那是"允许不允许入口"，不是"批不批准"）与积分余额校验。 */
     var act = (it.action === 'growfeed') ? 'growfeed' : (it.action === 'growdraw' ? 'growdraw' : 'feed');
     var cost = 0;
     if (act === 'feed' || act === 'growdraw') {
       if (c.parentDraw === false) return { ok: false, reason: '家长端抽卡/抽灵宠已关闭' };
-      if (acts.indexOf(act) < 0) return { ok: false, reason: (act === 'growdraw' ? '抽灵宠' : '抽卡') + '未开启自动批准' };
     }
     if (act === 'growfeed') {
-      /* vT137 家长喂养：要老师开启「允许家长端喂养」+ 自动批准勾上「🍚 喂养」 */
       if (c.parentFeed === false) return { ok: false, reason: '家长端喂养已关闭' };
-      if (acts.indexOf('growfeed') < 0) return { ok: false, reason: '喂养未开启自动批准' };
       var plan = ptParentFeedPlan(s, it);
       if (!plan.ok) return { ok: false, reason: plan.reason };
       cost = plan.cost;
@@ -39745,23 +39742,9 @@ function cwInit(){
       /* vT124 家长端抽灵杰卡走 feed 这个动作名 */
       cost = ptCost('feed');
     }
-    /* 每人每天上限：只数「今天 + 自动批准」的已办件，老师手动批的不占额度；
-       vT137 抽灵杰 / 抽灵宠 / 喂养分开计数，喂满额度不影响抽卡 */
-    var lim = Number(c.autoLimit); if (!(lim >= 0)) lim = 1;
-    if (lim > 0) {
-      var today = ptYmd(new Date()), used = 0;
-      s.parentQueue.forEach(function (x) {
-        if (x.status !== 'done' || x.doneBy !== 'auto') return;
-        if ((x.studentName || x.studentId) !== who) return;
-        var xa = (x.action === 'growfeed') ? 'growfeed' : (x.action === 'growdraw' ? 'growdraw' : 'feed');
-        if (xa !== act) return;
-        if (ptYmd(new Date(x.doneAt || x.updatedAt || 0)) === today) used++;
-      });
-      if (used >= lim) return { ok: false, reason: who + ' 今日自动批准已用完（' + used + '/' + lim + '）' };
-    }
     var _afAuto = ptAfford(who, cost);
     if (!_afAuto.ok) return { ok: false, reason: who + ' 积分不足（需 ' + cost + '，现有 ' + _afAuto.bal + '）' };
-    return { ok: true, action: it.action, who: who, cost: cost };
+    return { ok: true, action: it.action, who: who, cost: cost, instant: true };
   }
   /* 自动批准的日志（本地环形 20 条，面板展示用） */
   function ptAutoLog(list) {
