@@ -439,7 +439,7 @@
 
   var GITEE = 'https://gitee.com/api/v5';
   var SNAP = 'wb_parent_snap.json';
-  var PA_PAGE_VER = 'v278';   /* v278：vT407 亲密度上线；派宠寻宝需灵宠达「幼年」及以上且亲密度 Lv2「熟悉」 */
+  var PA_PAGE_VER = 'v279';   /* v279：vT408 四玩法开关——老师关闭「灵宠寻宝」后本页入口隐藏 + 提交拦截 */
   try { window.PA_PAGE_VER = PA_PAGE_VER; } catch (e) {}
   var K_ACCESS = 'wb_pa_access', K_NAME = 'wb_pa_name', K_CODE = 'wb_pa_code', K_PEND = 'wb_pa_pending';
 
@@ -1473,6 +1473,8 @@
     }
     return '<div class="pend wait">⏳ ' + lb + '已提交，稍候自动入账（无需老师批准）</div>';
   }
+  /* vT408 灵宠四玩法开关（随快照顶线下发；缺省=开）：寻宝关闭时入口隐藏 + 提交拦截 */
+  function paDeskMod(k) { var m = (ST.snap && ST.snap.deskMod) || {}; return m[k] !== false; }
   /* vT406 寻宝状态条：只读自己孩子那一块，家长能看到「在途 / 已归来」。 */
   function paTreasureStat() {
     var arr = (ST.per && ST.per.treasure) || [];
@@ -2410,8 +2412,8 @@
         '<div class="acts" style="margin-top:8px;flex-wrap:wrap">' +
         '<button class="btn2" id="btnBuyEnergy"' + (perm0.draw ? '' : ' disabled') + '>⚡ 购买灵力（0.5分/2次）</button>' +
         '</div>' +
-        /* vT406 寻宝派宝入口：身份取 ST.name，选哪只宠由家长自己点。 */
-        '<div class="acts" style="margin-top:8px;flex-wrap:wrap;align-items:center">' +
+        /* vT406 寻宝派宝入口：身份取 ST.name，选哪只宠由家长自己点。vT408 受四玩法开关控制。 */
+        (paDeskMod('treasure') ? ('<div class="acts" style="margin-top:8px;flex-wrap:wrap;align-items:center">' +
         '<span style="font-size:13px;font-weight:700;color:#2e7d32">🧭 派宠寻宝</span>' +
         '<select id="trPet" style="padding:6px 8px;border:1px solid #cfe0d5;border-radius:8px;background:#fff">' +
           (petList.length ? petList.map(function (p) {
@@ -2426,7 +2428,7 @@
         '</select>' +
         '<button class="btn2" id="btnTreasure"' + (petList.length && chOK ? '' : ' disabled') + '>派它去寻宝</button>' +
         '</div>' +
-        paTreasureStat() +
+        paTreasureStat() + '') : '') +
         '<div class="note">抽灵杰卡：抽到还没有的灵杰会同时唤醒上墙；重复的卡自动升星（最高 ★5）。<br>' +
         '抽灵宠：抽一只成长灵宠（奶团子态）；<b>名下还有未成年灵宠时不能抽</b>，养到成年才能抽下一只。<br>' +
         '喂养：点孩子的灵宠卡 →「🍚 喂食」，米饭 +5 / 胡萝卜 +10 / 肉干 +20 成长值（1 点 = 1 分），攒满自动进化；喂养/互动/放技能会涨<b>亲密度</b>（只涨经验、不扣分）。<br>' +
@@ -2910,6 +2912,7 @@
      不扣积分/灵力、不需老师批准；网页端自动写 wb_pet_treasure_v1 并秒推。 */
   function submitTreasure() {
     if (ST.busy) return;
+    if (!paDeskMod('treasure')) { toast('老师已在网页端关闭「灵宠寻宝」，暂时不能派宝'); return; }
     if (!ST.snap.parentEssayToken || !ST.snap.parentEssayRepo) {
       toast('老师还没开通家长通道：请老师在「家长端显示设置 → 家长端权限」里填仓库和令牌');
       return;
