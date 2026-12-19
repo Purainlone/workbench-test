@@ -22856,7 +22856,9 @@ var CLOUD_LOCALS_KEYS = ['seat_base_v1','seat_base_week','seat_data_v1','seat_fi
   'wb_pet_anim_map_v1',
   /* vT406 灵宠寻宝精简闭环：家长端派宝 → 网页自动入账 → 教室桌面头像挂旗读同一份数据。
      结构见文件末尾 WB_TREASURE_DATA 后的寻宝模块，整包 LWW（doc.locals.__at）。 */
-  'wb_pet_treasure_v1'];
+  'wb_pet_treasure_v1',
+  /* vT407 灵宠亲密度：locals.kv['wb_pet_bond_v1']（按 petId 存 exp/每日计数；寻宝门槛读它） */
+  'wb_pet_bond_v1'];
 /* 读/写本机"电脑侧数据最后同步时间" */
 function cloudLocalsAt(v){
   try{
@@ -24948,9 +24950,9 @@ document.addEventListener('click',function(e){
   if(p.contains(e.target)||(b&&b.contains(e.target)))return;
   p.classList.remove('on');
 });
-var WB_VER_TAG = 'v406';
-var WB_MY_VER = '优化版 vT406 · 灵宠寻宝上线（家长端派宠寻宝 → 大屏头像挂旗 → 点头像看文化卡）';
-var WB_BUILD_DATE = '12-19', WB_BUILD_NO = '2.6.388';
+var WB_VER_TAG = 'v407';
+var WB_MY_VER = '优化版 vT407 · 灵宠亲密度上线（喂食/互动/技能涨亲密度；寻宝需幼年及以上 + 亲密度 Lv2）';
+var WB_BUILD_DATE = '12-19', WB_BUILD_NO = '2.6.389';
 try{wbPaintVer()}catch(_){}   /* 2.6.60 解析到此处即刷新标题栏版本号 */
 function wbVerPutInline() { return WB_MY_VER; }   /* 发布标记：写回时挂在 doc 顶层 */
 function wbPaintVer(){
@@ -38789,6 +38791,8 @@ function cwInit(){
       pet.lastFood = food.k;
       pet.updatedAt = Date.now();
       ptSave(s); PET_DB = s; ptKickSync();
+      /* vT407 喂养成功亲密度 +5（每日 3 次上限；只涨亲密度不发积分） */
+      try { if (typeof window.wbBondAdd === 'function') window.wbBondAdd(pet.id, 'feed', { meetAt: pet.hatchedAt ? (Number(new Date(pet.hatchedAt)) || 0) : 0 }); } catch (_b1) {}
       ptFoodClose();
       ptSfx('eat');   /* vT125 喂养的「啊呜」一声 */
       /* vT145 攒满就自动进化，不用老师点 */
@@ -39519,6 +39523,7 @@ function cwInit(){
         pet2.feedN = (Number(pet2.feedN) || 0) + 1;
         pet2.careN = (Number(pet2.careN) || 0) + 1;   /* vT166 启灵档案：累计互动 */
         ptCareMark(pet2, 'parent');                 /* vT247 记来源：家长端提案获批 */
+        try { if (typeof window.wbBondAdd === 'function') window.wbBondAdd(pet2.id, 'feed', { meetAt: pet2.hatchedAt ? (Number(new Date(pet2.hatchedAt)) || 0) : 0 }); } catch (_b2) {}   /* vT407 家长喂养也涨亲密度 +5 */
         pet2.lastFood = plan.food.k;
         pet2.updatedAt = Date.now();
         it.status = 'done'; it.doneAt = Date.now(); it.doneBy = byAuto ? 'auto' : 'teacher';
@@ -41628,7 +41633,9 @@ function cwInit(){
             gx: gGrow ? gGrow.have : 0,
             gneed: gGrow ? gGrow.need : 0,
             blessing: p.blessing || '', hatchedAt: p.hatchedAt || '',
-            stars: cardStars[nm + '|' + (p.defId || '')] || 1
+            stars: cardStars[nm + '|' + (p.defId || '')] || 1,
+            /* vT407 亲密度（家长端显示并判断寻宝条件）：只下发数值与等级名 */
+            bond: (typeof window.wbBondState === 'function') ? window.wbBondState(p.id) : { exp: 0, lv: 1, name: '初识', next: 30 }
           });
         });
       }
@@ -44440,6 +44447,13 @@ var WB_TREASURE_DATA = {"meta":{"ver":1,"scope":"精简闭环：派宝 → 文�
     })[0];
     if (!hit) return { ok: false, reason: who + ' 名下没有这只灵宠（或灵宠数据还没同步）' };
     var defId = hit.defId || wantDef;
+    /* vT407 寻宝条件：达到「幼年」及以上（teen/adult）+ 亲密度 Lv2「熟悉」 */
+    var gstage = '';
+    try { gstage = (window.ptGrowState ? ((window.ptGrowState(hit) || {}).stage || '') : '') || hit.stage || ''; } catch (_gs) {}
+    if (typeof window.wbBondGate === 'function') {
+      var gres = window.wbBondGate(gstage, hit.id);
+      if (!gres.ok) return { ok: false, reason: gres.msg };
+    }
     var now = Date.now();
     var busy = Object.keys(load().items).some(function (k) {
       var r = load().items[k];
@@ -44498,6 +44512,94 @@ var WB_TREASURE_DATA = {"meta":{"ver":1,"scope":"精简闭环：派宝 → 文�
   window.wbTreasureSave = save;
   window.wbTreasureForStudent = forStudent;
   window.wbTreasureDebug = { hash: hash, cardFor: cardFor, statusOf: statusOf, judge: judge };
+})();
+</script>
+
+<script>
+/* ===== vT407 灵宠亲密度（与教室桌面 service/bond.js 同口径）=====
+   存储 locals.kv['wb_pet_bond_v1'] = { version:1, items:{ [petId]: { exp, meetAt, lastAt, daily:{d,feed,care,skill,treasure} } }, updatedAt }
+   只增不减、按天限额、只涨经验不发积分；等级：Lv1初识0 / Lv2熟悉30 / Lv3信赖80 / Lv4羁绊160 / Lv5心意相通300。
+   寻宝条件（vT407）：达到「幼年」及以上（teen/adult）+ 亲密度 Lv2「熟悉」。 */
+(function () {
+  var K = 'wb_pet_bond_v1';
+  var LEVELS = [
+    { lv: 1, name: '初识', min: 0 }, { lv: 2, name: '熟悉', min: 30 }, { lv: 3, name: '信赖', min: 80 },
+    { lv: 4, name: '羁绊', min: 160 }, { lv: 5, name: '心意相通', min: 300 }
+  ];
+  var GAIN = { meet: 10, feed: 5, care: 2, skill: 3, treasure: 8 };
+  var CAPS = { feed: 3, care: 5, skill: 2, treasure: 3 };
+  function dayStr() {
+    var d = new Date();
+    return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
+  }
+  function levelOf(exp) {
+    var e = Math.max(0, Math.floor(Number(exp) || 0)), idx = 0;
+    for (var i = 0; i < LEVELS.length; i++) if (e >= LEVELS[i].min) idx = i;
+    var cur = LEVELS[idx], nx = LEVELS[idx + 1] || null;
+    return { exp: e, lv: cur.lv, name: cur.name, min: cur.min, next: nx ? nx.min : 0, nextName: nx ? nx.name : '', max: !nx };
+  }
+  function load() {
+    var o = null;
+    try { o = JSON.parse(localStorage.getItem(K) || 'null'); } catch (e) { o = null; }
+    if (!o || typeof o !== 'object' || Array.isArray(o)) o = {};
+    if (!o.items || typeof o.items !== 'object' || Array.isArray(o.items)) o.items = {};
+    o.version = 1;
+    return o;
+  }
+  function save(o) {
+    o.updatedAt = Date.now();
+    try { localStorage.setItem(K, JSON.stringify(o)); } catch (e) { return false; }
+    /* 用户可见写库必须秒推（与寻宝同一通道） */
+    try { if (typeof window.wbDirtyTag === 'function') window.wbDirtyTag(); } catch (_d) {}
+    try { if (typeof window.wbPushNow === 'function') window.wbPushNow(); } catch (_p) {}
+    try { if (typeof window.ptwSchedule === 'function') window.ptwSchedule(); } catch (_w) {}
+    return true;
+  }
+  function stateOf(petId) {
+    var o = load(), it = o.items[petId], lv = levelOf(it && it.exp);
+    return { exp: lv.exp, lv: lv.lv, name: lv.name, min: lv.min, next: lv.next, nextName: lv.nextName, max: lv.max };
+  }
+  function add(petId, kind, meta) {
+    var id = String(petId || '').trim();
+    if (!id || ['meet', 'feed', 'care', 'skill', 'treasure'].indexOf(kind) < 0) return { changed: false, state: stateOf(id) };
+    var o = load(), today = dayStr(), ts = Date.now(), changed = false;
+    var it = o.items[id];
+    if (!it || typeof it !== 'object' || Array.isArray(it)) {
+      it = o.items[id] = { exp: GAIN.meet, meetAt: (meta && Number(meta.meetAt)) || ts, lastAt: ts, daily: { d: today, feed: 0, care: 0, skill: 0, treasure: 0 } };
+      changed = true;
+    }
+    if (!it.daily || typeof it.daily !== 'object') it.daily = { d: today };
+    if (it.daily.d !== today) it.daily = { d: today, feed: 0, care: 0, skill: 0, treasure: 0 };
+    if (kind !== 'meet') {
+      var cap = CAPS[kind] || 0, used = Math.max(0, Math.floor(Number(it.daily[kind]) || 0));
+      if (used < cap) {
+        it.exp = Math.max(0, Math.floor(Number(it.exp) || 0)) + (GAIN[kind] || 0);
+        it.daily[kind] = used + 1;
+        it.lastAt = ts;
+        changed = true;
+      }
+    }
+    if (changed) save(o);
+    return { changed: changed, state: stateOf(id) };
+  }
+  function stageLabel(stage) {
+    return ({ baby: '奶团子', teen: '幼年', adult: '成年', grad: '毕业' })[stage] || '未成年';
+  }
+  function gate(stage, petId) {
+    if (stage !== 'teen' && stage !== 'adult') {
+      return { ok: false, code: 'stage', msg: '寻宝要养到「幼年」才能去（现在还是' + stageLabel(stage) + '）' };
+    }
+    var b = stateOf(petId);
+    if (b.lv < 2) {
+      return { ok: false, code: 'bond', msg: '亲密度要达到 Lv2「熟悉」才能去寻宝（现在是 Lv' + b.lv + '「' + b.name + '」' + b.exp + '/' + (b.next || 30) + '）' };
+    }
+    return { ok: true, bond: b };
+  }
+  window.wbBondAdd = add;
+  window.wbBondState = stateOf;
+  window.wbBondGate = gate;
+  window.wbBondLevelOf = levelOf;
+  window.wbBondDebug = { load: load, add: add, stateOf: stateOf, gate: gate, levelOf: levelOf, GAIN: GAIN, CAPS: CAPS };
 })();
 </script>
 </body>
