@@ -439,7 +439,7 @@
 
   var GITEE = 'https://gitee.com/api/v5';
   var SNAP = 'wb_parent_snap.json';
-  var PA_PAGE_VER = 'v277';   /* v277：跟随网页 vT406 灵宠寻宝上线，新增「🧭 派宠寻宝」入口（免批准、不扣积分） */
+  var PA_PAGE_VER = 'v278';   /* v278：vT407 亲密度上线；派宠寻宝需灵宠达「幼年」及以上且亲密度 Lv2「熟悉」 */
   try { window.PA_PAGE_VER = PA_PAGE_VER; } catch (e) {}
   var K_ACCESS = 'wb_pa_access', K_NAME = 'wb_pa_name', K_CODE = 'wb_pa_code', K_PEND = 'wb_pa_pending';
 
@@ -2416,7 +2416,9 @@
         '<select id="trPet" style="padding:6px 8px;border:1px solid #cfe0d5;border-radius:8px;background:#fff">' +
           (petList.length ? petList.map(function (p) {
             var pi = v.codex.indexOf(p);
-            return '<option value="' + pi + '">' + esc(p.name || '灵宠') + '</option>';
+            var stnm = ({ baby: '奶团子', teen: '幼年', adult: '成年', grad: '毕业' })[p.stage] || '未成年';
+            var bd = p.bond || { lv: 1, name: '初识' };
+            return '<option value="' + pi + '">' + esc(p.name || '灵宠') + '（' + stnm + ' · 亲密度Lv' + (Number(bd.lv) || 1) + ' ' + esc(bd.name || '初识') + '）</option>';
           }).join('') : '<option value="-1">还没有灵宠</option>') +
         '</select>' +
         '<select id="trTier" style="padding:6px 8px;border:1px solid #cfe0d5;border-radius:8px;background:#fff">' +
@@ -2427,7 +2429,8 @@
         paTreasureStat() +
         '<div class="note">抽灵杰卡：抽到还没有的灵杰会同时唤醒上墙；重复的卡自动升星（最高 ★5）。<br>' +
         '抽灵宠：抽一只成长灵宠（奶团子态）；<b>名下还有未成年灵宠时不能抽</b>，养到成年才能抽下一只。<br>' +
-        '喂养：点孩子的灵宠卡 →「🍚 喂食」，米饭 +5 / 胡萝卜 +10 / 肉干 +20 成长值（1 点 = 1 分），攒满自动进化。<br>' +
+        '喂养：点孩子的灵宠卡 →「🍚 喂食」，米饭 +5 / 胡萝卜 +10 / 肉干 +20 成长值（1 点 = 1 分），攒满自动进化；喂养/互动/放技能会涨<b>亲密度</b>（只涨经验、不扣分）。<br>' +
+        '🧭 寻宝：灵宠要养到「<b>幼年</b>」及以上，且<b>亲密度达到 Lv2「熟悉」</b>（30 exp）才能派；不扣积分、不扣灵力。<br>' +
         (perm0.draw ? '' : '⚠️ 老师关掉了家长端抽卡；') + (perm0.feed ? '' : '⚠️ 老师关掉了家长端喂养；') +
         (perm0.draw || perm0.feed ? '' : '<br>') + chTip +
         '<br>抽卡 / 喂养 / 买灵力不再设老师批准与每日次数上限；积分不够会当场提示，不会提交无效提案。</div>' + pendText() + '</div>';
@@ -2919,6 +2922,11 @@
     if (!p || !cxIsPet(p)) { toast('先选一只孩子的灵宠再派它去寻宝'); return; }
     var tier = (ts && ts.value === 'long') ? 'long' : 'short';
     var tierName = tier === 'long' ? '长途寻宝（8 小时）' : '短途寻宝（1 小时）';
+    /* vT278/vT407 寻宝条件：达到「幼年」及以上 + 亲密度 Lv2「熟悉」（与服务端自动入账同口径） */
+    var stnm = ({ baby: '奶团子', teen: '幼年', adult: '成年', grad: '毕业' })[p.stage] || '未成年';
+    if (p.stage !== 'teen' && p.stage !== 'adult') { toast('🔒 寻宝要养到「幼年」才能去（现在还是' + stnm + '）'); return; }
+    var bd = p.bond || { exp: 0, lv: 1, name: '初识', next: 30 };
+    if ((Number(bd.lv) || 1) < 2) { toast('🔒 亲密度要达到 Lv2「熟悉」才能去寻宝（现在是 Lv' + (Number(bd.lv) || 1) + '「' + (bd.name || '初识') + '」' + (Number(bd.exp) || 0) + '/' + (Number(bd.next) || 30) + '，喂食/摸摸/放技能会涨亲密度）'); return; }
     if (!confirm('帮「' + ST.name + '」派「' + (p.name || '灵宠') + '」' + tierName + '？\n提交后自动入账，无需老师批准，也不扣积分。')) return;
     ST.busy = true;
     var rec = {
