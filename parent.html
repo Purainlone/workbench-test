@@ -431,7 +431,7 @@
      老师发布 → Gitee 公开仓库 {repo}-pt/wb_parent_snap.json（按学生用绑定码加密）
      家长登录 → 接入码解出 owner/repo → 匿名拉快照 → 姓名 + 绑定码解密自己孩子那块
    抽卡 → 写家长作文仓库 pq/{id}.json（只写令牌，快照里下发）
-     老师网页端「自动批准」开启时数秒内入账；未开启则等老师手动批准
+     抽卡 / 喂养 / 竞答 / 寻宝提交后走免批准通道，老师工作台或教室桌面在线即自动入账
    vT113：抽卡单价 10 分起、由老师在后台自定；卡面显示星级与集卡进度
    ============================================================ */
 (function () {
@@ -439,7 +439,7 @@
 
   var GITEE = 'https://gitee.com/api/v5';
   var SNAP = 'wb_parent_snap.json';
-  var PA_PAGE_VER = 'v276';   /* v276：跟随 vT383 灵力系统次数制，家长端新增购买灵力入口 */
+  var PA_PAGE_VER = 'v277';   /* v277：跟随网页 vT406 灵宠寻宝上线，新增「🧭 派宠寻宝」入口（免批准、不扣积分） */
   try { window.PA_PAGE_VER = PA_PAGE_VER; } catch (e) {}
   var K_ACCESS = 'wb_pa_access', K_NAME = 'wb_pa_name', K_CODE = 'wb_pa_code', K_PEND = 'wb_pa_pending';
 
@@ -895,7 +895,7 @@
     return [PA_ANIM_CDN + rel + '?' + PA_ANIM_Q, 'https://purainlone.github.io/workbench-test/' + rel + '?' + PA_ANIM_Q];
   }
   /* vT372 需求4：家长端触发技能——取云端映射的 act/acts 技能视频 URL（含技能名），
-     家长替孩子操作、走孩子积分（走提案，老师批准/自动批准后扣）。 */
+     家长替孩子操作、走孩子积分（走提案，免老师批准，提交后自动入账）。 */
   function paSkillSrcs(p, stage) {
     stage = stage || 'adult';
     if (stage === 'baby') return [];   /* 奶团子态无技能 */
@@ -1133,7 +1133,7 @@
   }
   window.__ppEvoTest = { scan: ppEvoScan, show: ppEvoShow, st: ST };   /* 冒烟测试用 */
   /* ---------- vT137 真实喂养（提案制）----------
-     家长端点「🍚 喂食」→ 选食物 → 写一条 growfeed 提案；老师批准 / 自动批准后才真正加成长值、扣积分。 */
+     家长端点「🍚 喂食」→ 选食物 → 写一条 growfeed 提案；提交后自动加成长值、扣积分（无需老师批准）。 */
   var PP_FOODS_DEF = [
     { k: 'rice', e: '🍚', n: '米饭', v: 5 },
     { k: 'carrot', e: '🥕', n: '胡萝卜', v: 10 },
@@ -1225,7 +1225,7 @@
     var pool = perm.buyPool || [];
     if (!pool.length) { toast('老师还没发布可购买灵宠清单，请稍后刷新'); return; }
     var inner = '<div style="display:grid;gap:8px;max-height:60vh;overflow:auto">' +
-      '<div style="font-size:12px;color:#76867e">帮「' + esc(ST.name || '') + '」购买，扣孩子的启灵积分（老师批准 / 自动批准后生效）。不限拥有、不受未成年限制。</div>' +
+      '<div style="font-size:12px;color:#76867e">帮「' + esc(ST.name || '') + '」购买，扣孩子的启灵积分（提交后自动入账，无需老师批准）。不限拥有、不受未成年限制。</div>' +
       pool.map(function (p) {
         return '<button class="btn2 pa-buy" data-def="' + esc(p.id) + '" style="text-align:left">' + esc(p.name) +
           ' <small>(' + esc(p.tier) + ')</small> · -' + p.price + ' 分</button>';
@@ -1270,7 +1270,7 @@
     if (!pets.length) { toast('孩子名下还没有灵宠'); return; }
     var back = (ST.snap && ST.snap.parentPerm && ST.snap.parentPerm.recycleBack) || 0;
     var inner = '<div style="display:grid;gap:8px">' +
-      '<div style="font-size:12px;color:#76867e">选一只回收，退回孩子 ' + back + ' 分（老师批准 / 自动批准后生效；1 天内可在老师端恢复）。</div>' +
+      '<div style="font-size:12px;color:#76867e">选一只回收，退回孩子 ' + back + ' 分（提交后自动入账，无需老师批准；1 天内可在老师端恢复）。</div>' +
       pets.map(function (p) {
         return '<button class="btn2 pa-rec" data-pid="' + esc(p.id || '') + '" style="text-align:left">♻️ 「' + esc(p.name || '灵宠') + '」 +' + back + ' 分</button>';
       }).join('') + '</div>';
@@ -1454,8 +1454,12 @@
   function pendText() {
     var p = ST.pending; if (!p) return '';
     var lb = p.label ? ('「' + esc(p.label) + '」') : '';
-    if (p.status === 'done') return '<div class="pend">✅ ' + lb + '已生效：' + esc(p.msg || '老师已批准') + '（点刷新查看）</div>';
-    if (p.status === 'held') return '<div class="pend bad">⚠️ ' + lb + esc(p.msg || '老师需要手动处理') + '</div>';
+    if (p.status === 'done') return '<div class="pend">✅ ' + lb + '已生效：' + esc(p.msg || '已入账') + '（点刷新查看）</div>';
+    if (p.status === 'held') return '<div class="pend bad">⚠️ ' + lb + esc(p.msg || '暂时没能完成，请稍后重试') + '</div>';
+    /* vT406 寻宝：不需要老师批准，也不写积分流水。 */
+    if (p.status === 'pending' && p.action === 'treasure') {
+      return '<div class="pend wait">🧭 ' + lb + '已派出，灵宠正在路上…（无需老师批准，完成后教室大屏会挂旗）</div>';
+    }
     /* vT260 真即时揭晓：pending 且带预抽结果 → 立即显示抽到什么，不再干等批准 */
     if (p.status === 'pending' && p.pick && p.pick.name) {
       var k = p.pick;
@@ -1464,10 +1468,30 @@
         '<div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">' +
           (k.img ? '<img src="' + esc(k.img) + '" style="width:56px;height:56px;object-fit:contain;border-radius:10px">' : '<span style="font-size:38px">' + (p.action === 'growdraw' ? '🐾' : '🎴') + '</span>') +
           '<div><div style="font-weight:800;color:#7a5b18;font-size:15px">🎉 抽到「' + esc(k.name) + '」' + (isHid ? ' ✦隐藏款' : '') + '</div>' +
-          '<div style="color:#a1843c;font-size:12px;margin-top:3px">结果已锁定 · 老师批准时正式入账，卡片会自动出现在你的图鉴里</div></div>' +
+          '<div style="color:#a1843c;font-size:12px;margin-top:3px">结果已锁定 · 稍候自动入账，卡片会自动出现在你的图鉴里</div></div>' +
         '</div></div>';
     }
-    return '<div class="pend wait">⏳ ' + lb + '已提交，正在等待入账…' + (ST.snap && ST.snap.autoApprove ? '（自动批准已开启，通常 10 秒内生效）' : '（需老师批准，批准后这里会变成已生效）') + '</div>';
+    return '<div class="pend wait">⏳ ' + lb + '已提交，稍候自动入账（无需老师批准）</div>';
+  }
+  /* vT406 寻宝状态条：只读自己孩子那一块，家长能看到「在途 / 已归来」。 */
+  function paTreasureStat() {
+    var arr = (ST.per && ST.per.treasure) || [];
+    if (!arr.length) return '<div class="note" style="margin-top:8px">🧭 寻宝：选一只灵宠派出去，短途 1 小时 / 长途 8 小时；不扣积分，完成后教室大屏头像会挂旗，点开就能看它带回的内容。</div>';
+    var r = arr[0] || {};
+    var st = r.viewStatus || r.status || 'running';
+    var when = '';
+    try { when = new Date(Number(r.endAt) || 0).toLocaleString('zh-CN', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }) } catch (e) {}
+    var head = st === 'ready'
+      ? '🎉 「' + esc(r.petName || '灵宠') + '」已经回来了'
+      : st === 'running'
+        ? '🧭 「' + esc(r.petName || '灵宠') + '」正在寻宝，预计 ' + esc(when) + ' 回来'
+        : '🧭 「' + esc(r.petName || '灵宠') + '」寻宝记录';
+    var card = r.card || {};
+    var extra = st === 'ready' && card.text
+      ? '<br><span style="color:#2e7d32">带回一张「' + esc(card.kindName || '文化卡') + '」：' + esc(card.title || card.toneType || '文化内容') + '</span>'
+      : '';
+    return '<div class="note" style="margin-top:8px">' + head + extra +
+      '<br><span style="font-size:11px;color:#9aa8a0">完整内容在教室大屏点灵宠头像查看；这里只显示摘要。</span></div>';
   }
 
   /* ---------------- vT180 评价分析反馈（家长端）----------------
@@ -2359,7 +2383,7 @@
           '<div class="petsay-body"><b>' + esc(wob.name || '灵宠') + '</b><span>' + esc(wsay) + '</span></div>' +
           '</div>';
         h += '<div class="cxgrid">' + petList.map(function (p) { return cxCard(p, v.codex.indexOf(p)); }).join('') + '</div>' +
-          '<div class="cxtip">点灵宠卡片：「🤏 捏捏 / ✋ 摸摸 / 🎾 玩耍」是免费小演出，不会真的改变成长值；想真的长成长值，点菜单里的「🍚 喂食」（扣孩子积分，老师批准 / 自动批准后生效）。</div>';
+          '<div class="cxtip">点灵宠卡片：「🤏 捏捏 / ✋ 摸摸 / 🎾 玩耍」是免费小演出，不会真的改变成长值；想真的长成长值，点菜单里的「🍚 喂食」（扣孩子积分，提交后自动入账，无需老师批准）。</div>';
       } else {
         h += '<div class="empty">还没有灵宠，点下方「🐾 抽灵宠」唤醒第一只<br>' +
           '<span style="font-size:11px;color:#b8c4bd">如果孩子已有灵宠却不显示，可能是老师还没发布最新数据，稍后点「刷新」或请老师在工作台点一次「🚀 立即重发快照」</span></div>';
@@ -2371,9 +2395,7 @@
         : '<div class="empty">还没抽到灵杰，第一次抽卡会从「？？？」里揭晓</div>';
       var chOK = !!(ST.snap.parentEssayToken && ST.snap.parentEssayRepo);
       var chTip = chOK
-        ? (ST.snap.autoApprove
-          ? ('老师已开启自动批准：提交后约 10 秒自动入账' + (Number(ST.snap.autoLimit) > 0 ? ('（每人每天 ' + ST.snap.autoLimit + ' 次）') : '') + '。')
-          : '提交后由老师批准，批准后这里会显示已生效。')
+        ? '提交后即时生效（无需老师批准）：老师工作台或教室桌面在线时，几秒内自动扣积分并入账。'
         : '⚠️ 老师还没开通家长通道：请老师在电脑工作台「家长端显示设置 → 家长端权限」里填提案仓库和令牌（以前只能在手机小程序里配，所以电脑端看着像没开通）。';
       h += '<div class="drawbox"><div class="t">🎴🐾 帮孩子抽卡 / 喂养（扣孩子的启灵积分）</div>' +
         '<div class="acts">' +
@@ -2388,12 +2410,27 @@
         '<div class="acts" style="margin-top:8px;flex-wrap:wrap">' +
         '<button class="btn2" id="btnBuyEnergy"' + (perm0.draw ? '' : ' disabled') + '>⚡ 购买灵力（0.5分/2次）</button>' +
         '</div>' +
+        /* vT406 寻宝派宝入口：身份取 ST.name，选哪只宠由家长自己点。 */
+        '<div class="acts" style="margin-top:8px;flex-wrap:wrap;align-items:center">' +
+        '<span style="font-size:13px;font-weight:700;color:#2e7d32">🧭 派宠寻宝</span>' +
+        '<select id="trPet" style="padding:6px 8px;border:1px solid #cfe0d5;border-radius:8px;background:#fff">' +
+          (petList.length ? petList.map(function (p) {
+            var pi = v.codex.indexOf(p);
+            return '<option value="' + pi + '">' + esc(p.name || '灵宠') + '</option>';
+          }).join('') : '<option value="-1">还没有灵宠</option>') +
+        '</select>' +
+        '<select id="trTier" style="padding:6px 8px;border:1px solid #cfe0d5;border-radius:8px;background:#fff">' +
+          '<option value="short">短途 · 1 小时</option><option value="long">长途 · 8 小时</option>' +
+        '</select>' +
+        '<button class="btn2" id="btnTreasure"' + (petList.length && chOK ? '' : ' disabled') + '>派它去寻宝</button>' +
+        '</div>' +
+        paTreasureStat() +
         '<div class="note">抽灵杰卡：抽到还没有的灵杰会同时唤醒上墙；重复的卡自动升星（最高 ★5）。<br>' +
         '抽灵宠：抽一只成长灵宠（奶团子态）；<b>名下还有未成年灵宠时不能抽</b>，养到成年才能抽下一只。<br>' +
         '喂养：点孩子的灵宠卡 →「🍚 喂食」，米饭 +5 / 胡萝卜 +10 / 肉干 +20 成长值（1 点 = 1 分），攒满自动进化。<br>' +
         (perm0.draw ? '' : '⚠️ 老师关掉了家长端抽卡；') + (perm0.feed ? '' : '⚠️ 老师关掉了家长端喂养；') +
         (perm0.draw || perm0.feed ? '' : '<br>') + chTip +
-        '<br>每人每天有次数上限，积分不够会自动作废。</div>' + pendText() + '</div>';
+        '<br>抽卡 / 喂养 / 买灵力不再设老师批准与每日次数上限；积分不够会当场提示，不会提交无效提案。</div>' + pendText() + '</div>';
       h += '</div>';
     }
     /* 成绩 */
@@ -2446,6 +2483,7 @@
     };
     var bb = document.getElementById('btnBuyPet'); if (bb) bb.onclick = function () { paBuyMenu(); };
     var be = document.getElementById('btnBuyEnergy'); if (be) be.onclick = function () { paBuyEnergyMenu(); };
+    var bt = document.getElementById('btnTreasure'); if (bt) bt.onclick = function () { submitTreasure(); };
     var br = document.getElementById('btnRecyclePet'); if (br) br.onclick = function () { paRecycleMenu(); };
     var bg = document.getElementById('btnGiftPet'); if (bg) bg.onclick = function () { toast('赠送灵宠请在老师工作台「灵宠唤醒 → 🎁 赠送灵宠」里操作（可选接收同学）'); };
     wirePetFun();   /* vT136 灵宠卡互动：捏捏 / 摸摸 / 玩耍 */
@@ -2766,7 +2804,7 @@
           '</div>' +
         '</div>' +
         '<div class="dfx-cap">✨ 抽到「' + esc(pick.name) + '」！</div>' +
-        '<div class="dfx-sub">结果已锁定，老师批准时就会正式入账</div>' +
+        '<div class="dfx-sub">结果已锁定，稍候自动入账（无需老师批准）</div>' +
       '</div>';
       document.body.appendChild(d);
       setTimeout(function () { d.classList.add('flip'); }, 1100);
@@ -2812,8 +2850,7 @@
       : (action === 'buyEnergy') ? ('购买灵力 ' + (extra.gain || 2) + ' 次')
       : (action === 'recycle') ? ('半价回收' + (extra.petName || '灵宠'))
         : '抽一张灵杰卡';
-    if (!confirm('帮「' + ST.name + '」' + actName + '，消耗 ' + cost + ' 启灵积分？\n（' +
-      (ST.snap.autoApprove ? '老师已开启自动批准，提交后自动入账' : '需老师批准后生效') + '）')) return;
+    if (!confirm('帮「' + ST.name + '」' + actName + '，消耗 ' + cost + ' 启灵积分？\n（提交后即时生效，无需老师批准）')) return;
     ST.busy = true;
     /* vT260 真即时揭晓：从本生加密块的预抽结果里取这一抽的卡片/灵宠。
        抽卡(action=feed) 用 preDraw.card；抽灵宠(growdraw) 用 preDraw.pet。
@@ -2866,6 +2903,61 @@
       toast('提交失败：' + ((e && e.message) || '网络问题'));
     });
   }
+  /* vT406 派宠寻宝：复用 pq/ 提案通道，但走独立 action='treasure'。
+     不扣积分/灵力、不需老师批准；网页端自动写 wb_pet_treasure_v1 并秒推。 */
+  function submitTreasure() {
+    if (ST.busy) return;
+    if (!ST.snap.parentEssayToken || !ST.snap.parentEssayRepo) {
+      toast('老师还没开通家长通道：请老师在「家长端显示设置 → 家长端权限」里填仓库和令牌');
+      return;
+    }
+    if (ST.pending && ST.pending.status === 'pending') { toast('上一笔还在等待，稍等再试'); return; }
+    var sel = document.getElementById('trPet');
+    var ts = document.getElementById('trTier');
+    var idx = sel ? Number(sel.value) : -1;
+    var p = (idx >= 0 && ST.view && ST.view.codex) ? ST.view.codex[idx] : null;
+    if (!p || !cxIsPet(p)) { toast('先选一只孩子的灵宠再派它去寻宝'); return; }
+    var tier = (ts && ts.value === 'long') ? 'long' : 'short';
+    var tierName = tier === 'long' ? '长途寻宝（8 小时）' : '短途寻宝（1 小时）';
+    if (!confirm('帮「' + ST.name + '」派「' + (p.name || '灵宠') + '」' + tierName + '？\n提交后自动入账，无需老师批准，也不扣积分。')) return;
+    ST.busy = true;
+    var rec = {
+      id: 'tr_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+      studentId: ST.name, studentName: ST.name, action: 'treasure', tier: tier,
+      defId: p.defId || '', petId: p.id || '', petName: p.name || '灵宠', item: '',
+      at: Date.now(), atText: ymd(), status: 'pending', by: 'parent-web',
+      ts: Date.now(), updatedAt: Date.now(), updatedBy: 'parent'
+    };
+    var body = {
+      access_token: ST.snap.parentEssayToken,
+      content: b64en(utf8Encode(JSON.stringify(rec))),
+      message: '家长寻宝 ' + rec.id
+    };
+    var url = proposalUrl(rec.id + '.json', false);
+    var send = function (method, extraBody) {
+      var b = {}; Object.keys(body).forEach(function (k) { b[k] = body[k] });
+      Object.keys(extraBody || {}).forEach(function (k) { b[k] = extraBody[k] });
+      return api(url, { method: method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) });
+    };
+    send('POST').catch(function (e) {
+      var st = e && e.status;
+      if (st === 400 || st === 409 || st === 404) {
+        return api(proposalUrl(rec.id + '.json', true)).then(function (j) {
+          if (j && j.sha) return send('PUT', { sha: j.sha });
+          return send('PUT');
+        });
+      }
+      throw e;
+    }).then(function () {
+      ST.busy = false;
+      ST.pending = { id: rec.id, name: ST.name, action: 'treasure', label: tierName, at: rec.at, status: 'pending' };
+      savePending(); renderMain(); startPoll();
+      toast('🧭 已派出，稍候就能在寻宝状态里看到它');
+    }).catch(function (e) {
+      ST.busy = false;
+      toast('提交失败：' + ((e && e.message) || '网络问题'));
+    });
+  }
   var POLL = null;
   function startPoll() {
     if (POLL) return;
@@ -2874,7 +2966,7 @@
       tries++;
       if (!ST.pending || ST.pending.status !== 'pending' || tries > 40) {
         clearInterval(POLL); POLL = null;
-        /* 等了约 2 分钟还没结果：多半是老师的工作台没开着（自动批准靠它执行），提示后再让家长重试 */
+        /* 等了约 2 分钟还没结果：多半是老师的工作台与教室桌面都没开着（自动入账靠它们执行），提示后再让家长重试 */
         if (ST.pending && ST.pending.status === 'pending' && tries > 40) {
           ST.pending.status = 'held';
           ST.pending.msg = '还没生效：老师的工作台可能没打开，过一会儿再点一次即可';
