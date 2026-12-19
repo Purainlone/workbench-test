@@ -24950,9 +24950,9 @@ document.addEventListener('click',function(e){
   if(p.contains(e.target)||(b&&b.contains(e.target)))return;
   p.classList.remove('on');
 });
-var WB_VER_TAG = 'v407';
-var WB_MY_VER = '优化版 vT407 · 灵宠亲密度上线（喂食/互动/技能涨亲密度；寻宝需幼年及以上 + 亲密度 Lv2）';
-var WB_BUILD_DATE = '12-19', WB_BUILD_NO = '2.6.389';
+var WB_VER_TAG = 'v408';
+var WB_MY_VER = '优化版 vT408 · 灵宠四玩法开关上线（寻宝/秘境/排位/擂台 网页端一键开关，关闭后入口隐藏 + 强行打开被拦截）';
+var WB_BUILD_DATE = '12-19', WB_BUILD_NO = '2.6.390';
 try{wbPaintVer()}catch(_){}   /* 2.6.60 解析到此处即刷新标题栏版本号 */
 function wbVerPutInline() { return WB_MY_VER; }   /* 发布标记：写回时挂在 doc 顶层 */
 function wbPaintVer(){
@@ -32476,16 +32476,26 @@ function cwInit(){
   var DESK_MODULES = [
     ['duty', '🧹 今日岗位'], ['hw', '📝 今日作业'], ['detain', '⏰ 今日留堂'],
     ['pet', '🐾 灵宠墙'], ['tt', '📅 今日课表'], ['rank', '🏆 积分榜'],
-    ['guard', '🛡️ 班级守护'], ['classic', '📜 今日古诗文']
+    ['guard', '🛡️ 班级守护'], ['classic', '📜 今日古诗文'],
+    /* vT408 灵宠四玩法开关：关闭后桌面灵宠墙对应入口隐藏 + 主进程拒绝打开；寻宝连家长端入口一起隐藏并拦截 */
+    ['treasure', '🧭 灵宠寻宝'], ['mijing', '🧭 灵宠秘境'], ['petrank', '🏁 灵宠排位'], ['arena', '🥊 灵宠擂台']
   ];
+  var PLAY_MODS = { treasure: 1, mijing: 1, petrank: 1, arena: 1 };
+  /* vT408 四玩法开关状态（缺省=开）；window 暴露给快照发布与寻宝提案校验 */
+  function deskModState() {
+    var m = (deskCfgRec() || {}).modules || {};
+    return { treasure: m.treasure !== false, mijing: m.mijing !== false, petrank: m.petrank !== false, arena: m.arena !== false };
+  }
+  window.deskModState = deskModState;
   window.deskModRender = function () {
     var box = document.getElementById('deskModBox'); if (!box) return;
     var rec = deskCfgRec() || {}, m = rec.modules || {};
     box.innerHTML = DESK_MODULES.map(function (x) {
       var on = m[x[0]] !== false;
-      return '<label style="display:flex;align-items:center;gap:6px;font-size:13px;cursor:pointer;padding:3px 2px">' +
+      var tip = PLAY_MODS[x[0]] ? ' title="灵宠四玩法：关掉后入口隐藏、强行打开会被拦截"' : '';
+      return '<label style="display:flex;align-items:center;gap:6px;font-size:13px;cursor:pointer;padding:3px 2px"' + tip + '>' +
         '<input type="checkbox" ' + (on ? 'checked' : '') + ' onchange="deskModToggle(\'' + x[0] + '\', this.checked)">' + x[1] + '</label>';
-    }).join('');
+    }).join('') + '<div style="flex-basis:100%;font-size:12px;color:#8a7a5c;margin-top:2px">🧭 灵宠四玩法（寻宝 / 秘境 / 排位 / 擂台）：勾掉即关闭，教室端 2~5 秒生效；寻宝关闭后家长端入口也会隐藏（家长端需点一次「立即重发快照」同步）。</div>';
   };
   window.deskModToggle = function (k, on) {
     var rec = deskCfgRec() || { id: 'client_cfg' };
@@ -32494,7 +32504,13 @@ function cwInit(){
     rec.modules[k] = !!on;
     rec.ts = Date.now(); rec.updatedAt = new Date().toISOString(); rec.updatedBy = 'teacher';
     ntUpsert('s-desktop', rec); ntChanged(); deskModRender();
-    toastMsg(on ? '✅ 已恢复显示（2~5 秒生效）' : '🙈 已在大屏隐藏该板块（2~5 秒生效）');
+    if (PLAY_MODS[k]) {
+      toastMsg(on
+        ? ('✅ 已开启「' + (k === 'treasure' ? '灵宠寻宝' : k === 'mijing' ? '灵宠秘境' : k === 'petrank' ? '灵宠排位' : '灵宠擂台') + '」（教室端 2~5 秒生效' + (k === 'treasure' ? '；家长端需重发快照后生效' : '') + '）')
+        : ('🙈 已关闭该玩法：入口隐藏，桌面端一律拦截' + (k === 'treasure' ? '（家长端需重发快照同步）' : '')));
+    } else {
+      toastMsg(on ? '✅ 已恢复显示（2~5 秒生效）' : '🙈 已在大屏隐藏该板块（2~5 秒生效）');
+    }
   };
   function wallFilePath() {
     var s = mpSyncSettings();
@@ -32622,6 +32638,7 @@ function cwInit(){
       '学期开始日期': term,
       '悬浮球位置': old['悬浮球位置'] || '', '窗口模式': old['窗口模式'] || '',
       '更新时间': nowStr(),
+      modules: old.modules || {},   /* vT408 保存设置时保留四玩法 / 大屏板块开关，别被整条覆盖冲掉 */
       ts: Date.now(), updatedAt: new Date().toISOString(), updatedBy: 'teacher'
     });
     /* vT31：开学日期是「网页端 + 教室桌面」两端共用的唯一真相源。
@@ -41817,6 +41834,8 @@ function cwInit(){
        _sync_pet_anim_map.js 写进去的映射覆盖掉，家长端 paAnimMap() 永远读到 null，
        「⚡ 技能」按钮永远不出现。这里补上，映射随快照一起发，不再被覆盖。 */
     doc.petAnimMap = snap.petAnimMap || null;
+    /* vT408 灵宠四玩法开关随快照公开顶线下发（无隐私）：家长端据此隐藏寻宝入口并拦截提交 */
+    doc.deskMod = (typeof window.deskModState === 'function') ? window.deskModState() : { treasure: true, mijing: true, petrank: true, arena: true };
     return ptwEnsureRepo(pr).then(function () {
       return fetch(api + '?access_token=' + encodeURIComponent(pr.token)).then(function (r) {
         return r.text().then(function (txt) {
@@ -44432,6 +44451,7 @@ var WB_TREASURE_DATA = {"meta":{"ver":1,"scope":"精简闭环：派宝 → 文�
     var D = window.WB_TREASURE_DATA;
     if (!D) return { ok: false, reason: '寻宝内容数据还没加载' };
     if (!rec || rec.action !== 'treasure') return { ok: false, reason: '不是寻宝提案' };
+    if (typeof window.deskModState === 'function' && window.deskModState().treasure === false) return { ok: false, reason: '老师已在网页端关闭「灵宠寻宝」' };
     var who = String(rec.studentName || rec.studentId || '').trim();
     if (!who) return { ok: false, reason: '提案缺少学生姓名' };
     var tier = (rec.tier === 'short' || rec.tier === 'long') ? rec.tier : '';
