@@ -1564,8 +1564,8 @@ html[data-theme] .as-subj-select{background:var(--th-light)!important;color:var(
     <button data-page-node-id="VgwUZ3tLyOZ5F9hNTwxvzn" data-s="recite">📖 <span class="lbl">诵读管理</span></button>
     <button data-page-node-id="Sc1Kp8mNvQ2xRy7bTz4WdE" data-s="score">📊 <span class="lbl">成绩管理</span></button>
     <button data-s="works">🎨 <span class="lbl">学生作品</span><span class="new">新</span></button>
-    <div class="navgrp" id="navPetGrp">灵宠</div>
-    <button data-s="pet" id="navPetBtn">🐾 <span class="lbl">灵宠家园</span></button>
+    <div class="navgrp" id="navPetGrp">启灵</div>
+    <button data-s="pet" id="navPetBtn">🐾 <span class="lbl">启灵世界</span></button>
     <button data-s="guard" id="navGuardBtn">🛡️ <span class="lbl">班级守护</span><span class="new">新</span></button>
 
     <div class="navgrp">教研</div>
@@ -41025,25 +41025,21 @@ function cwInit(){
   /* vT411 灵杰图鉴：名著人物卡墙（按系列分组，纯展示；数据与图片与教室桌面端同源） */
   var LJ_CARDS=[{id:'sg_guanyu',no:'SG-01',s:'sg',n:'关羽',t:'武圣'},{id:'sg_zhugeliang',no:'SG-02',s:'sg',n:'诸葛亮',t:'卧龙'},{id:'sg_liubei',no:'SG-03',s:'sg',n:'刘备',t:'昭烈帝'},{id:'sg_zhangfei',no:'SG-04',s:'sg',n:'张飞',t:'猛张飞'},{id:'sg_zhaoyun',no:'SG-05',s:'sg',n:'赵云',t:'常山赵子龙'},{id:'sg_caocao',no:'SG-06',s:'sg',n:'曹操',t:'魏武帝'},{id:'sg_zhouyu',no:'SG-07',s:'sg',n:'周瑜',t:'美周郎'},{id:'sg_sunquan',no:'SG-08',s:'sg',n:'孙权',t:'吴大帝'},{id:'sg_huangzhong',no:'SG-09',s:'sg',n:'黄忠',t:'老将'},{id:'sg_lvbu',no:'SG-10',s:'sg',n:'吕布',t:'飞将'},{id:'sg_machao',no:'SG-11',s:'sg',n:'马超',t:'锦马超'},{id:'sg_lusu',no:'SG-12',s:'sg',n:'鲁肃',t:'忠厚长者'},{id:'sg_simayi',no:'SG-13',s:'sg',n:'司马懿',t:'冢虎'},{id:'sg_jiangwei',no:'SG-14',s:'sg',n:'姜维',t:'幼麟'},{id:'sg_diaochan',no:'SG-15',s:'sg',n:'貂蝉',t:'闭月'},{id:'sh_wusong',no:'SH-01',s:'sh',n:'武松',t:'行者'},{id:'sh_songjiang',no:'SH-02',s:'sh',n:'宋江',t:'及时雨'},{id:'sh_linchong',no:'SH-03',s:'sh',n:'林冲',t:'豹子头'},{id:'sh_luzhishen',no:'SH-04',s:'sh',n:'鲁智深',t:'花和尚'},{id:'sh_wuyong',no:'SH-05',s:'sh',n:'吴用',t:'智多星'},{id:'sh_likui',no:'SH-06',s:'sh',n:'李逵',t:'黑旋风'},{id:'sh_yangzhi',no:'SH-07',s:'sh',n:'杨志',t:'青面兽'},{id:'sh_huarong',no:'SH-08',s:'sh',n:'花荣',t:'小李广'},{id:'sh_yanqing',no:'SH-09',s:'sh',n:'燕青',t:'浪子'},{id:'sh_lujunyi',no:'SH-10',s:'sh',n:'卢俊义',t:'玉麒麟'},{id:'sh_husanniang',no:'SH-11',s:'sh',n:'扈三娘',t:'一丈青'},{id:'sh_shiqian',no:'SH-12',s:'sh',n:'时迁',t:'鼓上蚤'},{id:'sh_gongsunsheng',no:'SH-13',s:'sh',n:'公孙胜',t:'入云龙'},{id:'sh_daizong',no:'SH-14',s:'sh',n:'戴宗',t:'神行太保'},{id:'sh_shixiu',no:'SH-15',s:'sh',n:'石秀',t:'拼命三郎'},{id:'hl_daiyu',no:'HL-01',s:'hl',n:'林黛玉',t:'潇湘妃子'},{id:'hl_baoyu',no:'HL-02',s:'hl',n:'贾宝玉',t:'怡红公子'},{id:'hl_baochai',no:'HL-03',s:'hl',n:'薛宝钗',t:'蘅芜君'},{id:'hl_xifeng',no:'HL-04',s:'hl',n:'王熙凤',t:'凤辣子'},{id:'hl_jiamu',no:'HL-05',s:'hl',n:'贾母',t:'史太君'},{id:'hl_tanchun',no:'HL-06',s:'hl',n:'贾探春',t:'蕉下客'},{id:'hl_xiangyun',no:'HL-07',s:'hl',n:'史湘云',t:'枕霞旧友'},{id:'hl_miaoyu',no:'HL-08',s:'hl',n:'妙玉',t:'槛外人'},{id:'hl_qingwen',no:'HL-09',s:'hl',n:'晴雯',t:'芙蓉'},{id:'hl_xiangling',no:'HL-10',s:'hl',n:'香菱',t:'呆香菱'},{id:'hl_yingchun',no:'HL-11',s:'hl',n:'贾迎春',t:'二木头'},{id:'hl_xichun',no:'HL-12',s:'hl',n:'贾惜春',t:'四姑娘'},{id:'hl_liwan',no:'HL-13',s:'hl',n:'李纨',t:'稻香老农'},{id:'hl_keqing',no:'HL-14',s:'hl',n:'秦可卿',t:'兼美'},{id:'hl_xiren',no:'HL-15',s:'hl',n:'袭人',t:'贤袭人'}];
   var LJ_SERIES = [{ k: 'sg', name: '三国演义', sub: '乱世群英 · 谋略与忠义', color: '#B3352E' },{ k: 'sh', name: '水浒传', sub: '梁山好汉 · 侠义与热血', color: '#2F6B4F' },{ k: 'hl', name: '红楼梦', sub: '金陵十二钗 · 大观园', color: '#8E3B6E' }];
-  /* vT411 图片走 jsDelivr 固定 commit（GitHub Pages 构建排队慢/易出错，jsDelivr 走 CDN 直读仓库） */
-  var LJ_IMG_BASE = 'https://testingcf.jsdelivr.net/gh/Purainlone/workbench-test@3b87113c3c47f3a52644902e813e3aa18a1ee9ae/lingjie_img/';
+  /* vT411 卡片墙只展示小图（300x460 webp，约34KB/张），走 GitHub Pages 静态站 */
+  var LJ_IMG_BASE = 'https://purainlone.github.io/workbench-test/lingjie_thumb/';
   function ptRenderLingjie() {
     var box = document.getElementById('petPanel-lingjie'); if (!box) return;
-    var h = '<div class="sub" style="margin:6px 0 12px">按名著系列收录的人物卡（当前 ' + LJ_CARDS.length + ' 位，持续更新）。完整故事与答题点亮请到教室桌面端「📖 灵杰图鉴」。</div>';
+    var h = '';
     LJ_SERIES.forEach(function (se) {
       var list = LJ_CARDS.filter(function (c) { return c.s === se.k; });
       if (!list.length) return;
-      h += '<div style="margin:14px 0 8px;padding:8px 12px;border-left:4px solid ' + se.color + ';background:#faf7f2;border-radius:6px">' +
-             '<b style="font-size:16px;color:' + se.color + '">' + se.name + '</b>' +
-             '<span style="font-size:12px;color:#76867e;margin-left:10px">' + se.sub + ' · ' + list.length + ' 位</span></div>';
-      h += '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:12px">';
+      h += '<div style="display:flex;align-items:baseline;gap:8px;margin:12px 0 8px">' +
+             '<b style="font-size:15px;color:' + se.color + '">' + se.name + '</b>' +
+             '<span style="font-size:12px;color:#8a9490">' + se.sub + '</span></div>';
+      h += '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px">';
       list.forEach(function (c) {
-        var img = LJ_IMG_BASE + c.id + '.png';
-        h += '<div style="background:#fff;border:1px solid #e3e8ee;border-radius:12px;overflow:hidden;text-align:center;box-shadow:0 2px 8px rgba(0,0,0,.05)">' +
-               '<img src="' + img + '" alt="' + esc(c.n) + '" loading="lazy" style="width:100%;height:200px;object-fit:contain;object-position:top;background:#fff;display:block" onerror="this.style.display=\'none\'">' +
-               '<div style="padding:6px 4px 8px"><b style="font-size:14px">' + esc(c.n) + '</b>' +
-               '<div style="font-size:11px;color:#8a7a5c;margin-top:2px">' + esc(c.t) + '</div>' +
-               '<div style="font-size:10px;color:#b0a898;margin-top:1px">' + esc(c.no) + '</div></div></div>';
+        h += '<div title="' + esc(c.n) + ' · ' + esc(c.t) + '" style="aspect-ratio:560/860;border-radius:8px;overflow:hidden;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.08)">' +
+               '<img src="' + LJ_IMG_BASE + c.id + '.webp" alt="' + esc(c.n) + '" loading="lazy" decoding="async" style="width:100%;height:100%;object-fit:contain;display:block"></div>';
       });
       h += '</div>';
     });
