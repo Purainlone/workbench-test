@@ -3758,15 +3758,35 @@ html[data-theme] .as-subj-select{background:var(--th-light)!important;color:var(
     <div id="petPanel-home" class="pet-panel" style="display:none"></div>
     <div id="petPanel-lingjie" class="pet-panel" style="display:none"></div>
     <style>
-      .xianGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(72px,1fr));gap:8px}
-      .xianLock{aspect-ratio:1/1;border-radius:10px;position:relative;overflow:hidden;background:radial-gradient(circle at 50% 35%,#46557a 0%,#28324d 45%,#161d31 100%);display:flex;align-items:center;justify-content:center;box-shadow:inset 0 0 18px rgba(160,190,255,.18),0 1px 4px rgba(0,0,0,.18)}
-      .xianLock:after{content:"";position:absolute;left:-45%;top:-45%;width:190%;height:190%;background:conic-gradient(from 0deg,transparent 0 72%,rgba(190,215,255,.13) 86%,transparent 100%);animation:xianMist 9s linear infinite}
-      @keyframes xianMist{to{transform:rotate(360deg)}}
-      .xianQ{position:relative;z-index:1;font-size:20px;font-weight:700;color:rgba(210,225,255,.38);text-shadow:0 0 10px rgba(160,190,255,.4);user-select:none}
-      .xianCard{border-radius:10px;overflow:hidden;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.07);text-align:center}
+      .xianGrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:12px;max-width:960px}
+      @media (max-width:680px){.xianGrid{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}}
+      .xianCell{position:relative;border-radius:14px;overflow:hidden;cursor:pointer;background:#fbf9f5;box-shadow:0 2px 10px rgba(120,110,120,.08);transition:transform .25s ease,box-shadow .25s ease}
+      .xianCell:hover{transform:translateY(-3px);box-shadow:0 10px 24px rgba(120,100,120,.16)}
+      .xianCell:active{transform:scale(.98)}
+      .xianLock{aspect-ratio:1/1;position:relative;display:flex;align-items:center;justify-content:center;background:linear-gradient(160deg,#fdfbf7 0%,#f6f1eb 36%,#f1edf3 68%,#edf2f2 100%)}
+      .xianLock:before,.xianLock:after{content:"";position:absolute;border-radius:50%;filter:blur(16px);pointer-events:none}
+      .xianLock:before{width:72%;height:48%;left:-14%;top:10%;background:radial-gradient(circle,rgba(216,198,218,.55),transparent 70%);animation:xianDrift 12s ease-in-out infinite alternate}
+      .xianLock:after{width:66%;height:44%;right:-14%;bottom:8%;background:radial-gradient(circle,rgba(190,216,214,.5),transparent 70%);animation:xianDrift 15s ease-in-out infinite alternate-reverse}
+      @keyframes xianDrift{from{transform:translate(0,0) scale(1)}to{transform:translate(10%,-8%) scale(1.12)}}
+      .xianLockIco{position:absolute;inset:14%;pointer-events:none;opacity:.32}
+      .xianLockIco:before,.xianLockIco:after{content:"";position:absolute;left:8%;right:8%;top:50%;height:1px;background:linear-gradient(90deg,transparent,rgba(160,128,124,.55) 18%,rgba(160,128,124,.55) 82%,transparent)}
+      .xianLockIco:before{transform:rotate(34deg)}
+      .xianLockIco:after{transform:rotate(-34deg)}
+      .xianSeal{position:relative;z-index:1;width:46%;aspect-ratio:1/1;min-width:44px;max-width:78px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle,rgba(255,255,255,.88) 0%,rgba(255,255,255,.4) 62%,rgba(255,255,255,.08) 100%);border:1px solid rgba(173,133,126,.42);box-shadow:0 0 0 4px rgba(255,255,255,.4),inset 0 0 12px rgba(190,160,180,.2)}
+      .xianSeal span{font-family:"STKaiti","KaiTi","Songti SC","SimSun",serif;font-size:24px;line-height:1;color:rgba(166,108,102,.66);user-select:none;text-shadow:0 0 8px rgba(200,150,150,.2)}
+      .xianCard{position:relative}
       .xianCard .xpic{aspect-ratio:1/1;background:#faf7f1}
       .xianCard .xpic img{width:100%;height:100%;object-fit:cover;display:block}
-      .xianCard .xnm{font-size:11px;color:#5f6b66;padding:2px 0 4px;line-height:1.3}
+      .xianCard .xnm{font-size:12px;color:#6c665c;padding:4px 2px 6px;line-height:1.35;text-align:center;font-family:"STKaiti","KaiTi","Songti SC","SimSun",serif;letter-spacing:.5px}
+      .xianSeal.big{width:38%;min-width:0;max-width:120px;border-width:1.5px}
+      .xianSeal.big span{font-size:46px}
+      /* 通用点击放大层（灵杰图鉴 / 灵仙守护共用） */
+      #ptLb{position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:12px;padding:24px;background:rgba(250,248,243,.9);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);animation:ptLbIn .18s ease;cursor:zoom-out}
+      @keyframes ptLbIn{from{opacity:0}to{opacity:1}}
+      #ptLb .ptLbBox{border-radius:16px;overflow:hidden;box-shadow:0 22px 60px rgba(80,70,80,.28);background:#fff;max-width:min(88vw,86vh);max-height:84vh;display:flex}
+      #ptLb .ptLbBox img{display:block;max-width:min(88vw,86vh);max-height:84vh;width:auto;height:auto}
+      #ptLb .ptLbCap{font-family:"STKaiti","KaiTi","Songti SC","SimSun",serif;font-size:17px;color:#6b6459;letter-spacing:2px;text-align:center}
+      #ptLb .ptLbTip{font-size:11px;color:#b6ada1;letter-spacing:1px}
     </style>
     <div id="petPanel-xian" class="pet-panel" style="display:none"></div>
     <div id="petPanel-parent" class="pet-panel" style="display:none"></div>
@@ -41040,6 +41060,7 @@ function cwInit(){
   var LJ_SERIES = [{ k: 'sg', name: '三国演义', sub: '乱世群英 · 谋略与忠义', color: '#B3352E' },{ k: 'sh', name: '水浒传', sub: '梁山好汉 · 侠义与热血', color: '#2F6B4F' },{ k: 'hl', name: '红楼梦', sub: '金陵十二钗 · 大观园', color: '#8E3B6E' }];
   /* vT411 卡片墙只展示小图（300x460 webp，约34KB/张），走 GitHub Pages 静态站 */
   var LJ_IMG_BASE = 'https://purainlone.github.io/workbench-test/lingjie_thumb/';
+  var LJ_BIG_BASE = 'https://purainlone.github.io/workbench-test/lingjie_img/';
   function ptRenderLingjie() {
     var box = document.getElementById('petPanel-lingjie'); if (!box) return;
     var h = '';
@@ -41051,21 +41072,22 @@ function cwInit(){
              '<span style="font-size:12px;color:#8a9490">' + se.sub + '</span></div>';
       h += '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px">';
       list.forEach(function (c) {
-        h += '<div title="' + esc(c.n) + ' · ' + esc(c.t) + '" style="aspect-ratio:560/860;border-radius:8px;overflow:hidden;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.08)">' +
+        h += '<div title="' + esc(c.n) + ' · ' + esc(c.t) + '" onclick="ptZoomEl(this)" data-big="' + LJ_BIG_BASE + c.id + '.png" data-cap="' + esc(c.n) + ' · ' + esc(c.t) + '" style="aspect-ratio:560/860;border-radius:8px;overflow:hidden;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.08);cursor:zoom-in;transition:transform .2s ease,box-shadow .2s ease" onmouseover="this.style.transform=\'translateY(-2px)\';this.style.boxShadow=\'0 8px 20px rgba(0,0,0,.13)\'" onmouseout="this.style.transform=\'\';this.style.boxShadow=\'0 1px 4px rgba(0,0,0,.08)\'">' +
                '<img src="' + LJ_IMG_BASE + c.id + '.webp" alt="' + esc(c.n) + '" loading="lazy" decoding="async" style="width:100%;height:100%;object-fit:contain;display:block"></div>';
       });
       h += '</div>';
     });
     box.innerHTML = h;
   }
-  /* vT411 灵仙守护：112 位灵仙只做展示（小图 240x240 webp ~11KB）；默认全部为神秘剪影，班主任口令可临时预览真身，收起或刷新即恢复 */
+  /* vT411 灵仙守护：112 位灵仙（名称取自《灵宠人格化皮肤设计介绍》的灵仙设定名，不用灵宠名）。
+     网页端只做展示：小图 480x480 webp；默认 7 列一排、全部为素色「封」印卡牌；班主任口令可临时预览真身；点卡片可放大。 */
   var XIAN_IMG_BASE = 'https://purainlone.github.io/workbench-test/xian_thumb/';
-  var XIAN_LIST=[['gp001','白泽'],['gp002','火猿'],['gp003','天马'],['gp004','天狗'],['gp005','蛇灵'],['gp006','飞虎'],['gp007','冰鹿'],['gp008','金狐'],['gp009','赤虎'],['gp010','赤鹿'],['gp011','青龙'],['gp012','灵猫'],['gp013','月兽'],['gp014','白驹'],['gp015','水鹿'],['gp016','狻猊'],['gp017','九尾狐'],['gp018','玄龟'],['gp019','赤鬃鹿'],['gp020','青鳞龙'],['gp021','抱火狐'],['gp022','珊瑚鹿'],['gp023','蓝翼龙'],['gp024','蛇翼灵'],['gp025','剑猿'],['gp026','雷麒麟'],['gp027','蛇翼灵二'],['gp028','青鸟'],['gp029','金翼狐'],['gp030','灰甲牛'],['gp031','玄牛'],['gp032','金貔貅'],['gp033','白纹虎'],['gp034','水鳞鹿'],['gp035','彩羽凤'],['gp036','墨绿蛇'],['gp037','玄龟二'],['gp038','蛇龙'],['gp039','火凤'],['gp040','铜貔貅'],['gp041','薄荷鹿'],['gp042','蓝鳞鹿'],['gp043','黑火凤'],['gp044','白尾狐'],['gp045','霜羽鹤'],['gp046','赤金鲤'],['gp047','墨獬豸'],['gp048','焰毕方'],['gp049','月金蟾'],['gp050','沧溟鲲'],['gp051','重明雀'],['gp052','碧螭吻'],['gp053','青甪端'],['gp054','琉光蝶'],['gp055','竹隐熊'],['gp056','玉辟邪'],['gp057','星纹豹'],['gp058','素雪貂'],['gp059','云瑞象'],['gp060','银霜狼'],['gp061','当康'],['gp062','耳鼠'],['gp063','驳马'],['gp064','鹿蜀'],['gp065','诸犍'],['gp066','霜毫兔'],['gp067','应龙'],['gp068','嘲风'],['gp069','蒲牢'],['gp070','椒图'],['gp071','鹓雏'],['gp072','白鵺'],['gp073','竦斯'],['gp074','神鸮'],['gp075','灵燕'],['gp076','文鳐'],['gp077','灵蟹'],['gp078','貔貅狮'],['gp079','白泽鹿'],['gp080','青鸾'],['gp081','金蟾'],['gp082','玄鹤'],['gp083','天狐'],['gp084','水麒麟'],['gp085','石犀'],['gp086','赤貉'],['gp087','云雀'],['gp088','玄蚕'],['gp089','雪貂'],['gp090','火猊'],['gp091','珊瑚鲸'],['gp092','风狸'],['gp093','墨麒麟'],['gp094','烛龙'],['gp095','应龙二'],['gp096','獬豸'],['gp097','毕方'],['gp098','英招'],['gp099','鲲鹏'],['gp100','螭吻'],['gp101','陆吾'],['gp102','夫诸'],['gp103','乘黄'],['gp104','讙'],['gp105','蠃鱼'],['gp106','重明鸟'],['gp107','天马二'],['gp108','狰'],['gp109','驺吾'],['gp110','蛊雕'],['gp111','夔'],['gp112','鸾鸟']];
+  var XIAN_LIST=[['gp001','执卷智者仙官'],['gp002','祝融式赤甲战神'],['gp003','御风银发仙骑'],['gp004','犬神天将'],['gp005','灵蛇仙姝'],['gp006','双翼虎贲战将'],['gp007','冰雪仙子'],['gp008','狐仙公子（男相）'],['gp009','赤焰虎贲神将'],['gp010','朱霞鹿仙子'],['gp011','四象东方青龙神君'],['gp012','猫耳灵慧少女'],['gp013','月宫月华仙子'],['gp014','时光仙客'],['gp015','沧水仙君（男相）'],['gp016','香道金刚'],['gp017','青丘狐仙仙子'],['gp018','玄武镇岳仙翁'],['gp019','猎风仙将（男相）'],['gp020','龙族贵女'],['gp021','焰尾狐姬'],['gp022','珊瑚仙子'],['gp023','苍蓝龙裔武将'],['gp024','腾蛇仙将（男相）'],['gp025','剑仙猴客'],['gp026','雷部麟君'],['gp027','蛇翼仙姝（女相）'],['gp028','青鸟信使（少年仙官）'],['gp029','金翼狐仙姬'],['gp030','镇山神牛力士'],['gp031','守拙仙翁'],['gp032','财神座前金貔貅财官'],['gp033','四象西方白虎金神'],['gp034','听澜鹿童'],['gp035','彩凤仙子'],['gp036','墨鳞隐士'],['gp037','玄水龟灵少年'],['gp038','化蛟龙君'],['gp039','烈焰凤姬'],['gp040','古铜守门神将'],['gp041','香草仙子'],['gp042','蓝鳞鹿剑士（女相）'],['gp043','玄焰凤皇（男相）'],['gp044','素狐书生（男相）'],['gp045','鹤舞仙子'],['gp046','跃门鲤君（少年）'],['gp047','獬豸御史'],['gp048','毕方火正'],['gp049','月华仙官'],['gp050','北冥鲲主'],['gp051','重明仙侍（女相）'],['gp052','碧螭镇火仙官'],['gp053','甪端使臣'],['gp054','琉光蝶影仙子'],['gp055','竹隐贤士'],['gp056','玉辟邪卫士'],['gp057','星纹豹影女侠'],['gp058','素雪貂仙童（少女）'],['gp059','瑞象宝官'],['gp060','银霜狼主'],['gp061','丰穰仙娥'],['gp062','风行仙童'],['gp063','驳马神将'],['gp064','鹿蜀仙子'],['gp065','神行负重神将'],['gp066','药宫玉兔仙娥'],['gp067','应龙神将'],['gp068','望角仙官'],['gp069','鸣钟仙官'],['gp070','守关神将'],['gp071','桐栖凤雏仙子'],['gp072','月羽仙侍'],['gp073','雀跃鸟仙'],['gp074','夜巡神官'],['gp075','玄鸟报春使'],['gp076','文鳐飞使'],['gp077','横江蟹侠'],['gp078','太平狮官'],['gp079','知天灵鹿仙子'],['gp080','乐神仙子'],['gp081','金蟾宝仙君'],['gp082','松鹤仙长'],['gp083','天狐御风君'],['gp084','碧水麟君'],['gp085','镇水犀将'],['gp086','赤绒仙子'],['gp087','凌云歌仙'],['gp088','织云仙娥'],['gp089','霜原雪客'],['gp090','浴焰猊将'],['gp091','沧海仙姬'],['gp092','御风轻侠'],['gp093','玄墨麟君'],['gp094','烛龙神君'],['gp095','泽雨龙姬'],['gp096','明察仙姝'],['gp097','火羽仙侍'],['gp098','巡天神将'],['gp099','扶摇鹏君'],['gp100','檐上望仙'],['gp101','昆仑神君'],['gp102','漱玉仙子'],['gp103','乘寿仙翁'],['gp104','百声灵使'],['gp105','水泽司雨仙子'],['gp106','重明卫官'],['gp107','凌霄马君'],['gp108','五尾战将'],['gp109','仁泽仙君'],['gp110','雕王猎尊'],['gp111','夔雷神将'],['gp112','鸾仪仙子']];
   var XIAN_PREVIEW = false;
   function ptRenderXian() {
     var box = document.getElementById('petPanel-xian'); if (!box) return;
-    var h = '<div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin:4px 0 10px">' +
-      '<div class="sub" style="margin:0">☁️ 灵仙守护 · 112 位沉睡的灵仙，等一位有缘的同学渡劫成功，才会现出真身。</div>' +
+    var h = '<div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin:4px 0 12px">' +
+      '<div class="sub" style="margin:0">☁️ 灵仙守护 · 112 位沉睡的灵仙，等一位有缘的同学渡劫成功，才会解封现世。</div>' +
       (XIAN_PREVIEW
         ? '<button class="btn2 sm" onclick="ptXianLock()">🔒 收起真身</button>'
         : '<button class="btn2 sm" onclick="ptXianUnlock()">🔑 老师查看</button>') +
@@ -41073,9 +41095,12 @@ function cwInit(){
     h += '<div class="xianGrid">';
     XIAN_LIST.forEach(function (x) {
       if (XIAN_PREVIEW) {
-        h += '<div class="xianCard" title="' + esc(x[1]) + '"><div class="xpic"><img src="' + XIAN_IMG_BASE + x[0] + '.webp" alt="' + esc(x[1]) + '" loading="lazy" decoding="async"></div><div class="xnm">' + esc(x[1]) + '</div></div>';
+        var big = XIAN_IMG_BASE + x[0] + '.webp?v=2';
+        h += '<div class="xianCell xianCard" onclick="ptZoomEl(this)" data-big="' + big + '" data-cap="' + esc(x[1]) + '">' +
+             '<div class="xpic"><img src="' + big + '" alt="' + esc(x[1]) + '" loading="lazy" decoding="async"></div>' +
+             '<div class="xnm">' + esc(x[1]) + '</div></div>';
       } else {
-        h += '<div class="xianLock" title="尚未召唤"><span class="xianQ">？</span></div>';
+        h += '<div class="xianCell" title="尚未解封" onclick="ptZoomLock()"><div class="xianLock"><span class="xianLockIco"></span><span class="xianSeal"><span>封</span></span></div></div>';
       }
     });
     h += '</div>';
@@ -41089,7 +41114,32 @@ function cwInit(){
     });
   }
   function ptXianLock() { XIAN_PREVIEW = false; ptRenderXian(); if (typeof toastMsg === 'function') toastMsg('🔒 已恢复神秘'); }
-  if (typeof window !== 'undefined') { window.ptXianUnlock = ptXianUnlock; window.ptXianLock = ptXianLock; }
+  /* 通用点击放大层：灵杰图鉴 / 灵仙守护 共用 */
+  function ptZoomClose() { var m = document.getElementById('ptLb'); if (m) m.parentNode.removeChild(m); }
+  function ptZoomMask(inner) {
+    ptZoomClose();
+    var d = document.createElement('div'); d.id = 'ptLb';
+    d.innerHTML = inner + '<div class="ptLbTip">轻点任意处关闭</div>';
+    d.onclick = ptZoomClose;
+    document.body.appendChild(d);
+  }
+  function ptZoomEl(el) {
+    if (!el) return;
+    var big = el.getAttribute('data-big'), cap = el.getAttribute('data-cap') || '';
+    if (!big) return;
+    ptZoomMask('<div class="ptLbBox"><img src="' + big + '" alt="' + esc(cap) + '"></div><div class="ptLbCap">' + esc(cap) + '</div>');
+  }
+  function ptZoomLock() {
+    ptZoomMask('<div class="ptLbBox" style="width:min(76vw,330px);aspect-ratio:1/1;border-radius:18px;position:relative;display:flex;align-items:center;justify-content:center;background:linear-gradient(160deg,#fdfbf7 0%,#f5eff2 55%,#ecf2f2 100%)"><span class="xianSeal big"><span>封</span></span></div><div class="ptLbCap">灵仙尚在沉睡 · 静待有缘人解封</div>');
+  }
+  if (typeof window !== 'undefined') {
+    window.ptXianUnlock = ptXianUnlock; window.ptXianLock = ptXianLock;
+    window.ptZoomEl = ptZoomEl; window.ptZoomLock = ptZoomLock; window.ptZoomClose = ptZoomClose;
+    if (!window._ptZoomEsc) {
+      window._ptZoomEsc = true;
+      document.addEventListener('keydown', function (e) { if (e.key === 'Escape') ptZoomClose(); });
+    }
+  }
   function ptTab(name) {
     if (name === 'inc') name = 'grow';   /* vT121 旧页签名兼容 */
     if (name === 'wall') name = 'home';  /* vT122 灵杰墙 → 灵宠家园 */
