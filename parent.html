@@ -84,7 +84,7 @@
   .kpi{flex:1;background:#f7faf8;border-radius:12px;padding:9px 10px;text-align:center}
   .kpi b{display:block;font-size:18px;color:var(--ink)}
   .kpi span{font-size:11px;color:var(--ink2)}
-  /* vT163 图鉴分栏（已养灵宠 / 已集灵杰） */
+  /* 图鉴分栏（2026-12-20 起只显示已养灵宠，旧灵杰展示已下线） */
   .cxsub{display:flex;align-items:center;gap:7px;font-size:13px;font-weight:600;color:var(--ink2);margin:13px 0 8px}
   .cxsub:first-of-type{margin-top:2px}
   .cxsub small{font-size:11px;font-weight:400;color:#9aa8a0}
@@ -439,7 +439,7 @@
 
   var GITEE = 'https://gitee.com/api/v5';
   var SNAP = 'wb_parent_snap.json';
-  var PA_PAGE_VER = 'v279';   /* v279：vT408 四玩法开关——老师关闭「灵宠寻宝」后本页入口隐藏 + 提交拦截 */
+  var PA_PAGE_VER = 'v280';   /* v280：旧灵杰抽卡/展示入口下线（名著人物卡走桌面灵杰图鉴），灵宠功能不变 */
   try { window.PA_PAGE_VER = PA_PAGE_VER; } catch (e) {}
   var K_ACCESS = 'wb_pa_access', K_NAME = 'wb_pa_name', K_CODE = 'wb_pa_code', K_PEND = 'wb_pa_pending';
 
@@ -2186,8 +2186,7 @@
         })() +
         '<div class="kpis"><div class="kpi"><b>' + v.hwDone + '/' + v.hwN + '</b><span>今日作业完成</span></div>' +
         '<div class="kpi"><b>' + (v.rcLegacy ? v.rc.length : (v.rcDoneN + '/' + v.rcPlanN)) + '</b><span>' + (v.rcLegacy ? '今日诵读' : '诵读进度') + '</span></div>' +
-        '<div class="kpi"><b>' + petN + '</b><span>已养灵宠</span></div>' +
-        '<div class="kpi"><b>' + cardN + '</b><span>已集灵杰</span></div></div>' +
+        '<div class="kpi"><b>' + petN + '</b><span>已养灵宠</span></div></div>' +
       /* vT262 积分流水（折叠状态，点击展开）：与老师端/小程序完全同口径的逐笔流水，
          解决「奖惩 -7 这种汇总数看不出明细构成」的对账问题。流水区在积分卡片内部，卡片随后闭合。 */
       (function () {
@@ -2372,7 +2371,7 @@
     if (on('codex')) {
       var petList = (v.codex || []).filter(function (p) { return cxIsPet(p); });
       var cardList = (v.codex || []).filter(function (p) { return !cxIsPet(p); });
-      h += '<div class="card"><h2>孩子的启灵图鉴 <em>灵宠 ' + petList.length + ' 只 · 灵杰 ' + cardList.length + (poolN ? (' 张(共' + poolN + ')') : '') + '</em></h2>';
+      h += '<div class="card"><h2>孩子的灵宠图鉴 <em>灵宠 ' + petList.length + ' 只</em></h2>';
       /* vT211 灵宠回到原位（图鉴卡内）；欢迎语改为内联气泡，不弹窗 */
       h += '<div class="cxsub"><span>🐾 已养灵宠</span><small>' + petList.length + ' 只</small></div>';
       if (petList.length) {
@@ -2390,18 +2389,13 @@
         h += '<div class="empty">还没有灵宠，点下方「🐾 抽灵宠」唤醒第一只<br>' +
           '<span style="font-size:11px;color:#b8c4bd">如果孩子已有灵宠却不显示，可能是老师还没发布最新数据，稍后点「刷新」或请老师在工作台点一次「🚀 立即重发快照」</span></div>';
       }
-      /* 已集灵杰 */
-      h += '<div class="cxsub"><span>🎴 已集灵杰</span><small>' + cardList.length + (poolN ? (' / ' + poolN) : '') + '</small></div>';
-      h += cardList.length
-        ? '<div class="cxgrid">' + cardList.map(function (p) { return cxCard(p, v.codex.indexOf(p)); }).join('') + '</div>'
-        : '<div class="empty">还没抽到灵杰，第一次抽卡会从「？？？」里揭晓</div>';
+      /* 2026-12-20 旧灵杰卡展示已下线（名著人物卡改走教室桌面「灵杰图鉴」），底层数据保留 */
       var chOK = !!(ST.snap.parentEssayToken && ST.snap.parentEssayRepo);
       var chTip = chOK
         ? '提交后即时生效（无需老师批准）：老师工作台或教室桌面在线时，几秒内自动扣积分并入账。'
         : '⚠️ 老师还没开通家长通道：请老师在电脑工作台「家长端显示设置 → 家长端权限」里填提案仓库和令牌（以前只能在手机小程序里配，所以电脑端看着像没开通）。';
-      h += '<div class="drawbox"><div class="t">🎴🐾 帮孩子抽卡 / 喂养（扣孩子的启灵积分）</div>' +
+      h += '<div class="drawbox"><div class="t">🐾 帮孩子抽灵宠 / 喂养（扣孩子的启灵积分）</div>' +
         '<div class="acts">' +
-        '<button class="btn2" id="btnFeed"' + (perm0.draw ? '' : ' disabled') + '>🎴 抽灵杰卡（-' + feedCost + '）</button>' +
         '<button class="btn2" id="btnPet"' + (perm0.draw ? '' : ' disabled') + '>🐾 抽灵宠（-' + petCost + '）</button>' +
         '</div>' +
         '<div class="acts" style="margin-top:8px;flex-wrap:wrap">' +
@@ -2429,7 +2423,7 @@
         '<button class="btn2" id="btnTreasure"' + (petList.length && chOK ? '' : ' disabled') + '>派它去寻宝</button>' +
         '</div>' +
         paTreasureStat() + '') : '') +
-        '<div class="note">抽灵杰卡：抽到还没有的灵杰会同时唤醒上墙；重复的卡自动升星（最高 ★5）。<br>' +
+        '<div class="note">' +
         '抽灵宠：抽一只成长灵宠（奶团子态）；<b>名下还有未成年灵宠时不能抽</b>，养到成年才能抽下一只。<br>' +
         '喂养：点孩子的灵宠卡 →「🍚 喂食」，米饭 +5 / 胡萝卜 +10 / 肉干 +20 成长值（1 点 = 1 分），攒满自动进化；喂养/互动/放技能会涨<b>亲密度</b>（只涨经验、不扣分）。<br>' +
         '🧭 寻宝：灵宠要养到「<b>幼年</b>」及以上，且<b>亲密度达到 Lv2「熟悉」</b>（30 exp）才能派；不扣积分、不扣灵力。<br>' +
@@ -2477,7 +2471,6 @@
     /* vT210 取消灵宠迎宾弹窗：改为置顶板块内联欢迎（见上方 pethero 卡），不再弹 */
     document.getElementById('btnRefresh').onclick = function () { refresh(); };
     document.getElementById('btnOut').onclick = function () { goLogin(); };
-    var bf = document.getElementById('btnFeed'); if (bf) bf.onclick = function () { submitProposal('feed', feedCost); };
     var bp = document.getElementById('btnPet'); if (bp) bp.onclick = function () {
       /* vT372 需求10：任何端都不许在有未成年成长灵宠时抽取（购买/受赠不受限） */
       var young = (ST.view && ST.view.codex || []).filter(function (p) {
