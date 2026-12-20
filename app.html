@@ -22858,7 +22858,9 @@ var CLOUD_LOCALS_KEYS = ['seat_base_v1','seat_base_week','seat_data_v1','seat_fi
      结构见文件末尾 WB_TREASURE_DATA 后的寻宝模块，整包 LWW（doc.locals.__at）。 */
   'wb_pet_treasure_v1',
   /* vT407 灵宠亲密度：locals.kv['wb_pet_bond_v1']（按 petId 存 exp/每日计数；寻宝门槛读它） */
-  'wb_pet_bond_v1'];
+  'wb_pet_bond_v1',
+  /* 40.1.140 灵宠皮肤所有权：locals.kv['wb_pet_skin_v1']（按 petId 存 owned/active/price/revoked；桌面领取/切换/收回共用） */
+  'wb_pet_skin_v1'];
 /* 读/写本机"电脑侧数据最后同步时间" */
 function cloudLocalsAt(v){
   try{
@@ -24950,9 +24952,9 @@ document.addEventListener('click',function(e){
   if(p.contains(e.target)||(b&&b.contains(e.target)))return;
   p.classList.remove('on');
 });
-var WB_VER_TAG = 'v409';
-var WB_MY_VER = '优化版 vT409 · 灵宠每日次数权限 + 秘境逐级返回/多队进度/清演示常驻 + 排位左中右三列 + 擂台排位幼年门槛与败者虚弱';
-var WB_BUILD_DATE = '12-19', WB_BUILD_NO = '2.6.391';
+var WB_VER_TAG = 'v410';
+var WB_MY_VER = '优化版 vT410 · 灵宠皮肤赠送/收回 + 成年皮肤折扣 + 全入口抽卡去重（含毕业/收回）';
+var WB_BUILD_DATE = '12-20', WB_BUILD_NO = '2.6.392';
 try{wbPaintVer()}catch(_){}   /* 2.6.60 解析到此处即刷新标题栏版本号 */
 function wbVerPutInline() { return WB_MY_VER; }   /* 发布标记：写回时挂在 doc 顶层 */
 function wbPaintVer(){
@@ -34998,7 +35000,7 @@ function cwInit(){
     try {
       /* --- 抽成长灵宠：与 ptParentGrowDraw 同样的池/权重判定 --- */
       if (!ptPetHasYoung(s, who)) {
-        var owned = ptPetOwnedDefIds(s, who);
+        var owned = ptPetEverDefIds(s, who);   /* 40.1.140 去重：含毕业/收回 */
         var ppool = ptGrowthDrawPool(s).filter(function (p) { return !owned[p.id]; });
         if (ppool.length) {
           var gsp = ptGrowWeightedPick(ppool);
@@ -37717,6 +37719,14 @@ function cwInit(){
               '<span class="lbl">💎 寻宝</span><input class="search" style="width:52px" type="number" min="0" max="999" id="ptRuleGameTreasure" value="' + (Number(rg.treasure) || 0) + '">' +
               '<span class="sctip">每只灵宠每天最多能玩几次，<b>0 = 不限</b>（默认不限）：擂台/排位「开一局」算 1 次，秘境「进一关」算 1 次，寻宝「派一次」算 1 次；按自然日自动重置。擂台/排位输了的灵宠当天虚弱，喂食或隔天才能再战；奶团子要先升到幼年才能玩擂台/排位/秘境</span></div>';
           })() +
+          /* 40.1.140 成年皮肤折扣（幼年测试福利皮肤免费，不受影响） */
+          '<div class="gpset">' +
+          '<span class="lbl">🎨 成年皮肤折扣</span>' +
+          '<select id="ptRuleSkinDisc" class="search" style="width:96px">' +
+          [[1, '原价 20 分'], [0.8, '8 折 · 16 分'], [0.5, '5 折 · 10 分'], [0.3, '3 折 · 6 分'], [0.1, '1 折 · 2 分']].map(function (x) {
+            return '<option value="' + x[0] + '"' + (Math.abs(wbPetDiscountGet(r) - x[0]) < 0.001 ? ' selected' : '') + '>' + x[1] + '</option>';
+          }).join('') + '</select>' +
+          '<span class="sctip">以后开放的<b>成年皮肤</b>购买时按此折扣（最低 1 折 = 2 分），即时推送教室桌面；当前 gp017 幼年流光皮肤是测试小福利，<b>免费领取、不扣积分</b>，不受此设置影响</span></div>' +
           '<div class="gpset">' +
           '<span class="lbl">💰 购买灵力</span>' +
           '<select id="ptBuyEnWho" class="search" style="width:110px"><option value="">选学生…</option>' + ptNames().map(function (n) { return '<option value="' + esc(n) + '">' + esc(n) + '</option>' }).join('') + '</select>' +
@@ -37731,6 +37741,20 @@ function cwInit(){
           '<div class="gpset"><button class="btn2 primary" onclick="ptRulesSave()">💾 保存权限设置</button>' +
           '<button class="btn2 sm" onclick="ptRulesReset()">↩ 恢复默认</button>' +
           '<span class="sctip">保存后约 15 秒内推送到教室桌面；老师可随时改，不需要重装</span></div></div>';
+      })() +
+
+      /* ---- 3.7 40.1.140 灵宠皮肤管理：老师赠送 / 收回 / 恢复（测试福利皮肤免费） ---- */
+      (function () {
+        var s = ptGet();
+        var pets = (s.pets || []).filter(function (p) { return p && !p.deleted && p.defId === 'gp017'; });
+        var opts = pets.map(function (p) { return '<option value="' + ptEsc(p.id) + '">' + ptEsc((p.studentName || '?') + ' · ' + (p.name || '九尾狐')) + '</option>'; }).join('');
+        return '<div class="pet-sec"><h3>🎨 灵宠皮肤 · 九尾狐幼年流光（测试福利）</h3>' +
+          '<div class="sub">这只幼年流光皮肤是<b>测试小福利，免费领取、不扣积分</b>；以后只开放成年皮肤（按上面折扣收费）。老师在这里赠送 / 收回 / 恢复，写入云端，教室桌面约 15 秒内可见。</div>' +
+          '<div class="gpset"><span class="lbl">灵宠</span><select id="ptSkinPet" class="search" style="width:190px"><option value="">选九尾狐…</option>' + opts + '</select>' +
+          '<button class="btn2 primary" onclick="ptSkinGiftGo()">🎁 赠送流光皮肤</button>' +
+          '<button class="btn2 sm" onclick="ptSkinRevokeGo()">↩ 收回</button>' +
+          '<button class="btn2 sm" onclick="ptSkinRestoreGo()">♻️ 恢复</button></div>' +
+          '<div class="gpset"><span id="ptSkinState" class="sctip">选中灵宠后点按钮；状态实时读云端。桌面也可点宠领取/切换/收回。</span></div></div>';
       })() +
 
       /* ---- 4 赠送积分 ---- */
@@ -37804,7 +37828,9 @@ function cwInit(){
      结构：{ cnt:{teenN,teenR,adultN,adultR}, cd:{...兼容旧}, zoomMax:0|1..99, testMode, game:{arena,petrank,mijing,treasure}, at }。
      vT409：新增 game 四玩法「每日每只灵宠可玩次数」（0 = 不限），教室桌面主进程 petgame 按天计数。 */
   var WB_PET_RULES_KEY = 'wb_pet_rules_v1';
-  var WB_PET_RULES_DEF = { cnt: { teenN: 1, teenR: 2, adultN: 2, adultR: 3 }, cd: { teenN: 180, teenR: 120, adultN: 120, adultR: 60 }, zoomMax: 10, testMode: false, game: { arena: 0, petrank: 0, mijing: 0, treasure: 0 } };
+  var WB_PET_RULES_DEF = { cnt: { teenN: 1, teenR: 2, adultN: 2, adultR: 3 }, cd: { teenN: 180, teenR: 120, adultN: 120, adultR: 60 }, zoomMax: 10, testMode: false, game: { arena: 0, petrank: 0, mijing: 0, treasure: 0 }, skinDiscount: 1 };
+  /* 40.1.140 成年皮肤折扣：0.1~1（1折~原价），给桌面 pet:skinGrant 读；幼年福利皮肤免费，不受此影响。 */
+  function wbPetDiscountGet(r) { var d = Number((r && r.skinDiscount) != null ? r.skinDiscount : 1); return isFinite(d) && d >= 0.1 && d <= 1 ? d : 1; }
   function wbPetRulesGet() {
     var r = null;
     try { r = JSON.parse(localStorage.getItem(WB_PET_RULES_KEY) || 'null'); } catch (e) {}
@@ -37831,6 +37857,7 @@ function cwInit(){
       var gv = Number(gs[k]);
       r.game[k] = isFinite(gv) && gv >= 0 ? Math.min(999, Math.floor(gv)) : 0;
     });
+    r.skinDiscount = wbPetDiscountGet(r);
     return r;
   }
   function wbPetRulesPut(r) {
@@ -37861,7 +37888,8 @@ function cwInit(){
         petrank: num('ptRuleGamePetrank', 0, 999),
         mijing: num('ptRuleGameMijing', 0, 999),
         treasure: num('ptRuleGameTreasure', 0, 999)
-      }
+      },
+      skinDiscount: wbPetDiscountGet((function () { var e = document.getElementById('ptRuleSkinDisc'); return { skinDiscount: e ? e.value : 1 }; })())
     };
     var ze = document.getElementById('ptRuleZoom'), zv = ze ? Number(ze.value) : 10;
     r.zoomMax = (zv === 0) ? 0 : Math.min(99, Math.max(1, isFinite(zv) ? Math.round(zv) : 10));
@@ -37872,6 +37900,67 @@ function cwInit(){
       ' · 每只每天 擂台' + (r.game.arena || '不限') + '/排位' + (r.game.petrank || '不限') + '/秘境' + (r.game.mijing || '不限') + '/寻宝' + (r.game.treasure || '不限') +
       (r.testMode ? ' · 🧪测试模式(无限)' : '') + '（推送到教室桌面）');
     ptRenderAdmin();
+  }
+  /* ===== 40.1.140 灵宠皮肤所有权（老师赠送/收回/恢复）：locals.kv['wb_pet_skin_v1']，与桌面同一份 =====
+     结构 { v:2, items:{ [petId]:{ owned:[], active:'', price:{}, revoked:[] } }, updatedAt }。
+     网页写本机 localStorage + 走 CLOUD_LOCALS_KEYS 上云；桌面读 D.locals.kv。 */
+  var WB_PET_SKIN_KEY = 'wb_pet_skin_v1';
+  function wbPetSkinGet() {
+    var o = null;
+    try { o = JSON.parse(localStorage.getItem(WB_PET_SKIN_KEY) || 'null'); } catch (e) {}
+    if (!o || typeof o !== 'object' || Array.isArray(o)) o = {};
+    if (!o.items || typeof o.items !== 'object' || Array.isArray(o.items)) o.items = {};
+    o.v = 2;
+    return o;
+  }
+  function wbPetSkinPut(o) {
+    o.v = 2; o.updatedAt = Date.now(); o.by = 'web';
+    try { localStorage.setItem(WB_PET_SKIN_KEY, JSON.stringify(o)); } catch (e) {}
+    try { if (typeof ptKickSync === 'function') ptKickSync(); } catch (e) {}
+  }
+  function wbPetSkinEntry(o, petId) {
+    var it = o.items[petId];
+    if (!it || typeof it !== 'object') it = { owned: [], active: '', price: {}, revoked: [] };
+    it.owned = Array.isArray(it.owned) ? it.owned.filter(function (x) { return typeof x === 'string' && x; }) : [];
+    it.revoked = Array.isArray(it.revoked) ? it.revoked.filter(function (x) { return typeof x === 'string' && x; }) : [];  /* 40.1.140 通用：以后成年皮肤也走这份 */
+    it.price = it.price && typeof it.price === 'object' ? it.price : {};
+    it.active = it.active === 'liuguang' ? 'liuguang' : '';
+    return it;
+  }
+  function ptSkinSelectedPet() {
+    var e = document.getElementById('ptSkinPet');
+    return (e && e.value) ? e.value : '';
+  }
+  function ptSkinGiftGo() {
+    if (!ptNeedAdmin()) return;
+    var id = ptSkinSelectedPet(); if (!id) return toastMsg('请先选一只九尾狐');
+    var o = wbPetSkinGet(), it = wbPetSkinEntry(o, id);
+    if (it.owned.indexOf('liuguang') >= 0) return toastMsg('这只灵宠已拥有流光皮肤');
+    it.owned.push('liuguang'); it.price.liuguang = 0;   /* 测试福利免费 */
+    it.revoked = it.revoked.filter(function (x) { return x !== 'liuguang'; });
+    o.items[id] = it; wbPetSkinPut(o);
+    toastMsg('🎁 已赠送流光皮肤（免费），推送到教室桌面');
+  }
+  function ptSkinRevokeGo() {
+    if (!ptNeedAdmin()) return;
+    var id = ptSkinSelectedPet(); if (!id) return toastMsg('请先选一只九尾狐');
+    var o = wbPetSkinGet(), it = wbPetSkinEntry(o, id);
+    if (it.owned.indexOf('liuguang') < 0) return toastMsg('这只灵宠没有流光皮肤');
+    it.owned = it.owned.filter(function (x) { return x !== 'liuguang'; });
+    if (it.active === 'liuguang') it.active = '';
+    if (it.revoked.indexOf('liuguang') < 0) it.revoked.push('liuguang');
+    o.items[id] = it; wbPetSkinPut(o);
+    toastMsg('↩ 已收回流光皮肤（可恢复），推送到教室桌面');
+  }
+  function ptSkinRestoreGo() {
+    if (!ptNeedAdmin()) return;
+    var id = ptSkinSelectedPet(); if (!id) return toastMsg('请先选一只九尾狐');
+    var o = wbPetSkinGet(), it = wbPetSkinEntry(o, id);
+    if (it.revoked.indexOf('liuguang') < 0) return toastMsg('这只灵宠的流光皮肤没有被收回');
+    it.revoked = it.revoked.filter(function (x) { return x !== 'liuguang'; });
+    if (it.owned.indexOf('liuguang') < 0) it.owned.push('liuguang');
+    o.items[id] = it; wbPetSkinPut(o);
+    toastMsg('♻️ 已恢复流光皮肤，推送到教室桌面');
   }
   /* 老师网页端购买灵力：0.5分/2次，即时到账 */
   function ptBuyEnergyGo() {
@@ -37909,8 +37998,9 @@ function cwInit(){
       teenN: WB_PET_RULES_DEF.cd.teenN, teenR: WB_PET_RULES_DEF.cd.teenR,
       adultN: WB_PET_RULES_DEF.cd.adultN, adultR: WB_PET_RULES_DEF.cd.adultR
     }, zoomMax: WB_PET_RULES_DEF.zoomMax, testMode: false,
-      game: { arena: WB_PET_RULES_DEF.game.arena, petrank: WB_PET_RULES_DEF.game.petrank, mijing: WB_PET_RULES_DEF.game.mijing, treasure: WB_PET_RULES_DEF.game.treasure } });
-    toastMsg('↩ 已恢复默认：每日基础次数 幼普1/幼稀2/成普2/成稀3 · 放大每天 10 次 · 每只每天游戏次数不限 · 测试模式关闭');
+      game: { arena: WB_PET_RULES_DEF.game.arena, petrank: WB_PET_RULES_DEF.game.petrank, mijing: WB_PET_RULES_DEF.game.mijing, treasure: WB_PET_RULES_DEF.game.treasure },
+      skinDiscount: WB_PET_RULES_DEF.skinDiscount });
+    toastMsg('↩ 已恢复默认：每日基础次数 幼普1/幼稀2/成普2/成稀3 · 放大每天 10 次 · 每只每天游戏次数不限 · 成年皮肤原价 · 测试模式关闭');
     ptRenderAdmin();
   }
   /* vT124 商城下线后只保留「赠送积分」——整班或单个学生都行，会记一条赠送记录 */
@@ -38064,10 +38154,10 @@ function cwInit(){
     var s = ptGet();
     var pool = ptGrowHallDefs(s);
     if (!pool.length) return toastMsg('灵杰池里没有成长灵宠');
-    var owned = ptPetOwnedDefIds(s, sel.value);
+    var owned = ptPetEverDefIds(s, sel.value);   /* 40.1.140 去重：含毕业/收回 */
     var cand = pool.filter(function (p) { return !owned[p.id]; });
-    var list = cand.length ? cand : pool;
-    var sp = list[Math.floor(Math.random() * list.length)];
+    if (!cand.length) return toastMsg('⚠️ ' + sel.value + ' 已拥有全部品种（含毕业/收回的），不再重复唤醒');
+    var sp = cand[Math.floor(Math.random() * cand.length)];
     ptHatch(sel.value, sp.id);
   }
   /* ---------------- vT117 成长灵宠：三阶段养成（奶团子→幼年→成年） ----------------
@@ -38079,6 +38169,14 @@ function cwInit(){
   }
   function ptPetOwnedDefIds(s, who) {
     var set = {}; (s.pets || []).forEach(function (p) { if (p && !p.deleted && p.studentName === who) set[p.defId] = 1; }); return set;
+  }
+  /* 40.1.140 去重权威口径：名下「曾经拥有过」的品种 defId（含毕业、收回/半价回收），一律不可再获得。
+     与 ptPetOwnedDefIds（只算在册）分开：抽卡/唤醒/抽奖/购买/赠送/转让接收/家长提案全部改用本函数，
+     杜绝「毕业/收回后又能抽回来」和「全抽齐回退允许重复」。 */
+  function ptPetEverDefIds(s, who) {
+    var set = {}; (s.pets || []).forEach(function (p) {
+      if (p && p.studentName === who && p.defId) set[p.defId] = 1;   /* 故意不看 deleted / graduated */
+    }); return set;
   }
   /* vT287 灵杰 / 灵宠彻底分家：判断「有没有未成年灵宠」时只看成长灵宠，
      绝不能把灵杰（图鉴卡抽到、唤醒上墙的 fromCard 宠物）算进来。
@@ -38115,9 +38213,9 @@ function cwInit(){
   function ptPetDrawDo(who) {
     var s = ptGet();
     if (ptPetHasYoung(s, who)) return toastMsg('🐣 ' + who + ' 还有未成年的灵宠：先把它养到「成年态」，才能抽下一只（不限量，养成就接着抽）');
-    var owned = ptPetOwnedDefIds(s, who);
+    var owned = ptPetEverDefIds(s, who);   /* 40.1.140 去重：含毕业/收回 */
     var pool = ptGrowthDrawPool(s).filter(function (p) { return !owned[p.id]; });
-    if (!pool.length) return toastMsg('⚠️ 没有可抽的成长灵宠了（已全部拥有 / 池为空）');
+    if (!pool.length) return toastMsg('⚠️ 没有可抽的成长灵宠了（名下已拥有全部品种，含毕业/收回的 / 池为空）');
     var cost = ptCost('petDraw');
     var _afDraw = ptAfford(who, cost);
     if (!_afDraw.ok) return toastMsg(_afDraw.msg);
@@ -38155,6 +38253,9 @@ function cwInit(){
     var s = ptGet();
     var sp = (ptGrowthDrawPool(s).filter(function (p) { return p.id === defId; })[0]);
     if (!sp) return toastMsg('⚠️ 这只灵宠不在可购买池里');
+    /* 40.1.140 不允许重复：名下已有（含毕业/收回）同品种则拒买 */
+    var everBuy = ptPetEverDefIds(s, who);
+    if (everBuy[defId]) return toastMsg('⚠️ ' + who + ' 已拥有「' + sp.name + '」（含毕业/收回的），不能重复购买');
     var price = ptBuyPriceOf(sp);
     var af = ptAfford(who, price);
     if (!af.ok) return toastMsg(af.msg);
@@ -38393,11 +38494,10 @@ function cwInit(){
     timer = setInterval(spin, 75);
   }
   function ptLotteryAward(winner, mode, s, players) {
-    var owned = ptPetOwnedDefIds(s, winner);
+    var owned = ptPetEverDefIds(s, winner);   /* 40.1.140 去重：含毕业/收回 */
     var pool = ptGrowthDrawPool(s).filter(function (p) { return !owned[p.id]; });
     var allOwned = !pool.length;
-    if (allOwned) pool = ptGrowthDrawPool(s);
-    if (!pool.length) { toastMsg('⚠️ 灵宠池为空，无法发奖，请联系老师'); return; }
+    if (!pool.length) { toastMsg('⚠️ ' + winner + ' 已拥有全部品种（含毕业/收回的），抽奖不重复发放；请联系老师改抽其他人'); return; }
     var sp = ptGrowWeightedPick(pool);
     var np = ptMkPet(winner, sp);
     np.fromPetDraw = 1; np.fromLottery = 1; np.lotteryAt = Date.now();
@@ -38407,7 +38507,7 @@ function cwInit(){
       people: mode.people, fee: mode.fee, players: players.slice(),
       winner: winner, petId: np.id, petName: sp.name,
       at: Date.now(), atText: ptYmd(new Date()),
-      note: mode.people + '人场中奖（优先未拥有' + (allOwned ? '·池已满允许重复' : '') + '）'
+      note: mode.people + '人场中奖（仅发未拥有品种，毕业/收回也算拥有）'
     });
     ptSave(s); PET_DB = s; ptKickSync();
     var fx = ptFxBegin('pet', winner);
@@ -38438,6 +38538,9 @@ function cwInit(){
     var pet = (s.pets || []).filter(function (p) { return p && p.id === petId && !p.deleted; })[0];
     if (!pet) return toastMsg('⚠️ 找不到要赠送的灵宠');
     if (pet.studentName === toWho) return toastMsg('⚠️ 不能送给自己');
+    /* 40.1.140 不允许重复：接收方已有（含毕业/收回）同品种则拒转 */
+    var everTrans = ptPetEverDefIds(s, toWho);
+    if (pet.defId && everTrans[pet.defId]) return toastMsg('⚠️ ' + toWho + ' 已拥有「' + pet.name + '」（含毕业/收回的），不能再接收同种灵宠');
     var fee = 5;
     var af1 = ptAfford(pet.studentName, fee), af2 = ptAfford(toWho, fee);
     if (!af1.ok) return toastMsg('赠送方：' + af1.msg);
@@ -38467,6 +38570,9 @@ function cwInit(){
     var s = ptGet();
     var sp = (ptGrowthDrawPool(s).filter(function (p) { return p.id === defId; })[0]);
     if (!sp) return toastMsg('⚠️ 这只灵宠不在可赠送池里');
+    /* 40.1.140 不允许重复：接收方已有（含毕业/收回）同品种则拒送 */
+    var everGift = ptPetEverDefIds(s, toWho);
+    if (everGift[defId]) return toastMsg('⚠️ ' + toWho + ' 已拥有「' + sp.name + '」（含毕业/收回的），不能重复赠送');
     var price = ptBuyPriceOf(sp);
     var af = ptAfford(fromWho, price);
     if (!af.ok) return toastMsg('赠送方：' + af.msg);
@@ -39535,9 +39641,9 @@ function cwInit(){
   function ptParentGrowDraw(s, who, forceDefId) {
     var cost = ptCost('petDraw');
     if (ptPetHasYoung(s, who)) return { ok: false, reason: who + ' 还有未成年的灵宠，先养到成年才能再抽一只' };
-    var owned = ptPetOwnedDefIds(s, who);
+    var owned = ptPetEverDefIds(s, who);   /* 40.1.140 去重：含毕业/收回 */
     var pool = ptGrowthDrawPool(s).filter(function (p) { return !owned[p.id]; });
-    if (!pool.length) return { ok: false, reason: '没有可抽的成长灵宠了（已全部拥有）' };
+    if (!pool.length) return { ok: false, reason: '名下已拥有全部品种（含毕业/收回的），不能重复抽取' };
     /* vT260 采信家长端预抽的灵宠：仍在池且未被占用就直接用，撞卡则回退权重随机 */
     var sp = forceDefId ? (pool.filter(function (p) { return p.id === forceDefId; })[0] || null) : null;
     return { ok: true, cost: cost, sp: sp || ptGrowWeightedPick(pool) };
@@ -41041,6 +41147,9 @@ function cwInit(){
   window.ptRulesSave = ptRulesSave;             /* vT354 桌面灵宠权限 */
   window.ptRulesReset = ptRulesReset;
   window.ptRuleZoomUnlimited = ptRuleZoomUnlimited;
+  window.ptSkinGiftGo = ptSkinGiftGo;           /* 40.1.140 灵宠皮肤赠送/收回/恢复 */
+  window.ptSkinRevokeGo = ptSkinRevokeGo;
+  window.ptSkinRestoreGo = ptSkinRestoreGo;
   window.ptTestModeToggle = ptTestModeToggle;   /* vT355 测试模式 */
   window.wbPetRulesGet = wbPetRulesGet;
   window.ptGrowTierToggle = ptGrowTierToggle;   /* vT133 灵宠品级切换 */
