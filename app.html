@@ -3735,7 +3735,7 @@ html[data-theme] .as-subj-select{background:var(--th-light)!important;color:var(
       @media (prefers-reduced-motion: reduce){.ptfx,.ptfx *,.ptevo,.ptevo *{animation:none !important}}
     </style>
     <h2>✨ 启灵世界 <span style="font-size:12px;color:#76867e;font-weight:400;margin-left:8px" id="petSub">喂养灵宠 · 陪伴成长 · 名著人物卡</span><span id="petStateTag" class="pet-state s-on">🟢 运行中</span></h2>
-    <div class="sub">在这里喂养灵宠、陪伴成长；「📖 灵杰图鉴」按名著系列收录人物卡（三国 / 红楼，持续更新）。</div>
+    <div class="sub">在这里喂养灵宠、陪伴成长；「📖 灵杰图鉴」按名著系列收录人物卡（三国 / 水浒 / 红楼，共 45 位）；「☁️ 灵仙守护」藏着 112 位沉睡的灵仙，尚未被召唤。</div>
     <div id="petOffBanner" style="display:none;margin:10px 0 14px;padding:12px 16px;border-radius:12px;background:#fff0f0;border:1px solid #ffd0d0;color:#b3261e;font-size:13.5px;line-height:1.7">
       ⛔ 图鉴模块已关停（数据保留）。点击下方按钮可重新启用；或改为「暂停」——保留入口、仅停止学生消耗，老师仍可管理。
       <div style="margin-top:9px;display:flex;gap:10px;flex-wrap:wrap">
@@ -3747,6 +3747,7 @@ html[data-theme] .as-subj-select{background:var(--th-light)!important;color:var(
       <button class="btn2 sm active" data-pt="grow" onclick="ptTab('grow')">🐣 灵宠唤醒</button>
       <button class="btn2 sm" data-pt="home" onclick="ptTab('home')">🏡 灵宠家园</button>
       <button class="btn2 sm" data-pt="lingjie" onclick="ptTab('lingjie')">📖 灵杰图鉴</button>
+      <button class="btn2 sm" data-pt="xian" onclick="ptTab('xian')">☁️ 灵仙守护</button>
       <button class="btn2 sm" data-pt="parent" onclick="ptTab('parent')">👪 家长提案<span id="petPQn" class="pet-badge"></span></button>
       <button class="btn2 sm" data-pt="grad" onclick="ptTab('grad')">🎓 毕业审批</button>
       <button class="btn2 sm" data-pt="energy" onclick="ptTab('energy')">⚡ 灵力账本</button>
@@ -3756,6 +3757,18 @@ html[data-theme] .as-subj-select{background:var(--th-light)!important;color:var(
     <div id="petPanel-grow" class="pet-panel"></div>
     <div id="petPanel-home" class="pet-panel" style="display:none"></div>
     <div id="petPanel-lingjie" class="pet-panel" style="display:none"></div>
+    <style>
+      .xianGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(72px,1fr));gap:8px}
+      .xianLock{aspect-ratio:1/1;border-radius:10px;position:relative;overflow:hidden;background:radial-gradient(circle at 50% 35%,#46557a 0%,#28324d 45%,#161d31 100%);display:flex;align-items:center;justify-content:center;box-shadow:inset 0 0 18px rgba(160,190,255,.18),0 1px 4px rgba(0,0,0,.18)}
+      .xianLock:after{content:"";position:absolute;left:-45%;top:-45%;width:190%;height:190%;background:conic-gradient(from 0deg,transparent 0 72%,rgba(190,215,255,.13) 86%,transparent 100%);animation:xianMist 9s linear infinite}
+      @keyframes xianMist{to{transform:rotate(360deg)}}
+      .xianQ{position:relative;z-index:1;font-size:20px;font-weight:700;color:rgba(210,225,255,.38);text-shadow:0 0 10px rgba(160,190,255,.4);user-select:none}
+      .xianCard{border-radius:10px;overflow:hidden;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.07);text-align:center}
+      .xianCard .xpic{aspect-ratio:1/1;background:#faf7f1}
+      .xianCard .xpic img{width:100%;height:100%;object-fit:cover;display:block}
+      .xianCard .xnm{font-size:11px;color:#5f6b66;padding:2px 0 4px;line-height:1.3}
+    </style>
+    <div id="petPanel-xian" class="pet-panel" style="display:none"></div>
     <div id="petPanel-parent" class="pet-panel" style="display:none"></div>
     <div id="petPanel-grad" class="pet-panel" style="display:none"></div>
     <div id="petPanel-energy" class="pet-panel" style="display:none"></div>
@@ -41045,17 +41058,50 @@ function cwInit(){
     });
     box.innerHTML = h;
   }
+  /* vT411 灵仙守护：112 位灵仙只做展示（小图 240x240 webp ~11KB）；默认全部为神秘剪影，班主任口令可临时预览真身，收起或刷新即恢复 */
+  var XIAN_IMG_BASE = 'https://purainlone.github.io/workbench-test/xian_thumb/';
+  var XIAN_LIST=[['gp001','白泽'],['gp002','火猿'],['gp003','天马'],['gp004','天狗'],['gp005','蛇灵'],['gp006','飞虎'],['gp007','冰鹿'],['gp008','金狐'],['gp009','赤虎'],['gp010','赤鹿'],['gp011','青龙'],['gp012','灵猫'],['gp013','月兽'],['gp014','白驹'],['gp015','水鹿'],['gp016','狻猊'],['gp017','九尾狐'],['gp018','玄龟'],['gp019','赤鬃鹿'],['gp020','青鳞龙'],['gp021','抱火狐'],['gp022','珊瑚鹿'],['gp023','蓝翼龙'],['gp024','蛇翼灵'],['gp025','剑猿'],['gp026','雷麒麟'],['gp027','蛇翼灵二'],['gp028','青鸟'],['gp029','金翼狐'],['gp030','灰甲牛'],['gp031','玄牛'],['gp032','金貔貅'],['gp033','白纹虎'],['gp034','水鳞鹿'],['gp035','彩羽凤'],['gp036','墨绿蛇'],['gp037','玄龟二'],['gp038','蛇龙'],['gp039','火凤'],['gp040','铜貔貅'],['gp041','薄荷鹿'],['gp042','蓝鳞鹿'],['gp043','黑火凤'],['gp044','白尾狐'],['gp045','霜羽鹤'],['gp046','赤金鲤'],['gp047','墨獬豸'],['gp048','焰毕方'],['gp049','月金蟾'],['gp050','沧溟鲲'],['gp051','重明雀'],['gp052','碧螭吻'],['gp053','青甪端'],['gp054','琉光蝶'],['gp055','竹隐熊'],['gp056','玉辟邪'],['gp057','星纹豹'],['gp058','素雪貂'],['gp059','云瑞象'],['gp060','银霜狼'],['gp061','当康'],['gp062','耳鼠'],['gp063','驳马'],['gp064','鹿蜀'],['gp065','诸犍'],['gp066','霜毫兔'],['gp067','应龙'],['gp068','嘲风'],['gp069','蒲牢'],['gp070','椒图'],['gp071','鹓雏'],['gp072','白鵺'],['gp073','竦斯'],['gp074','神鸮'],['gp075','灵燕'],['gp076','文鳐'],['gp077','灵蟹'],['gp078','貔貅狮'],['gp079','白泽鹿'],['gp080','青鸾'],['gp081','金蟾'],['gp082','玄鹤'],['gp083','天狐'],['gp084','水麒麟'],['gp085','石犀'],['gp086','赤貉'],['gp087','云雀'],['gp088','玄蚕'],['gp089','雪貂'],['gp090','火猊'],['gp091','珊瑚鲸'],['gp092','风狸'],['gp093','墨麒麟'],['gp094','烛龙'],['gp095','应龙二'],['gp096','獬豸'],['gp097','毕方'],['gp098','英招'],['gp099','鲲鹏'],['gp100','螭吻'],['gp101','陆吾'],['gp102','夫诸'],['gp103','乘黄'],['gp104','讙'],['gp105','蠃鱼'],['gp106','重明鸟'],['gp107','天马二'],['gp108','狰'],['gp109','驺吾'],['gp110','蛊雕'],['gp111','夔'],['gp112','鸾鸟']];
+  var XIAN_PREVIEW = false;
+  function ptRenderXian() {
+    var box = document.getElementById('petPanel-xian'); if (!box) return;
+    var h = '<div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin:4px 0 10px">' +
+      '<div class="sub" style="margin:0">☁️ 灵仙守护 · 112 位沉睡的灵仙，等一位有缘的同学渡劫成功，才会现出真身。</div>' +
+      (XIAN_PREVIEW
+        ? '<button class="btn2 sm" onclick="ptXianLock()">🔒 收起真身</button>'
+        : '<button class="btn2 sm" onclick="ptXianUnlock()">🔑 老师查看</button>') +
+      '</div>';
+    h += '<div class="xianGrid">';
+    XIAN_LIST.forEach(function (x) {
+      if (XIAN_PREVIEW) {
+        h += '<div class="xianCard" title="' + esc(x[1]) + '"><div class="xpic"><img src="' + XIAN_IMG_BASE + x[0] + '.webp" alt="' + esc(x[1]) + '" loading="lazy" decoding="async"></div><div class="xnm">' + esc(x[1]) + '</div></div>';
+      } else {
+        h += '<div class="xianLock" title="尚未召唤"><span class="xianQ">？</span></div>';
+      }
+    });
+    h += '</div>';
+    box.innerHTML = h;
+  }
+  function ptXianUnlock() {
+    return ptVerifyOwnerPin('🔓 灵仙守护 · 老师查看', '输入班主任口令，可临时预览全部 112 位灵仙真身（收起或刷新页面即恢复神秘）。').then(function (ok) {
+      if (!ok) return;
+      XIAN_PREVIEW = true; ptRenderXian();
+      if (typeof toastMsg === 'function') toastMsg('🔓 已解锁灵仙真身，看完请点「收起真身」');
+    });
+  }
+  function ptXianLock() { XIAN_PREVIEW = false; ptRenderXian(); if (typeof toastMsg === 'function') toastMsg('🔒 已恢复神秘'); }
+  if (typeof window !== 'undefined') { window.ptXianUnlock = ptXianUnlock; window.ptXianLock = ptXianLock; }
   function ptTab(name) {
     if (name === 'inc') name = 'grow';   /* vT121 旧页签名兼容 */
     if (name === 'wall') name = 'home';  /* vT122 灵杰墙 → 灵宠家园 */
     if (name === 'cards') name = 'codex';/* vT140 集卡栏目撤掉，抽卡并进启灵图鉴 */
-    ['grow', 'home', 'lingjie', 'codex', 'parent', 'sub', 'grad', 'energy', 'admin', 'io'].forEach(function (t) {
+    ['grow', 'home', 'lingjie', 'xian', 'codex', 'parent', 'sub', 'grad', 'energy', 'admin', 'io'].forEach(function (t) {
       var b = document.querySelector('#petTabs [data-pt="' + t + '"]'); if (b) b.classList.toggle('active', t === name);
       var p = document.getElementById('petPanel-' + t); if (p) p.style.display = (t === name) ? 'block' : 'none';
     });
     if (name === 'grow') ptRenderIncubator();
     else if (name === 'home') ptRenderHome();
     else if (name === 'lingjie') ptRenderLingjie();
+    else if (name === 'xian') ptRenderXian();
     else if (name === 'codex') ptRenderCodex();
     else if (name === 'parent') ptRenderParent();
     else if (name === 'sub') ptRenderSub();
