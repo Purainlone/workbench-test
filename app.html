@@ -3734,8 +3734,8 @@ html[data-theme] .as-subj-select{background:var(--th-light)!important;color:var(
       @keyframes ptevoPop{from{opacity:0;transform:translateY(14px) scale(.82)}to{opacity:1;transform:none}}
       @media (prefers-reduced-motion: reduce){.ptfx,.ptfx *,.ptevo,.ptevo *{animation:none !important}}
     </style>
-    <h2>🐾 灵宠家园 <span style="font-size:12px;color:#76867e;font-weight:400;margin-left:8px" id="petSub">喂养灵宠 · 陪伴成长 · 亲密互动</span><span id="petStateTag" class="pet-state s-on">🟢 运行中</span></h2>
-    <div class="sub">在灵宠家园里喂养、互动、陪伴灵宠成长，攒亲密度、学技能。名著人物卡请到教室桌面端「📖 灵杰图鉴」查看。</div>
+    <h2>✨ 启灵世界 <span style="font-size:12px;color:#76867e;font-weight:400;margin-left:8px" id="petSub">喂养灵宠 · 陪伴成长 · 名著人物卡</span><span id="petStateTag" class="pet-state s-on">🟢 运行中</span></h2>
+    <div class="sub">在这里喂养灵宠、陪伴成长；「📖 灵杰图鉴」按名著系列收录人物卡（三国 / 红楼，持续更新）。</div>
     <div id="petOffBanner" style="display:none;margin:10px 0 14px;padding:12px 16px;border-radius:12px;background:#fff0f0;border:1px solid #ffd0d0;color:#b3261e;font-size:13.5px;line-height:1.7">
       ⛔ 图鉴模块已关停（数据保留）。点击下方按钮可重新启用；或改为「暂停」——保留入口、仅停止学生消耗，老师仍可管理。
       <div style="margin-top:9px;display:flex;gap:10px;flex-wrap:wrap">
@@ -3746,6 +3746,7 @@ html[data-theme] .as-subj-select{background:var(--th-light)!important;color:var(
     <div class="pet-tabs" id="petTabs">
       <button class="btn2 sm active" data-pt="grow" onclick="ptTab('grow')">🐣 灵宠唤醒</button>
       <button class="btn2 sm" data-pt="home" onclick="ptTab('home')">🏡 灵宠家园</button>
+      <button class="btn2 sm" data-pt="lingjie" onclick="ptTab('lingjie')">📖 灵杰图鉴</button>
       <button class="btn2 sm" data-pt="parent" onclick="ptTab('parent')">👪 家长提案<span id="petPQn" class="pet-badge"></span></button>
       <button class="btn2 sm" data-pt="grad" onclick="ptTab('grad')">🎓 毕业审批</button>
       <button class="btn2 sm" data-pt="energy" onclick="ptTab('energy')">⚡ 灵力账本</button>
@@ -3754,6 +3755,7 @@ html[data-theme] .as-subj-select{background:var(--th-light)!important;color:var(
     </div>
     <div id="petPanel-grow" class="pet-panel"></div>
     <div id="petPanel-home" class="pet-panel" style="display:none"></div>
+    <div id="petPanel-lingjie" class="pet-panel" style="display:none"></div>
     <div id="petPanel-parent" class="pet-panel" style="display:none"></div>
     <div id="petPanel-grad" class="pet-panel" style="display:none"></div>
     <div id="petPanel-energy" class="pet-panel" style="display:none"></div>
@@ -41020,16 +41022,44 @@ function cwInit(){
     a.click();
     toastMsg('📦 已导出 ' + lines.length + ' 行');
   }
+  /* vT411 灵杰图鉴：名著人物卡墙（按系列分组，纯展示；数据与图片与教室桌面端同源） */
+  var LJ_CARDS=[{id:'sg_guanyu',no:'SG-01',s:'sg',n:'关羽',t:'武圣'},{id:'sg_zhugeliang',no:'SG-02',s:'sg',n:'诸葛亮',t:'卧龙'},{id:'sg_liubei',no:'SG-03',s:'sg',n:'刘备',t:'昭烈帝'},{id:'sg_zhangfei',no:'SG-04',s:'sg',n:'张飞',t:'猛张飞'},{id:'sg_zhaoyun',no:'SG-05',s:'sg',n:'赵云',t:'常山赵子龙'},{id:'sg_caocao',no:'SG-06',s:'sg',n:'曹操',t:'魏武帝'},{id:'sg_zhouyu',no:'SG-07',s:'sg',n:'周瑜',t:'美周郎'},{id:'sg_sunquan',no:'SG-08',s:'sg',n:'孙权',t:'吴大帝'},{id:'sg_huangzhong',no:'SG-09',s:'sg',n:'黄忠',t:'老将'},{id:'sg_lvbu',no:'SG-10',s:'sg',n:'吕布',t:'飞将'},{id:'hl_daiyu',no:'HL-01',s:'hl',n:'林黛玉',t:'潇湘妃子'},{id:'hl_baoyu',no:'HL-02',s:'hl',n:'贾宝玉',t:'怡红公子'},{id:'hl_baochai',no:'HL-03',s:'hl',n:'薛宝钗',t:'蘅芜君'},{id:'hl_xifeng',no:'HL-04',s:'hl',n:'王熙凤',t:'凤辣子'},{id:'hl_jiamu',no:'HL-05',s:'hl',n:'贾母',t:'史太君'},{id:'hl_tanchun',no:'HL-06',s:'hl',n:'贾探春',t:'蕉下客'},{id:'hl_xiangyun',no:'HL-07',s:'hl',n:'史湘云',t:'枕霞旧友'},{id:'hl_miaoyu',no:'HL-08',s:'hl',n:'妙玉',t:'槛外人'},{id:'hl_qingwen',no:'HL-09',s:'hl',n:'晴雯',t:'芙蓉'},{id:'hl_xiangling',no:'HL-10',s:'hl',n:'香菱',t:'呆香菱'}];
+  var LJ_SERIES = [{ k: 'sg', name: '三国演义', sub: '乱世群英 · 谋略与忠义', color: '#B3352E' },
+                   { k: 'hl', name: '红楼梦', sub: '金陵十二钗 · 大观园', color: '#8E3B6E' }];
+  var LJ_IMG_BASE = 'https://purainlone.github.io/workbench-test/lingjie_img/';
+  function ptRenderLingjie() {
+    var box = document.getElementById('petPanel-lingjie'); if (!box) return;
+    var h = '<div class="sub" style="margin:6px 0 12px">按名著系列收录的人物卡（当前 ' + LJ_CARDS.length + ' 位，持续更新）。完整故事与答题点亮请到教室桌面端「📖 灵杰图鉴」。</div>';
+    LJ_SERIES.forEach(function (se) {
+      var list = LJ_CARDS.filter(function (c) { return c.s === se.k; });
+      if (!list.length) return;
+      h += '<div style="margin:14px 0 8px;padding:8px 12px;border-left:4px solid ' + se.color + ';background:#faf7f2;border-radius:6px">' +
+             '<b style="font-size:16px;color:' + se.color + '">' + se.name + '</b>' +
+             '<span style="font-size:12px;color:#76867e;margin-left:10px">' + se.sub + ' · ' + list.length + ' 位</span></div>';
+      h += '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:12px">';
+      list.forEach(function (c) {
+        var img = LJ_IMG_BASE + c.id + '.png';
+        h += '<div style="background:#fff;border:1px solid #e3e8ee;border-radius:12px;overflow:hidden;text-align:center;box-shadow:0 2px 8px rgba(0,0,0,.05)">' +
+               '<img src="' + img + '" alt="' + esc(c.n) + '" loading="lazy" style="width:100%;height:200px;object-fit:contain;object-position:top;background:#fff;display:block" onerror="this.style.display=\'none\'">' +
+               '<div style="padding:6px 4px 8px"><b style="font-size:14px">' + esc(c.n) + '</b>' +
+               '<div style="font-size:11px;color:#8a7a5c;margin-top:2px">' + esc(c.t) + '</div>' +
+               '<div style="font-size:10px;color:#b0a898;margin-top:1px">' + esc(c.no) + '</div></div></div>';
+      });
+      h += '</div>';
+    });
+    box.innerHTML = h;
+  }
   function ptTab(name) {
     if (name === 'inc') name = 'grow';   /* vT121 旧页签名兼容 */
     if (name === 'wall') name = 'home';  /* vT122 灵杰墙 → 灵宠家园 */
     if (name === 'cards') name = 'codex';/* vT140 集卡栏目撤掉，抽卡并进启灵图鉴 */
-    ['grow', 'home', 'codex', 'parent', 'sub', 'grad', 'energy', 'admin', 'io'].forEach(function (t) {
+    ['grow', 'home', 'lingjie', 'codex', 'parent', 'sub', 'grad', 'energy', 'admin', 'io'].forEach(function (t) {
       var b = document.querySelector('#petTabs [data-pt="' + t + '"]'); if (b) b.classList.toggle('active', t === name);
       var p = document.getElementById('petPanel-' + t); if (p) p.style.display = (t === name) ? 'block' : 'none';
     });
     if (name === 'grow') ptRenderIncubator();
     else if (name === 'home') ptRenderHome();
+    else if (name === 'lingjie') ptRenderLingjie();
     else if (name === 'codex') ptRenderCodex();
     else if (name === 'parent') ptRenderParent();
     else if (name === 'sub') ptRenderSub();
