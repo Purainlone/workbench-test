@@ -1564,8 +1564,8 @@ html[data-theme] .as-subj-select{background:var(--th-light)!important;color:var(
     <button data-page-node-id="VgwUZ3tLyOZ5F9hNTwxvzn" data-s="recite">📖 <span class="lbl">诵读管理</span></button>
     <button data-page-node-id="Sc1Kp8mNvQ2xRy7bTz4WdE" data-s="score">📊 <span class="lbl">成绩管理</span></button>
     <button data-s="works">🎨 <span class="lbl">学生作品</span><span class="new">新</span></button>
-    <div class="navgrp" id="navPetGrp">灵杰</div>
-    <button data-s="pet" id="navPetBtn">📖 <span class="lbl">启灵图鉴</span></button>
+    <div class="navgrp" id="navPetGrp">灵宠</div>
+    <button data-s="pet" id="navPetBtn">🐾 <span class="lbl">灵宠家园</span></button>
     <button data-s="guard" id="navGuardBtn">🛡️ <span class="lbl">班级守护</span><span class="new">新</span></button>
 
     <div class="navgrp">教研</div>
@@ -3048,7 +3048,7 @@ html[data-theme] .as-subj-select{background:var(--th-light)!important;color:var(
         <label style="font-size:13px;display:flex;align-items:center;gap:5px"><input type="checkbox" data-pk="cmt" checked> 老师点评</label>
         <label style="font-size:13px;display:flex;align-items:center;gap:5px"><input type="checkbox" data-pk="grade" checked> 🏅 素养评价</label>
         <label style="font-size:13px;display:flex;align-items:center;gap:5px"><input type="checkbox" data-pk="gradeAna" checked> 评价分析反馈</label>
-        <label style="font-size:13px;display:flex;align-items:center;gap:5px"><input type="checkbox" data-pk="codex" checked> 📖 启灵图鉴</label>
+        <label style="font-size:13px;display:flex;align-items:center;gap:5px"><input type="checkbox" data-pk="codex" checked> 🐾 灵宠图鉴</label>
         <label style="font-size:13px;display:flex;align-items:center;gap:5px"><input type="checkbox" data-pk="quiz" checked> 🧠 每日竞答</label>
         <label style="font-size:13px;display:flex;align-items:center;gap:5px"><input type="checkbox" data-pk="guard" checked> 🌹 班级玫瑰</label>
       </div>
@@ -3734,8 +3734,8 @@ html[data-theme] .as-subj-select{background:var(--th-light)!important;color:var(
       @keyframes ptevoPop{from{opacity:0;transform:translateY(14px) scale(.82)}to{opacity:1;transform:none}}
       @media (prefers-reduced-motion: reduce){.ptfx,.ptfx *,.ptevo,.ptevo *{animation:none !important}}
     </style>
-    <h2>📖 班级启灵图鉴 <span style="font-size:12px;color:#76867e;font-weight:400;margin-left:8px" id="petSub">积蓄启灵之力 · 唤醒灵杰 · 收录图鉴</span><span id="petStateTag" class="pet-state s-on">🟢 运行中</span></h2>
-    <div class="sub">抽卡消耗的积分 = 学生「个人累计积分」（作业+小组+奖惩汇总），抽卡会写一条「启灵图鉴」奖惩记录，自动进入学生流水与积分榜。抽到一位还没拥有的灵杰，就等于同时唤醒了他——灵宠家园里多一只、图鉴格子随之点亮；集卡不设等级，重复抽到只提示「已经有了」。在启灵世界里，每一次认真品读、大胆表达、坚持书写、团结协作，都能积蓄启灵之力，唤醒一位灵杰、集齐一套卡牌，点亮你的专属图鉴。</div>
+    <h2>🐾 灵宠家园 <span style="font-size:12px;color:#76867e;font-weight:400;margin-left:8px" id="petSub">喂养灵宠 · 陪伴成长 · 亲密互动</span><span id="petStateTag" class="pet-state s-on">🟢 运行中</span></h2>
+    <div class="sub">在灵宠家园里喂养、互动、陪伴灵宠成长，攒亲密度、学技能。名著人物卡请到教室桌面端「📖 灵杰图鉴」查看。</div>
     <div id="petOffBanner" style="display:none;margin:10px 0 14px;padding:12px 16px;border-radius:12px;background:#fff0f0;border:1px solid #ffd0d0;color:#b3261e;font-size:13.5px;line-height:1.7">
       ⛔ 图鉴模块已关停（数据保留）。点击下方按钮可重新启用；或改为「暂停」——保留入口、仅停止学生消耗，老师仍可管理。
       <div style="margin-top:9px;display:flex;gap:10px;flex-wrap:wrap">
@@ -3746,9 +3746,7 @@ html[data-theme] .as-subj-select{background:var(--th-light)!important;color:var(
     <div class="pet-tabs" id="petTabs">
       <button class="btn2 sm active" data-pt="grow" onclick="ptTab('grow')">🐣 灵宠唤醒</button>
       <button class="btn2 sm" data-pt="home" onclick="ptTab('home')">🏡 灵宠家园</button>
-      <button class="btn2 sm" data-pt="codex" onclick="ptTab('codex')">📖 启灵图鉴</button>
       <button class="btn2 sm" data-pt="parent" onclick="ptTab('parent')">👪 家长提案<span id="petPQn" class="pet-badge"></span></button>
-      <button class="btn2 sm" data-pt="sub" onclick="ptTab('sub')">🎨 学生投稿<span id="petSUBn" class="pet-badge"></span></button>
       <button class="btn2 sm" data-pt="grad" onclick="ptTab('grad')">🎓 毕业审批</button>
       <button class="btn2 sm" data-pt="energy" onclick="ptTab('energy')">⚡ 灵力账本</button>
       <button class="btn2 sm" data-pt="admin" onclick="ptTab('admin')">⚙️ 后台管理</button>
@@ -3756,9 +3754,7 @@ html[data-theme] .as-subj-select{background:var(--th-light)!important;color:var(
     </div>
     <div id="petPanel-grow" class="pet-panel"></div>
     <div id="petPanel-home" class="pet-panel" style="display:none"></div>
-    <div id="petPanel-codex" class="pet-panel" style="display:none"></div>
     <div id="petPanel-parent" class="pet-panel" style="display:none"></div>
-    <div id="petPanel-sub" class="pet-panel" style="display:none"></div>
     <div id="petPanel-grad" class="pet-panel" style="display:none"></div>
     <div id="petPanel-energy" class="pet-panel" style="display:none"></div>
     <div id="petPanel-admin" class="pet-panel" style="display:none"></div>
@@ -24952,9 +24948,9 @@ document.addEventListener('click',function(e){
   if(p.contains(e.target)||(b&&b.contains(e.target)))return;
   p.classList.remove('on');
 });
-var WB_VER_TAG = 'v410';
-var WB_MY_VER = '优化版 vT410 · 灵宠皮肤赠送/收回 + 成年皮肤折扣 + 全入口抽卡去重（含毕业/收回）';
-var WB_BUILD_DATE = '12-20', WB_BUILD_NO = '2.6.392';
+var WB_VER_TAG = 'v411';
+var WB_MY_VER = '优化版 vT411 · 灵杰图鉴开关 + 旧灵杰/投稿入口下线（名著人物卡走桌面）';
+var WB_BUILD_DATE = '12-20', WB_BUILD_NO = '2.6.393';
 try{wbPaintVer()}catch(_){}   /* 2.6.60 解析到此处即刷新标题栏版本号 */
 function wbVerPutInline() { return WB_MY_VER; }   /* 发布标记：写回时挂在 doc 顶层 */
 function wbPaintVer(){
@@ -32480,13 +32476,15 @@ function cwInit(){
     ['pet', '🐾 灵宠墙'], ['tt', '📅 今日课表'], ['rank', '🏆 积分榜'],
     ['guard', '🛡️ 班级守护'], ['classic', '📜 今日古诗文'],
     /* vT408 灵宠四玩法开关：关闭后桌面灵宠墙对应入口隐藏 + 主进程拒绝打开；寻宝连家长端入口一起隐藏并拦截 */
-    ['treasure', '🧭 灵宠寻宝'], ['mijing', '🧭 灵宠秘境'], ['petrank', '🏁 灵宠排位'], ['arena', '🥊 灵宠擂台']
+    ['treasure', '🧭 灵宠寻宝'], ['mijing', '🧭 灵宠秘境'], ['petrank', '🏁 灵宠排位'], ['arena', '🥊 灵宠擂台'],
+    /* vT411 灵杰图鉴开关：关闭后桌面入口隐藏 + 主进程拒绝打开（与秘境同一套机制） */
+    ['lingjie', '📖 灵杰图鉴']
   ];
-  var PLAY_MODS = { treasure: 1, mijing: 1, petrank: 1, arena: 1 };
-  /* vT408 四玩法开关状态（缺省=开）；window 暴露给快照发布与寻宝提案校验 */
+  var PLAY_MODS = { treasure: 1, mijing: 1, petrank: 1, arena: 1, lingjie: 1 };
+  /* vT408 四玩法开关状态（缺省=开）；window 暴露给快照发布与寻宝提案校验；vT411 加灵杰图鉴 */
   function deskModState() {
     var m = (deskCfgRec() || {}).modules || {};
-    return { treasure: m.treasure !== false, mijing: m.mijing !== false, petrank: m.petrank !== false, arena: m.arena !== false };
+    return { treasure: m.treasure !== false, mijing: m.mijing !== false, petrank: m.petrank !== false, arena: m.arena !== false, lingjie: m.lingjie !== false };
   }
   window.deskModState = deskModState;
   window.deskModRender = function () {
@@ -32497,7 +32495,7 @@ function cwInit(){
       var tip = PLAY_MODS[x[0]] ? ' title="灵宠四玩法：关掉后入口隐藏、强行打开会被拦截"' : '';
       return '<label style="display:flex;align-items:center;gap:6px;font-size:13px;cursor:pointer;padding:3px 2px"' + tip + '>' +
         '<input type="checkbox" ' + (on ? 'checked' : '') + ' onchange="deskModToggle(\'' + x[0] + '\', this.checked)">' + x[1] + '</label>';
-    }).join('') + '<div style="flex-basis:100%;font-size:12px;color:#8a7a5c;margin-top:2px">🧭 灵宠四玩法（寻宝 / 秘境 / 排位 / 擂台）：勾掉即关闭，教室端 2~5 秒生效；寻宝关闭后家长端入口也会隐藏（家长端需点一次「立即重发快照」同步）。</div>';
+    }).join('') + '<div style="flex-basis:100%;font-size:12px;color:#8a7a5c;margin-top:2px">🧭 灵宠四玩法（寻宝 / 秘境 / 排位 / 擂台）+ 📖 灵杰图鉴（名著人物卡）：勾掉即关闭，教室端 2~5 秒生效；寻宝关闭后家长端入口也会隐藏（家长端需点一次「立即重发快照」同步）。</div>';
   };
   window.deskModToggle = function (k, on) {
     var rec = deskCfgRec() || { id: 'client_cfg' };
@@ -32508,8 +32506,8 @@ function cwInit(){
     ntUpsert('s-desktop', rec); ntChanged(); deskModRender();
     if (PLAY_MODS[k]) {
       toastMsg(on
-        ? ('✅ 已开启「' + (k === 'treasure' ? '灵宠寻宝' : k === 'mijing' ? '灵宠秘境' : k === 'petrank' ? '灵宠排位' : '灵宠擂台') + '」（教室端 2~5 秒生效' + (k === 'treasure' ? '；家长端需重发快照后生效' : '') + '）')
-        : ('🙈 已关闭该玩法：入口隐藏，桌面端一律拦截' + (k === 'treasure' ? '（家长端需重发快照同步）' : '')));
+        ? ('✅ 已开启「' + (k === 'treasure' ? '灵宠寻宝' : k === 'mijing' ? '灵宠秘境' : k === 'petrank' ? '灵宠排位' : k === 'arena' ? '灵宠擂台' : '灵杰图鉴') + '」（教室端 2~5 秒生效' + (k === 'treasure' ? '；家长端需重发快照后生效' : '') + '）')
+        : ('🙈 已关闭「' + (k === 'lingjie' ? '灵杰图鉴' : '该玩法') + '」：入口隐藏，桌面端一律拦截' + (k === 'treasure' ? '（家长端需重发快照同步）' : '')));
     } else {
       toastMsg(on ? '✅ 已恢复显示（2~5 秒生效）' : '🙈 已在大屏隐藏该板块（2~5 秒生效）');
     }
@@ -41972,8 +41970,8 @@ function cwInit(){
        _sync_pet_anim_map.js 写进去的映射覆盖掉，家长端 paAnimMap() 永远读到 null，
        「⚡ 技能」按钮永远不出现。这里补上，映射随快照一起发，不再被覆盖。 */
     doc.petAnimMap = snap.petAnimMap || null;
-    /* vT408 灵宠四玩法开关随快照公开顶线下发（无隐私）：家长端据此隐藏寻宝入口并拦截提交 */
-    doc.deskMod = (typeof window.deskModState === 'function') ? window.deskModState() : { treasure: true, mijing: true, petrank: true, arena: true };
+    /* vT408 灵宠四玩法开关随快照公开顶线下发（无隐私）：家长端据此隐藏寻宝入口并拦截提交；vT411 加灵杰图鉴 */
+    doc.deskMod = (typeof window.deskModState === 'function') ? window.deskModState() : { treasure: true, mijing: true, petrank: true, arena: true, lingjie: true };
     return ptwEnsureRepo(pr).then(function () {
       return fetch(api + '?access_token=' + encodeURIComponent(pr.token)).then(function (r) {
         return r.text().then(function (txt) {
