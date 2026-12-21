@@ -24983,9 +24983,9 @@ document.addEventListener('click',function(e){
   if(p.contains(e.target)||(b&&b.contains(e.target)))return;
   p.classList.remove('on');
 });
-var WB_VER_TAG = 'v411';
-var WB_MY_VER = '优化版 vT411 · 灵杰图鉴开关 + 旧灵杰/投稿入口下线（名著人物卡走桌面）';
-var WB_BUILD_DATE = '12-20', WB_BUILD_NO = '2.6.393';
+var WB_VER_TAG = 'v412';
+var WB_MY_VER = '优化版 vT412 · 灵宠秘境/排位只限成年可玩（擂台仍幼年及以上）';
+var WB_BUILD_DATE = '12-21', WB_BUILD_NO = '2.6.394';
 try{wbPaintVer()}catch(_){}   /* 2.6.60 解析到此处即刷新标题栏版本号 */
 function wbVerPutInline() { return WB_MY_VER; }   /* 发布标记：写回时挂在 doc 顶层 */
 function wbPaintVer(){
@@ -37750,7 +37750,7 @@ function cwInit(){
               '<span class="lbl">🏁 排位</span><input class="search" style="width:52px" type="number" min="0" max="999" id="ptRuleGamePetrank" value="' + (Number(rg.petrank) || 0) + '">' +
               '<span class="lbl">🧭 秘境</span><input class="search" style="width:52px" type="number" min="0" max="999" id="ptRuleGameMijing" value="' + (Number(rg.mijing) || 0) + '">' +
               '<span class="lbl">💎 寻宝</span><input class="search" style="width:52px" type="number" min="0" max="999" id="ptRuleGameTreasure" value="' + (Number(rg.treasure) || 0) + '">' +
-              '<span class="sctip">每只灵宠每天最多能玩几次，<b>0 = 不限</b>（默认不限）：擂台/排位「开一局」算 1 次，秘境「进一关」算 1 次，寻宝「派一次」算 1 次；按自然日自动重置。擂台/排位输了的灵宠当天虚弱，喂食或隔天才能再战；奶团子要先升到幼年才能玩擂台/排位/秘境</span></div>';
+              '<span class="sctip">每只灵宠每天最多能玩几次，<b>0 = 不限</b>（默认不限）：擂台/排位「开一局」算 1 次，秘境「进一关」算 1 次，寻宝「派一次」算 1 次；按自然日自动重置。擂台/排位输了的灵宠当天虚弱，喂食或隔天才能再战；擂台要幼年及以上、排位和秘境要成年才能玩（奶团子/幼年还不能打）</span></div>';
           })() +
           /* 40.1.140 成年皮肤折扣（幼年测试福利皮肤免费，不受影响） */
           '<div class="gpset">' +
