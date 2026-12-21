@@ -1524,6 +1524,105 @@ html[data-theme] .eb-catrow.focus,html[data-theme] .rcrank .grip:hover{backgroun
 html[data-theme] .eb-day.today .eb-card{border-color:var(--th-main)!important;background:var(--th-card)!important}
 html[data-theme] .as-subj-select{background:var(--th-light)!important;color:var(--th-main)!important}
 
+/* ============ vT414 中国古典风格皮肤（与教室桌面 40.1.147 同款两套）============
+   ① 宣纸册页 xuanzhi —— 暖米宣纸 · 墨绿主色 · 朱砂方印 · 淡墨远山
+   ② 云水素笺 yunshui —— 素白半透 · 淡青灰线 · 朱砂圆印 · 青灰远山
+   只在 html[data-theme] 下追加覆盖，四套传统色主题保持原样。 */
+html[data-theme="xuanzhi"]{
+  --th-main:#2f6a4e;--th-dark:#1f4a36;--th-deep:#173a2a;--th-bg:#f2ecdc;--th-card:#fffdf6;
+  --th-line:#d8c6a0;--th-light:#efe6d0;--th-ink:#2b2519;--th-muted:#8a795b;
+  --th-hero:linear-gradient(135deg,#2f6a4e,#4c8a6c);
+  --sk2-kai:"KaiTi","STKaiti","FangSong","Songti SC","SimSun",serif;
+  --sk2-song:"Songti SC","STSong","SimSun",serif;
+}
+html[data-theme="yunshui"]{
+  --th-main:#2f7a76;--th-dark:#245c5b;--th-deep:#194546;--th-bg:#edf6f4;--th-card:#fbfefd;
+  --th-line:#c6dbd8;--th-light:#e3f0ee;--th-ink:#22393b;--th-muted:#7c9494;
+  --th-hero:linear-gradient(135deg,#2f7a76,#5fa5a0);
+  --sk2-kai:"KaiTi","STKaiti","FangSong","Songti SC","SimSun",serif;
+  --sk2-song:"Songti SC","STSong","SimSun",serif;
+}
+/* 整页底：宣纸纹 + 淡墨远山 / 素白青玉 + 青灰远山 */
+html[data-theme="xuanzhi"] body{
+  background-color:#f2ecdc!important;
+  background-image:
+    radial-gradient(900px 320px at 20% 0%,rgba(255,255,250,.9),rgba(255,255,250,0) 70%),
+    repeating-linear-gradient(0deg,rgba(160,128,70,.03) 0 1px,transparent 1px 4px),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1400 300' preserveAspectRatio='none'%3E%3Cpath d='M0,206 C110,178 190,134 292,152 C378,168 432,210 522,190 C622,166 682,110 782,130 C882,150 934,202 1042,180 C1142,160 1212,116 1300,136 C1352,146 1382,164 1400,160 L1400,300 L0,300 Z' fill='%235f7a6a' opacity='.10'/%3E%3Cpath d='M0,250 C140,232 232,212 342,224 C452,236 524,262 642,242 C762,222 852,190 962,208 C1082,228 1160,254 1280,238 C1334,232 1372,238 1400,234 L1400,300 L0,300 Z' fill='%234a6256' opacity='.13'/%3E%3Cpath d='M0,280 C160,270 300,276 460,270 C640,264 800,280 980,272 C1140,266 1280,274 1400,268 L1400,300 L0,300 Z' fill='%233e5449' opacity='.10'/%3E%3C/svg%3E") !important;
+  background-repeat:no-repeat,repeat,no-repeat!important;
+  background-position:center,center,bottom center!important;
+  background-size:cover,auto,100% auto!important;
+  background-attachment:fixed!important;
+}
+html[data-theme="yunshui"] body{
+  background-color:#edf6f4!important;
+  background-image:
+    radial-gradient(620px 380px at 86% 6%,rgba(255,255,255,.96),rgba(255,255,255,0) 70%),
+    radial-gradient(820px 520px at 8% 14%,rgba(190,222,217,.55),rgba(190,222,217,0) 72%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1400 300' preserveAspectRatio='none'%3E%3Cpath d='M0,196 C90,176 150,148 214,118 C256,100 282,62 316,76 C346,90 360,132 402,130 C448,128 470,74 512,48 C540,32 566,24 590,40 C618,58 634,112 676,120 C720,128 748,90 786,82 C818,76 840,100 876,108 C916,116 948,88 990,74 C1026,62 1052,72 1082,96 C1116,124 1150,146 1200,148 C1256,150 1310,126 1352,120 C1374,116 1388,122 1400,124 L1400,300 L0,300 Z' fill='%237ea5a1' opacity='.42'/%3E%3Cpath d='M0,250 C70,240 128,220 188,204 C236,192 264,164 304,170 C344,176 366,206 410,208 C452,210 486,182 530,166 C566,154 598,162 626,182 C660,206 700,216 748,208 C796,200 826,176 868,178 C910,180 940,208 986,214 C1034,220 1074,200 1120,190 C1166,180 1214,196 1262,204 C1306,212 1362,204 1400,198 L1400,300 L0,300 Z' fill='%235b8886' opacity='.42'/%3E%3Cpath d='M0,280 C120,270 220,258 330,264 C450,270 540,284 670,276 C800,268 900,254 1030,260 C1160,266 1280,280 1400,272 L1400,300 L0,300 Z' fill='%2343736f' opacity='.32'/%3E%3C/svg%3E") !important;
+  background-repeat:no-repeat,no-repeat,no-repeat!important;
+  background-position:center,center,bottom center!important;
+  background-size:cover,cover,100% auto!important;
+  background-attachment:fixed!important;
+}
+/* 侧栏：宣纸册页 / 半透素绢 */
+html[data-theme="xuanzhi"] aside{
+  background:linear-gradient(180deg,#fbf7ec 0%,#f4ecd9 100%)!important;
+  border-right:1px solid #d6c39c;box-shadow:inset -8px 0 16px -14px rgba(120,90,40,.35);
+}
+html[data-theme="yunshui"] aside{
+  background:linear-gradient(180deg,rgba(253,255,254,.86),rgba(241,250,248,.72))!important;
+  border-right:1px solid rgba(96,130,128,.26);backdrop-filter:blur(8px);
+}
+/* 标题朱砂印：方印（宣纸册页）/ 圆印（云水素笺） */
+html[data-theme="xuanzhi"] .logo,html[data-theme="yunshui"] .logo{
+  display:flex;align-items:center;gap:8px;font-family:var(--sk2-kai);font-size:18px;letter-spacing:2px;
+}
+html[data-theme="xuanzhi"] .logo{color:#2f6a4e}
+html[data-theme="yunshui"] .logo{color:#1f5b58}
+html[data-theme="xuanzhi"] .logo::before,html[data-theme="yunshui"] .logo::before{
+  content:"师";flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;
+  width:24px;height:24px;font-family:var(--sk2-kai);font-size:14px;font-weight:700;letter-spacing:0;line-height:1;
+  color:#fff7ea;box-shadow:0 1px 2px rgba(110,28,18,.3);
+}
+html[data-theme="xuanzhi"] .logo::before{background:#b23a2e;border-radius:3px;transform:rotate(-2deg)}
+html[data-theme="yunshui"] .logo::before{background:#b0524a;border-radius:50%}
+html[data-theme="xuanzhi"] .verline,html[data-theme="yunshui"] .verline{font-family:var(--sk2-kai);letter-spacing:.5px}
+html[data-theme="xuanzhi"] .navgrp,html[data-theme="yunshui"] .navgrp{font-family:var(--sk2-kai);letter-spacing:1.5px}
+html[data-theme="xuanzhi"] nav button,html[data-theme="yunshui"] nav button{font-family:var(--sk2-kai);letter-spacing:.5px}
+html[data-theme="xuanzhi"] nav button.active,html[data-theme="yunshui"] nav button.active{border-radius:6px}
+/* 标题字体：楷体（宣纸册页）/ 宋体（云水素笺）下栏线 */
+html[data-theme="xuanzhi"] h2,html[data-theme="yunshui"] h2{font-family:var(--sk2-kai);letter-spacing:1.5px}
+html[data-theme="xuanzhi"] h2{padding-bottom:5px;border-bottom:1px solid rgba(170,141,86,.35)}
+html[data-theme="yunshui"] h2{padding-bottom:5px;border-bottom:1px solid rgba(96,130,128,.22);font-family:var(--sk2-song)}
+html[data-theme="xuanzhi"] h3,html[data-theme="yunshui"] h3,
+html[data-theme="xuanzhi"] .hm-card .hm-hd h4,html[data-theme="yunshui"] .hm-card .hm-hd h4,
+html[data-theme="xuanzhi"] .card h4,html[data-theme="yunshui"] .card h4,
+html[data-theme="xuanzhi"] .thPanel h4,html[data-theme="yunshui"] .thPanel h4{font-family:var(--sk2-kai);letter-spacing:1px}
+/* 卡片：宣纸册页（暖纸描金褐边）/ 云水素笺（半透素白 + 轻模糊） */
+html[data-theme="xuanzhi"] .hm-card,html[data-theme="xuanzhi"] .card,
+html[data-theme="xuanzhi"] .hm-stat .st{
+  border-color:#d8c6a0!important;border-radius:8px!important;
+  box-shadow:0 1px 0 rgba(255,255,255,.85) inset,0 3px 12px rgba(120,90,40,.08)!important;
+}
+html[data-theme="xuanzhi"] .hm-card .hm-hd,html[data-theme="xuanzhi"] .hm-hero{border-radius:8px}
+html[data-theme="yunshui"] .hm-card,html[data-theme="yunshui"] .card{
+  background:linear-gradient(180deg,rgba(253,255,254,.78) 0%,rgba(244,251,249,.66) 100%)!important;
+  border-color:rgba(96,130,128,.30)!important;border-radius:12px!important;
+  box-shadow:0 6px 20px rgba(52,84,84,.08),0 1px 0 rgba(255,255,255,.9) inset!important;
+  backdrop-filter:blur(8px);
+}
+html[data-theme="yunshui"] .hm-stat .st{
+  background:rgba(253,255,254,.66)!important;border-color:rgba(96,130,128,.26)!important;
+  box-shadow:0 2px 8px rgba(52,84,84,.06),0 1px 0 rgba(255,255,255,.9) inset!important;
+}
+html[data-theme="xuanzhi"] .hm-hero{box-shadow:0 6px 18px rgba(60,72,44,.18)}
+html[data-theme="yunshui"] .hm-hero{border-radius:14px;box-shadow:0 8px 22px rgba(32,96,92,.18)}
+html[data-theme="xuanzhi"] .thPanel,html[data-theme="yunshui"] .thPanel{border-radius:10px}
+/* 主题浮层分组标题（四套传统色 + 两套古风皮肤） */
+.thPanel .thSep{font-size:10.5px;font-weight:700;letter-spacing:1px;color:var(--th-muted);margin:8px 4px 3px;padding-top:7px;border-top:1px dashed var(--th-line)}
+@media(max-width:742px){html[data-theme="xuanzhi"] .logo::before,html[data-theme="yunshui"] .logo::before{width:20px;height:20px;font-size:12px}}
+
 /* 侧边栏底部主题入口 */
 .thDock{padding:10px 12px 2px;margin-top:auto}
 .thBtn{width:100%;display:flex;align-items:center;gap:8px;padding:9px 11px;border:1px solid var(--th-line);background:var(--th-card);border-radius:10px;font-size:13px;color:var(--th-muted);cursor:pointer;font-family:inherit;transition:.15s}
@@ -22523,7 +22622,9 @@ function dtShellHTML(){
     zhuqing:{main:'#4a8f6b',hero:'linear-gradient(135deg,#4a8f6b,#74b491)',light:'#e5f0ea'},
     zhusha :{main:'#b23a2e',hero:'linear-gradient(135deg,#b23a2e,#d9685a)',light:'#f7e7e4'},
     tianqing:{main:'#3a6ea5',hero:'linear-gradient(135deg,#3a6ea5,#6a9bcb)',light:'#e4eef8'},
-    daizi  :{main:'#6b4c8a',hero:'linear-gradient(135deg,#6b4c8a,#9675b4)',light:'#ede6f5'}
+    daizi  :{main:'#6b4c8a',hero:'linear-gradient(135deg,#6b4c8a,#9675b4)',light:'#ede6f5'},
+    xuanzhi:{main:'#2f6a4e',hero:'linear-gradient(135deg,#2f6a4e,#4c8a6c)',light:'#efe6d0'},
+    yunshui:{main:'#2f7a76',hero:'linear-gradient(135deg,#2f7a76,#5fa5a0)',light:'#e3f0ee'}
   }[__th]||{main:'#4a8f6b',hero:'linear-gradient(135deg,#4a8f6b,#74b491)',light:'#e5f0ea'};
   var __themeCSS='.dt-top{background:'+__pal.hero+'!important}'
     +'.dt-week{color:'+__pal.main+'!important}'
@@ -24945,7 +25046,10 @@ var WB_THEMES=[
   {id:'zhuqing',name:'竹青',sw:'#4a8f6b',desc:'青竹清雅'},
   {id:'zhusha',name:'朱砂',sw:'#b23a2e',desc:'朱砂丹心'},
   {id:'tianqing',name:'天青',sw:'#3a6ea5',desc:'汝窑天青'},
-  {id:'daizi',name:'黛紫',sw:'#6b4c8a',desc:'黛紫沉静'}
+  {id:'daizi',name:'黛紫',sw:'#6b4c8a',desc:'黛紫沉静'},
+  /* vT414 与教室桌面 40.1.147 同款的两套中国古典皮肤 */
+  {id:'xuanzhi',name:'宣纸册页',sw:'linear-gradient(135deg,#f7f1df 0 55%,#b23a2e 55%)',desc:'古风宣纸',sep:'古风皮肤 · 与桌面同款'},
+  {id:'yunshui',name:'云水素笺',sw:'linear-gradient(135deg,#eef8f4 0 55%,#2f7a76 55%)',desc:'云水青玉'}
 ];
 function wbThemeCur(){try{return localStorage.getItem('wb_theme')||'zhuqing'}catch(e){return 'zhuqing'}}
 function wbThemeSet(id){
@@ -24962,9 +25066,12 @@ function thOptsRender(){
   var cur=wbThemeCur();
   /* vT348：只更新选中态、不重建按钮节点，否则点击选项时原节点被移除，
      下面的 document 点击处理器会误判成「点在外面」把面板收起来，无法连续比对主题。 */
-  if(!box.children.length||box.children.length!==WB_THEMES.length){
+  var sig=WB_THEMES.map(function(t){return t.id}).join(',');
+  if(box.getAttribute('data-sig')!==sig){
+    box.setAttribute('data-sig',sig);
     box.innerHTML=WB_THEMES.map(function(t){
-      return '<button class="thOpt" data-th="'+t.id+'" onclick="wbThemeSet(\''+t.id+'\')">'+
+      return (t.sep?'<div class="thSep">'+t.sep+'</div>':'')+
+        '<button class="thOpt" data-th="'+t.id+'" onclick="wbThemeSet(\''+t.id+'\')">'+
         '<span class="sw" style="background:'+t.sw+'"></span><span class="nm">'+t.name+'</span>'+
         '<span class="desc" style="font-size:10.5px;color:#9aa8a0">'+t.desc+'</span>'+
         '<span class="ck"></span></button>';
@@ -24987,9 +25094,9 @@ document.addEventListener('click',function(e){
   if(p.contains(e.target)||(b&&b.contains(e.target)))return;
   p.classList.remove('on');
 });
-var WB_VER_TAG = 'v413';
-var WB_MY_VER = '优化版 vT413 · 新增当值灵宠（指定优先＋每日自动轮值）';
-var WB_BUILD_DATE = '12-21', WB_BUILD_NO = '2.6.395';
+var WB_VER_TAG = 'v414';
+var WB_MY_VER = '优化版 vT414 · 新增古风皮肤';
+var WB_BUILD_DATE = '12-21', WB_BUILD_NO = '2.6.396';
 try{wbPaintVer()}catch(_){}   /* 2.6.60 解析到此处即刷新标题栏版本号 */
 function wbVerPutInline() { return WB_MY_VER; }   /* 发布标记：写回时挂在 doc 顶层 */
 function wbPaintVer(){
