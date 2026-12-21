@@ -3748,6 +3748,7 @@ html[data-theme] .as-subj-select{background:var(--th-light)!important;color:var(
       <button class="btn2 sm" data-pt="home" onclick="ptTab('home')">🏡 灵宠家园</button>
       <button class="btn2 sm" data-pt="lingjie" onclick="ptTab('lingjie')">📖 灵杰图鉴</button>
       <button class="btn2 sm" data-pt="xian" onclick="ptTab('xian')">☁️ 灵仙守护</button>
+      <button class="btn2 sm" data-pt="duty" onclick="ptTab('duty')">🌟 当值灵宠</button>
       <button class="btn2 sm" data-pt="parent" onclick="ptTab('parent')">👪 家长提案<span id="petPQn" class="pet-badge"></span></button>
       <button class="btn2 sm" data-pt="grad" onclick="ptTab('grad')">🎓 毕业审批</button>
       <button class="btn2 sm" data-pt="energy" onclick="ptTab('energy')">⚡ 灵力账本</button>
@@ -3789,6 +3790,7 @@ html[data-theme] .as-subj-select{background:var(--th-light)!important;color:var(
       #ptLb .ptLbTip{font-size:11px;color:#b6ada1;letter-spacing:1px}
     </style>
     <div id="petPanel-xian" class="pet-panel" style="display:none"></div>
+    <div id="petPanel-duty" class="pet-panel" style="display:none"></div>
     <div id="petPanel-parent" class="pet-panel" style="display:none"></div>
     <div id="petPanel-grad" class="pet-panel" style="display:none"></div>
     <div id="petPanel-energy" class="pet-panel" style="display:none"></div>
@@ -22891,7 +22893,9 @@ var CLOUD_LOCALS_KEYS = ['seat_base_v1','seat_base_week','seat_data_v1','seat_fi
   /* vT407 灵宠亲密度：locals.kv['wb_pet_bond_v1']（按 petId 存 exp/每日计数；寻宝门槛读它） */
   'wb_pet_bond_v1',
   /* 40.1.140 灵宠皮肤所有权：locals.kv['wb_pet_skin_v1']（按 petId 存 owned/active/price/revoked；桌面领取/切换/收回共用） */
-  'wb_pet_skin_v1'];
+  'wb_pet_skin_v1',
+  /* vT413 当值灵宠：locals.kv['wb_pet_duty_v1']（petId 指定优先，空则桌面按在册顺序每天轮换；结构预留当值灵仙） */
+  'wb_pet_duty_v1'];
 /* 读/写本机"电脑侧数据最后同步时间" */
 function cloudLocalsAt(v){
   try{
@@ -24983,9 +24987,9 @@ document.addEventListener('click',function(e){
   if(p.contains(e.target)||(b&&b.contains(e.target)))return;
   p.classList.remove('on');
 });
-var WB_VER_TAG = 'v412';
-var WB_MY_VER = '优化版 vT412 · 灵宠秘境/排位只限成年可玩（擂台仍幼年及以上）';
-var WB_BUILD_DATE = '12-21', WB_BUILD_NO = '2.6.394';
+var WB_VER_TAG = 'v413';
+var WB_MY_VER = '优化版 vT413 · 新增当值灵宠（指定优先＋每日自动轮值）';
+var WB_BUILD_DATE = '12-21', WB_BUILD_NO = '2.6.395';
 try{wbPaintVer()}catch(_){}   /* 2.6.60 解析到此处即刷新标题栏版本号 */
 function wbVerPutInline() { return WB_MY_VER; }   /* 发布标记：写回时挂在 doc 顶层 */
 function wbPaintVer(){
@@ -41106,6 +41110,68 @@ function cwInit(){
     h += '</div>';
     box.innerHTML = h;
   }
+  /* vT413 当值灵宠：老师指定优先（长期有效），没有指定时教室桌面按在册顺序每天轮换；
+     只有幼年及以上可当值。云端 locals.kv['wb_pet_duty_v1'] = {version:1,petId:'p_xxx'|'',setAt,by}
+     结构预留 kind 字段，以后「当值灵仙」沿用同一键、同一套桌面窗口。 */
+  var PT_DUTY_KEY = 'wb_pet_duty_v1';
+  function ptDutyLoad() {
+    try { var o = JSON.parse(localStorage.getItem(PT_DUTY_KEY) || '{}'); return (o && typeof o === 'object' && !Array.isArray(o)) ? o : {} } catch (e) { return {} }
+  }
+  function ptDutySave(o) {
+    o.version = 1; o.kind = 'pet'; o.setAt = Date.now(); o.by = 'teacher';
+    try { localStorage.setItem(PT_DUTY_KEY, JSON.stringify(o)) } catch (e) { toastMsg('⚠️ 本机存储写入失败'); return false }
+    try { wbDirtyTag() } catch (e) {}
+    try { wbPushNow() } catch (e) {}
+    return true;
+  }
+  function ptDutyEligible() {
+    var s = ptGet();
+    return (s.pets || []).filter(function (p) {
+      if (!p || p.deleted || p.graduated) return false;
+      var st = 'teen';
+      try { st = PetCore.stageOf(p.level, p.graduated, ptStageCfg()) } catch (e) {}
+      return st === 'teen' || st === 'adult';
+    });
+  }
+  function ptDutyPick() {
+    var list = ptDutyEligible(); if (!list.length) return null;
+    var id = String(ptDutyLoad().petId || '').trim();
+    var hit = id ? list.filter(function (p) { return String(p.id) === id })[0] : null;
+    if (hit) return { p: hit, byAppoint: true };
+    var d = new Date(), dayNo = Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000);
+    return { p: list[dayNo % list.length], byAppoint: false };
+  }
+  function ptRenderDuty() {
+    var box = document.getElementById('petPanel-duty'); if (!box) return;
+    var list = ptDutyEligible(), cur = ptDutyPick(), appointed = String(ptDutyLoad().petId || '').trim();
+    var h = '<div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin:4px 0 12px">' +
+      '<div class="sub" style="margin:0">🌟 当值灵宠 · 每天一只，用于班级管理。老师指定长期有效；未指定时按在册顺序每天轮换，跨天自动生效。只有幼年及以上可以当值。</div></div>';
+    if (!list.length) { box.innerHTML = h + '<div style="padding:18px;color:#9aa3a0">还没有幼年及以上的灵宠，暂时无法设置当值。</div>'; return; }
+    var stageNameOf = function (p) { try { return PetCore.stageName(PetCore.stageOf(p.level, p.graduated, ptStageCfg())) } catch (e) { return '幼年' } };
+    h += '<div style="display:flex;gap:14px;flex-wrap:wrap;align-items:center;padding:12px 14px;border-radius:12px;background:#fffaf0;border:1px solid #f0dfb6">' +
+      '<div style="font-size:26px">🌟</div>' +
+      '<div><div style="font-size:15px;font-weight:800;color:#7a4a00">' + esc(cur.p.name || '灵宠') + ' · ' + esc(cur.p.studentName || '—') + ' · ' + esc(stageNameOf(cur.p)) + '</div>' +
+      '<div style="font-size:11px;color:#9a7d3e;margin-top:3px">' + (cur.byAppoint ? '老师指定（长期有效）' : '自动轮值（按在册顺序每天换一只）') + '</div></div></div>';
+    h += '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:14px">' +
+      '<select id="ptDutySel" style="min-width:220px;padding:6px 8px;border:1px solid #d8ddd9;border-radius:8px">';
+    list.forEach(function (p) {
+      var sel = (appointed && String(p.id) === appointed) ? ' selected' : '';
+      h += '<option value="' + esc(p.id) + '"' + sel + '>' + esc(p.name || '灵宠') + ' · ' + esc(p.studentName || '—') + ' · ' + esc(stageNameOf(p)) + '</option>';
+    });
+    h += '</select><button class="btn2 primary sm" onclick="ptDutySet()">🌟 设为当值</button>' +
+      '<button class="btn2 sm" onclick="ptDutyAuto()">🔄 恢复自动轮值</button></div>';
+    box.innerHTML = h;
+  }
+  function ptDutySet() {
+    var sel = document.getElementById('ptDutySel');
+    var id = sel ? String(sel.value || '').trim() : '';
+    var list = ptDutyEligible(), p = id ? list.filter(function (x) { return String(x.id) === id })[0] : null;
+    if (!p) { toastMsg('请选择一只幼年或以上的灵宠'); return }
+    if (ptDutySave({ petId: id })) toastMsg('🌟 已指定「' + (p.name || '灵宠') + '」为当值灵宠，桌面约 2~5 秒后生效');
+  }
+  function ptDutyAuto() {
+    if (ptDutySave({ petId: '' })) toastMsg('🔄 已恢复自动轮值，桌面每天按在册顺序换一只');
+  }
   function ptXianUnlock() {
     return ptVerifyOwnerPin('🔓 灵仙守护 · 老师查看', '输入班主任口令，可临时预览全部 112 位灵仙真身（收起或刷新页面即恢复神秘）。').then(function (ok) {
       if (!ok) return;
@@ -41144,7 +41210,7 @@ function cwInit(){
     if (name === 'inc') name = 'grow';   /* vT121 旧页签名兼容 */
     if (name === 'wall') name = 'home';  /* vT122 灵杰墙 → 灵宠家园 */
     if (name === 'cards') name = 'codex';/* vT140 集卡栏目撤掉，抽卡并进启灵图鉴 */
-    ['grow', 'home', 'lingjie', 'xian', 'codex', 'parent', 'sub', 'grad', 'energy', 'admin', 'io'].forEach(function (t) {
+    ['grow', 'home', 'lingjie', 'xian', 'duty', 'codex', 'parent', 'sub', 'grad', 'energy', 'admin', 'io'].forEach(function (t) {
       var b = document.querySelector('#petTabs [data-pt="' + t + '"]'); if (b) b.classList.toggle('active', t === name);
       var p = document.getElementById('petPanel-' + t); if (p) p.style.display = (t === name) ? 'block' : 'none';
     });
@@ -41152,6 +41218,7 @@ function cwInit(){
     else if (name === 'home') ptRenderHome();
     else if (name === 'lingjie') ptRenderLingjie();
     else if (name === 'xian') ptRenderXian();
+    else if (name === 'duty') ptRenderDuty();
     else if (name === 'codex') ptRenderCodex();
     else if (name === 'parent') ptRenderParent();
     else if (name === 'sub') ptRenderSub();
