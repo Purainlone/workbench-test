@@ -3875,6 +3875,8 @@ html[data-theme="xuanzhi"] .thPanel,html[data-theme="yunshui"] .thPanel{border-r
       .xianCard .xpic{aspect-ratio:1/1;background:#fff}
       .xianCard .xpic img{width:100%;height:100%;object-fit:cover;display:block}
       .xianCard .xnm{font-size:12px;color:#6c665c;padding:4px 2px 6px;line-height:1.35;text-align:center;font-family:"STKaiti","KaiTi","Songti SC","SimSun",serif;letter-spacing:.5px}
+      .xianCard.xianOpen{box-shadow:0 0 0 2px #e3b755,0 8px 22px rgba(200,150,40,.28)}
+      .xianCard .xianTag{position:absolute;top:6px;right:6px;z-index:2;background:linear-gradient(180deg,#ffe9a8,#d9a94a);color:#4a2f06;font-size:10px;font-weight:700;padding:2px 7px;border-radius:999px;box-shadow:0 2px 6px rgba(0,0,0,.18);letter-spacing:.5px}
       .xianSeal.big{width:38%;min-width:0;max-width:120px;border-width:1.5px}
       .xianSeal.big span{font-size:46px}
       /* 通用点击放大层（灵杰图鉴 / 灵仙守护共用） */
@@ -25086,9 +25088,9 @@ document.addEventListener('click',function(e){
   if(p.contains(e.target)||(b&&b.contains(e.target)))return;
   p.classList.remove('on');
 });
-var WB_VER_TAG = 'v416';
-var WB_MY_VER = '优化版 vT416 · 寻宝小剧场';
-var WB_BUILD_DATE = '12-21', WB_BUILD_NO = '2.6.398';
+var WB_VER_TAG = 'v417';
+var WB_MY_VER = '优化版 vT417 · 灵宠寻仙';
+var WB_BUILD_DATE = '12-22', WB_BUILD_NO = '2.6.399';
 try{wbPaintVer()}catch(_){}   /* 2.6.60 解析到此处即刷新标题栏版本号 */
 function wbVerPutInline() { return WB_MY_VER; }   /* 发布标记：写回时挂在 doc 顶层 */
 function wbPaintVer(){
@@ -32614,8 +32616,8 @@ function cwInit(){
     ['pet', '🐾 灵宠墙'], ['tt', '📅 今日课表'], ['rank', '🏆 积分榜'],
     ['guard', '🛡️ 班级守护'], ['classic', '📜 今日古诗文'],
     /* vT408 灵宠四玩法开关：关闭后桌面灵宠墙对应入口隐藏 + 主进程拒绝打开；寻宝连家长端入口一起隐藏并拦截 */
-    ['treasure', '🧭 灵宠寻宝'], ['mijing', '🧭 灵宠秘境'], ['petrank', '🏁 灵宠排位'], ['arena', '🥊 灵宠擂台'],
-    /* vT411 灵杰图鉴开关：关闭后桌面入口隐藏 + 主进程拒绝打开（与秘境同一套机制） */
+    ['treasure', '🧭 灵宠寻宝'], ['mijing', '🏔️ 灵宠寻仙'], ['petrank', '🏁 灵宠排位'], ['arena', '🥊 灵宠擂台'],
+    /* vT411 灵杰图鉴开关：关闭后桌面入口隐藏 + 主进程拒绝打开（与灵宠寻仙同一套机制） */
     ['lingjie', '📖 灵杰图鉴']
   ];
   var PLAY_MODS = { treasure: 1, mijing: 1, petrank: 1, arena: 1, lingjie: 1 };
@@ -32633,7 +32635,7 @@ function cwInit(){
       var tip = PLAY_MODS[x[0]] ? ' title="灵宠四玩法：关掉后入口隐藏、强行打开会被拦截"' : '';
       return '<label style="display:flex;align-items:center;gap:6px;font-size:13px;cursor:pointer;padding:3px 2px"' + tip + '>' +
         '<input type="checkbox" ' + (on ? 'checked' : '') + ' onchange="deskModToggle(\'' + x[0] + '\', this.checked)">' + x[1] + '</label>';
-    }).join('') + '<div style="flex-basis:100%;font-size:12px;color:#8a7a5c;margin-top:2px">🧭 灵宠四玩法（寻宝 / 秘境 / 排位 / 擂台）+ 📖 灵杰图鉴（名著人物卡）：勾掉即关闭，教室端 2~5 秒生效；寻宝关闭后家长端入口也会隐藏（家长端需点一次「立即重发快照」同步）。</div>';
+    }).join('') + '<div style="flex-basis:100%;font-size:12px;color:#8a7a5c;margin-top:2px">🏔️ 灵宠四玩法（寻宝 / 寻仙 / 排位 / 擂台）+ 📖 灵杰图鉴（名著人物卡）：勾掉即关闭，教室端 2~5 秒生效；寻宝关闭后家长端入口也会隐藏（家长端需点一次「立即重发快照」同步）。</div>';
   };
   window.deskModToggle = function (k, on) {
     var rec = deskCfgRec() || { id: 'client_cfg' };
@@ -32644,7 +32646,7 @@ function cwInit(){
     ntUpsert('s-desktop', rec); ntChanged(); deskModRender();
     if (PLAY_MODS[k]) {
       toastMsg(on
-        ? ('✅ 已开启「' + (k === 'treasure' ? '灵宠寻宝' : k === 'mijing' ? '灵宠秘境' : k === 'petrank' ? '灵宠排位' : k === 'arena' ? '灵宠擂台' : '灵杰图鉴') + '」（教室端 2~5 秒生效' + (k === 'treasure' ? '；家长端需重发快照后生效' : '') + '）')
+        ? ('✅ 已开启「' + (k === 'treasure' ? '灵宠寻宝' : k === 'mijing' ? '灵宠寻仙' : k === 'petrank' ? '灵宠排位' : k === 'arena' ? '灵宠擂台' : '灵杰图鉴') + '」（教室端 2~5 秒生效' + (k === 'treasure' ? '；家长端需重发快照后生效' : '') + '）')
         : ('🙈 已关闭「' + (k === 'lingjie' ? '灵杰图鉴' : '该玩法') + '」：入口隐藏，桌面端一律拦截' + (k === 'treasure' ? '（家长端需重发快照同步）' : '')));
     } else {
       toastMsg(on ? '✅ 已恢复显示（2~5 秒生效）' : '🙈 已在大屏隐藏该板块（2~5 秒生效）');
@@ -37851,9 +37853,9 @@ function cwInit(){
               '<span class="lbl">每日游戏次数 · 每只</span>' +
               '<span class="lbl">🥊 擂台</span><input class="search" style="width:52px" type="number" min="0" max="999" id="ptRuleGameArena" value="' + (Number(rg.arena) || 0) + '">' +
               '<span class="lbl">🏁 排位</span><input class="search" style="width:52px" type="number" min="0" max="999" id="ptRuleGamePetrank" value="' + (Number(rg.petrank) || 0) + '">' +
-              '<span class="lbl">🧭 秘境</span><input class="search" style="width:52px" type="number" min="0" max="999" id="ptRuleGameMijing" value="' + (Number(rg.mijing) || 0) + '">' +
+              '<span class="lbl" title="灵宠寻仙固定每日一局（不按次数）；此项保留旧玩法次数设置（寻仙不读取）">🏔️ 寻仙</span><input class="search" style="width:52px" type="number" min="0" max="999" id="ptRuleGameMijing" value="' + (Number(rg.mijing) || 0) + '">' +
               '<span class="lbl">💎 寻宝</span><input class="search" style="width:52px" type="number" min="0" max="999" id="ptRuleGameTreasure" value="' + (Number(rg.treasure) || 0) + '">' +
-              '<span class="sctip">每只灵宠每天最多能玩几次，<b>0 = 不限</b>（默认不限）：擂台/排位「开一局」算 1 次，秘境「进一关」算 1 次，寻宝「派一次」算 1 次；按自然日自动重置。擂台/排位输了的灵宠当天虚弱，喂食或隔天才能再战；擂台要幼年及以上、排位和秘境要成年才能玩（奶团子/幼年还不能打）</span></div>';
+              '<span class="sctip">每只灵宠每天最多能玩几次，<b>0 = 不限</b>（默认不限）：擂台/排位「开一局」算 1 次，寻宝「派一次」算 1 次，按自然日自动重置。灵宠寻仙不按次数：固定每日一局，两位同学各出一只成年灵宠，过八境、渡天劫、召唤本命灵仙。擂台/排位输了的灵宠当天虚弱，喂食或隔天才能再战；擂台要幼年及以上，排位和灵宠寻仙要成年才能玩（奶团子/幼年还不能打）</span></div>';
           })() +
           /* 40.1.140 成年皮肤折扣（幼年测试福利皮肤免费，不受影响） */
           '<div class="gpset">' +
@@ -38033,7 +38035,7 @@ function cwInit(){
     function gtxt(n, nm) { return nm + (n > 0 ? ' ' + n + ' 次' : ' 不限'); }
     toastMsg('💾 已保存：每日基础次数 幼普' + r.cnt.teenN + '/幼稀' + r.cnt.teenR + '/成普' + r.cnt.adultN + '/成稀' + r.cnt.adultR +
       ' · 放大每天 ' + (r.zoomMax === 0 ? '不限' : r.zoomMax + ' 次') +
-      ' · 每只每天 擂台' + (r.game.arena || '不限') + '/排位' + (r.game.petrank || '不限') + '/秘境' + (r.game.mijing || '不限') + '/寻宝' + (r.game.treasure || '不限') +
+      ' · 每只每天 擂台' + (r.game.arena || '不限') + '/排位' + (r.game.petrank || '不限') + '/寻仙' + (r.game.mijing || '不限') + '/寻宝' + (r.game.treasure || '不限') +
       (r.testMode ? ' · 🧪测试模式(无限)' : '') + '（推送到教室桌面）');
     ptRenderAdmin();
   }
@@ -41183,23 +41185,48 @@ function cwInit(){
     box.innerHTML = h;
   }
   /* vT411 灵仙守护：112 位灵仙（名称取自《灵宠人格化皮肤设计介绍》的灵仙设定名，不用灵宠名）。
-     网页端只做展示：小图 480x480 webp；默认 7 列一排、全部为素色「封」印卡牌；班主任口令可临时预览真身；点卡片可放大。 */
+     网页端只做展示：小图 480x480 webp；默认 7 列一排，未解封为素色「封」印卡牌；宠物带 xianAt（灵宠寻仙渡劫应召）即亮真身+「已解封」金标；班主任口令可临时预览全部真身；点卡片可放大。 */
   var XIAN_IMG_BASE = 'https://purainlone.github.io/workbench-test/xian_thumb/';
   var XIAN_LIST=[['gp001','执卷智者仙官'],['gp002','祝融式赤甲战神'],['gp003','御风银发仙骑'],['gp004','犬神天将'],['gp005','灵蛇仙姝'],['gp006','双翼虎贲战将'],['gp007','冰雪仙子'],['gp008','狐仙公子（男相）'],['gp009','赤焰虎贲神将'],['gp010','朱霞鹿仙子'],['gp011','四象东方青龙神君'],['gp012','猫耳灵慧少女'],['gp013','月宫月华仙子'],['gp014','时光仙客'],['gp015','沧水仙君（男相）'],['gp016','香道金刚'],['gp017','青丘狐仙仙子'],['gp018','玄武镇岳仙翁'],['gp019','猎风仙将（男相）'],['gp020','龙族贵女'],['gp021','焰尾狐姬'],['gp022','珊瑚仙子'],['gp023','苍蓝龙裔武将'],['gp024','腾蛇仙将（男相）'],['gp025','剑仙猴客'],['gp026','雷部麟君'],['gp027','蛇翼仙姝（女相）'],['gp028','青鸟信使（少年仙官）'],['gp029','金翼狐仙姬'],['gp030','镇山神牛力士'],['gp031','守拙仙翁'],['gp032','财神座前金貔貅财官'],['gp033','四象西方白虎金神'],['gp034','听澜鹿童'],['gp035','彩凤仙子'],['gp036','墨鳞隐士'],['gp037','玄水龟灵少年'],['gp038','化蛟龙君'],['gp039','烈焰凤姬'],['gp040','古铜守门神将'],['gp041','香草仙子'],['gp042','蓝鳞鹿剑士（女相）'],['gp043','玄焰凤皇（男相）'],['gp044','素狐书生（男相）'],['gp045','鹤舞仙子'],['gp046','跃门鲤君（少年）'],['gp047','獬豸御史'],['gp048','毕方火正'],['gp049','月华仙官'],['gp050','北冥鲲主'],['gp051','重明仙侍（女相）'],['gp052','碧螭镇火仙官'],['gp053','甪端使臣'],['gp054','琉光蝶影仙子'],['gp055','竹隐贤士'],['gp056','玉辟邪卫士'],['gp057','星纹豹影女侠'],['gp058','素雪貂仙童（少女）'],['gp059','瑞象宝官'],['gp060','银霜狼主'],['gp061','丰穰仙娥'],['gp062','风行仙童'],['gp063','驳马神将'],['gp064','鹿蜀仙子'],['gp065','神行负重神将'],['gp066','药宫玉兔仙娥'],['gp067','应龙神将'],['gp068','望角仙官'],['gp069','鸣钟仙官'],['gp070','守关神将'],['gp071','桐栖凤雏仙子'],['gp072','月羽仙侍'],['gp073','雀跃鸟仙'],['gp074','夜巡神官'],['gp075','玄鸟报春使'],['gp076','文鳐飞使'],['gp077','横江蟹侠'],['gp078','太平狮官'],['gp079','知天灵鹿仙子'],['gp080','乐神仙子'],['gp081','金蟾宝仙君'],['gp082','松鹤仙长'],['gp083','天狐御风君'],['gp084','碧水麟君'],['gp085','镇水犀将'],['gp086','赤绒仙子'],['gp087','凌云歌仙'],['gp088','织云仙娥'],['gp089','霜原雪客'],['gp090','浴焰猊将'],['gp091','沧海仙姬'],['gp092','御风轻侠'],['gp093','玄墨麟君'],['gp094','烛龙神君'],['gp095','泽雨龙姬'],['gp096','明察仙姝'],['gp097','火羽仙侍'],['gp098','巡天神将'],['gp099','扶摇鹏君'],['gp100','檐上望仙'],['gp101','昆仑神君'],['gp102','漱玉仙子'],['gp103','乘寿仙翁'],['gp104','百声灵使'],['gp105','水泽司雨仙子'],['gp106','重明卫官'],['gp107','凌霄马君'],['gp108','五尾战将'],['gp109','仁泽仙君'],['gp110','雕王猎尊'],['gp111','夔雷神将'],['gp112','鸾仪仙子']];
   var XIAN_PREVIEW = false;
+  /* vT417 灵仙解封：灵宠寻仙渡劫成功后，桌面给宠物写 xianAt / xianBy='xunjian'（随 pets 表同步到云端）；
+     网页读 ptGet().pets 里带 xianAt 的宠物（按 defId 对应 XIAN_LIST），亮出灵仙真身与「已解封」金标；
+     其余仍为「封」卡。老师查看口令仍可预览全部 112 位。 */
+  function ptXianOpenMap() {
+    var m = {};
+    try {
+      (ptGet().pets || []).forEach(function (p) {
+        if (!p || p.deleted || !p.defId || !(Number(p.xianAt) > 0)) return;
+        var k = String(p.defId);
+        if (!m[k] || Number(p.xianAt) > m[k].at) m[k] = { at: Number(p.xianAt), pet: p };
+      });
+    } catch (e) {}
+    return m;
+  }
   function ptRenderXian() {
     var box = document.getElementById('petPanel-xian'); if (!box) return;
+    var openMap = ptXianOpenMap();
+    var openN = Object.keys(openMap).length;
+    var intro = XIAN_PREVIEW
+      ? ('☁️ 灵仙守护 · 老师查看模式：112 位灵仙真身预览（其中已解封 ' + openN + ' 位）')
+      : (openN
+        ? ('☁️ 灵仙守护 · 已解封 ' + openN + ' 位灵仙（灵宠寻仙渡劫成功后应召而来），其余 ' + Math.max(0, XIAN_LIST.length - openN) + ' 位仍在沉睡。')
+        : '☁️ 灵仙守护 · 112 位沉睡的灵仙，等一位有缘的同学在「灵宠寻仙」渡过天劫，才会解封现世。');
     var h = '<div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin:4px 0 12px">' +
-      '<div class="sub" style="margin:0">☁️ 灵仙守护 · 112 位沉睡的灵仙，等一位有缘的同学渡劫成功，才会解封现世。</div>' +
+      '<div class="sub" style="margin:0">' + intro + '</div>' +
       (XIAN_PREVIEW
         ? '<button class="btn2 sm" onclick="ptXianLock()">🔒 收起真身</button>'
         : '<button class="btn2 sm" onclick="ptXianUnlock()">🔑 老师查看</button>') +
       '</div>';
     h += '<div class="xianGrid">';
     XIAN_LIST.forEach(function (x) {
-      if (XIAN_PREVIEW) {
+      var op = openMap[x[0]] || null;
+      if (XIAN_PREVIEW || op) {
         var big = XIAN_IMG_BASE + x[0] + '.webp?v=2';
-        h += '<div class="xianCell xianCard" onclick="ptZoomEl(this)" data-big="' + big + '" data-cap="' + esc(x[1]) + '">' +
+        var who = op ? ((op.pet.studentName || '同学') + ' 的灵宠「' + (op.pet.name || '') + '」') : '';
+        var cap = x[1] + (op ? (' · 已解封（' + who + '）') : '');
+        h += '<div class="xianCell xianCard' + (op ? ' xianOpen' : '') + '" title="' + esc(op ? cap : ('预览 · ' + x[1])) + '" onclick="ptZoomEl(this)" data-big="' + big + '" data-cap="' + esc(cap) + '">' +
+             (op ? '<div class="xianTag">已解封</div>' : '') +
              '<div class="xpic"><img src="' + big + '" alt="' + esc(x[1]) + '" loading="lazy" decoding="async"></div>' +
              '<div class="xnm">' + esc(x[1]) + '</div></div>';
       } else {
@@ -41209,6 +41236,7 @@ function cwInit(){
     h += '</div>';
     box.innerHTML = h;
   }
+
   /* vT413 当值灵宠：老师指定优先（长期有效），没有指定时教室桌面按在册顺序每天轮换；
      只有幼年及以上可当值。云端 locals.kv['wb_pet_duty_v1'] = {version:1,petId:'p_xxx'|'',setAt,by}
      结构预留 kind 字段，以后「当值灵仙」沿用同一键、同一套桌面窗口。 */
