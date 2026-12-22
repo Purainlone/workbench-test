@@ -25088,9 +25088,9 @@ document.addEventListener('click',function(e){
   if(p.contains(e.target)||(b&&b.contains(e.target)))return;
   p.classList.remove('on');
 });
-var WB_VER_TAG = 'v417';
-var WB_MY_VER = '优化版 vT417 · 灵宠寻仙';
-var WB_BUILD_DATE = '12-22', WB_BUILD_NO = '2.6.399';
+var WB_VER_TAG = 'v418';
+var WB_MY_VER = '优化版 vT418 · 灵宠寻仙';
+var WB_BUILD_DATE = '12-22', WB_BUILD_NO = '2.6.400';
 try{wbPaintVer()}catch(_){}   /* 2.6.60 解析到此处即刷新标题栏版本号 */
 function wbVerPutInline() { return WB_MY_VER; }   /* 发布标记：写回时挂在 doc 顶层 */
 function wbPaintVer(){
@@ -32616,7 +32616,7 @@ function cwInit(){
     ['pet', '🐾 灵宠墙'], ['tt', '📅 今日课表'], ['rank', '🏆 积分榜'],
     ['guard', '🛡️ 班级守护'], ['classic', '📜 今日古诗文'],
     /* vT408 灵宠四玩法开关：关闭后桌面灵宠墙对应入口隐藏 + 主进程拒绝打开；寻宝连家长端入口一起隐藏并拦截 */
-    ['treasure', '🧭 灵宠寻宝'], ['mijing', '🏔️ 灵宠寻仙'], ['petrank', '🏁 灵宠排位'], ['arena', '🥊 灵宠擂台'],
+    ['treasure', '🧭 灵宠寻宝'], ['mijing', '🧚 灵宠寻仙'], ['petrank', '🏁 灵宠排位'], ['arena', '🥊 灵宠擂台'],
     /* vT411 灵杰图鉴开关：关闭后桌面入口隐藏 + 主进程拒绝打开（与灵宠寻仙同一套机制） */
     ['lingjie', '📖 灵杰图鉴']
   ];
@@ -32635,7 +32635,7 @@ function cwInit(){
       var tip = PLAY_MODS[x[0]] ? ' title="灵宠四玩法：关掉后入口隐藏、强行打开会被拦截"' : '';
       return '<label style="display:flex;align-items:center;gap:6px;font-size:13px;cursor:pointer;padding:3px 2px"' + tip + '>' +
         '<input type="checkbox" ' + (on ? 'checked' : '') + ' onchange="deskModToggle(\'' + x[0] + '\', this.checked)">' + x[1] + '</label>';
-    }).join('') + '<div style="flex-basis:100%;font-size:12px;color:#8a7a5c;margin-top:2px">🏔️ 灵宠四玩法（寻宝 / 寻仙 / 排位 / 擂台）+ 📖 灵杰图鉴（名著人物卡）：勾掉即关闭，教室端 2~5 秒生效；寻宝关闭后家长端入口也会隐藏（家长端需点一次「立即重发快照」同步）。</div>';
+    }).join('') + '<div style="flex-basis:100%;font-size:12px;color:#8a7a5c;margin-top:2px">🧚 灵宠四玩法（寻宝 / 寻仙 / 排位 / 擂台）+ 📖 灵杰图鉴（名著人物卡）：勾掉即关闭，教室端 2~5 秒生效；寻宝关闭后家长端入口也会隐藏（家长端需点一次「立即重发快照」同步）。</div>';
   };
   window.deskModToggle = function (k, on) {
     var rec = deskCfgRec() || { id: 'client_cfg' };
@@ -37853,7 +37853,7 @@ function cwInit(){
               '<span class="lbl">每日游戏次数 · 每只</span>' +
               '<span class="lbl">🥊 擂台</span><input class="search" style="width:52px" type="number" min="0" max="999" id="ptRuleGameArena" value="' + (Number(rg.arena) || 0) + '">' +
               '<span class="lbl">🏁 排位</span><input class="search" style="width:52px" type="number" min="0" max="999" id="ptRuleGamePetrank" value="' + (Number(rg.petrank) || 0) + '">' +
-              '<span class="lbl" title="灵宠寻仙固定每日一局（不按次数）；此项保留旧玩法次数设置（寻仙不读取）">🏔️ 寻仙</span><input class="search" style="width:52px" type="number" min="0" max="999" id="ptRuleGameMijing" value="' + (Number(rg.mijing) || 0) + '">' +
+              '<span class="lbl" title="灵宠寻仙固定每日一局（不按次数）；此项保留旧玩法次数设置（寻仙不读取）">🧚 寻仙</span><input class="search" style="width:52px" type="number" min="0" max="999" id="ptRuleGameMijing" value="' + (Number(rg.mijing) || 0) + '">' +
               '<span class="lbl">💎 寻宝</span><input class="search" style="width:52px" type="number" min="0" max="999" id="ptRuleGameTreasure" value="' + (Number(rg.treasure) || 0) + '">' +
               '<span class="sctip">每只灵宠每天最多能玩几次，<b>0 = 不限</b>（默认不限）：擂台/排位「开一局」算 1 次，寻宝「派一次」算 1 次，按自然日自动重置。灵宠寻仙不按次数：固定每日一局，两位同学各出一只成年灵宠，过八境、渡天劫、召唤本命灵仙。擂台/排位输了的灵宠当天虚弱，喂食或隔天才能再战；擂台要幼年及以上，排位和灵宠寻仙要成年才能玩（奶团子/幼年还不能打）</span></div>';
           })() +
