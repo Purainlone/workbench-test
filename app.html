@@ -25102,9 +25102,9 @@ document.addEventListener('click',function(e){
   if(p.contains(e.target)||(b&&b.contains(e.target)))return;
   p.classList.remove('on');
 });
-var WB_VER_TAG = 'v421';
-var WB_MY_VER = '优化版 vT421 · 濒危/长眠定稿+封印密码';
-var WB_BUILD_DATE = '12-26', WB_BUILD_NO = '2.6.403';
+var WB_VER_TAG = 'v422';
+var WB_MY_VER = '优化版 vT422 · 饥饿封印续算同步';
+var WB_BUILD_DATE = '12-26', WB_BUILD_NO = '2.6.404';
 try{wbPaintVer()}catch(_){}   /* 2.6.60 解析到此处即刷新标题栏版本号 */
 function wbVerPutInline() { return WB_MY_VER; }   /* 发布标记：写回时挂在 doc 顶层 */
 function wbPaintVer(){
@@ -34717,7 +34717,15 @@ function cwInit(){
   }
   /* 40.1.165 灵宠饥饿 / 封印 / 陪伴 / 复活灵石（与教室桌面 service/petstarve.js 同口径） */
   var PS_SEAL_KEY = 'wb_pet_seal_v1', PS_REVIVE_COST = 5, PS_DAY = 86400000;
-  function psNum(v) { var n = Number(v); return isFinite(n) && n > 0 ? n : 0; }
+  function psNum(v) {
+    /* 40.1.170 / vT422：hatchedAt 真实数据是 'YYYY-MM-DD' 字符串，按本地零点解析，
+       否则 Number()=NaN→0 会回退到频繁刷新的 updatedAt，饥饿制度看起来永远正常。 */
+    if (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v.trim())) {
+      var d = new Date(v.trim() + 'T00:00:00').getTime();
+      return isFinite(d) && d > 0 ? d : 0;
+    }
+    var n = Number(v); return isFinite(n) && n > 0 ? n : 0;
+  }
   function psSealLoad() {
     try { var o = JSON.parse(localStorage.getItem(PS_SEAL_KEY) || '{}'); return (o && typeof o === 'object') ? o : {} } catch (e) { return {} }
   }
@@ -34784,11 +34792,18 @@ function cwInit(){
   function psSealToggleDo(on) {
     var want = !!on, ts = Date.now();
     var s = ptGet(), o = psSealLoad();
+    var sealedAt = psNum(o.at);
     o.on = want; o.at = ts; o.offAt = want ? 0 : ts; o.by = 'teacher';
     if (!want) {
-      /* 解封：全班计时基准重置为解封时刻，避免刚解封就集体掉进虚弱/濒危 */
+      /* 40.1.170 / vT422 解封：只把封印时长平移回原有计时基准（冻结而非清零），
+         与桌面 service/petstarve.js applySeal 同口径，保留封印前已累积的喂养/陪伴天数。 */
+      var shift = Math.max(0, ts - sealedAt);
       (s.pets || []).forEach(function (p) {
-        if (p && !p.deleted) { p.lastFeedAt = ts; p.lastCareAt = ts; p.updatedAt = ts; }
+        if (p && !p.deleted) {
+          if (psNum(p.lastFeedAt)) p.lastFeedAt = psNum(p.lastFeedAt) + shift;
+          if (psNum(p.lastCareAt)) p.lastCareAt = psNum(p.lastCareAt) + shift;
+          p.updatedAt = ts;
+        }
       });
     }
     try { localStorage.setItem(PS_SEAL_KEY, JSON.stringify(o)) } catch (e) {}
