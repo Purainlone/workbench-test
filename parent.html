@@ -32,6 +32,7 @@
     font-size:16px;font-weight:600;letter-spacing:.5px;cursor:pointer}
   .btn:active{opacity:.85}
   .btn[disabled]{background:#b9c9c1}
+  .btn2:disabled{opacity:.5;cursor:not-allowed;background:#eef2ef;color:#93a29a}
   .btn2{display:inline-block;padding:7px 14px;border-radius:10px;border:1px solid var(--line);background:#fff;
     color:var(--g);font-size:13px;font-weight:600;cursor:pointer}
   .btn2:active{background:#eef6f1}
@@ -439,7 +440,7 @@
 
   var GITEE = 'https://gitee.com/api/v5';
   var SNAP = 'wb_parent_snap.json';
-  var PA_PAGE_VER = 'v280';   /* v280：旧灵杰抽卡/展示入口下线（名著人物卡走桌面灵杰图鉴），灵宠功能不变 */
+  var PA_PAGE_VER = 'v281';   /* v281：购买/赠送/半价回收/购买灵力不再被「家长端抽卡」开关误禁用；赠送灵宠改为家长端可选同学直接提交 */
   try { window.PA_PAGE_VER = PA_PAGE_VER; } catch (e) {}
   var K_ACCESS = 'wb_pa_access', K_NAME = 'wb_pa_name', K_CODE = 'wb_pa_code', K_PEND = 'wb_pa_pending';
 
@@ -1240,6 +1241,35 @@
       };
     });
   }
+  /* v281：家长端赠送灵宠（送新宠：赠送方付费、接收方免费；走 giftbuy 提案，老师端自动批准已支持） */
+  function paGiftMenu() {
+    var perm = (ST.snap && ST.snap.parentPerm) || {};
+    var pool = perm.buyPool || [];
+    if (!pool.length) { toast('老师还没发布可赠送灵宠清单，请稍后刷新'); return; }
+    var names = Object.keys((ST.snap && ST.snap.blocks) || {}).filter(function (n) { return n !== ST.name; });
+    if (!names.length) { toast('名单里还没有其他同学可接收'); return; }
+    var inner = '<div style="display:grid;gap:8px">' +
+      '<div style="font-size:12px;color:#76867e">帮「' + esc(ST.name || '') + '」购买一只新宠送给同学：扣孩子的启灵积分，接收方免费（提交后自动入账，无需老师批准）。</div>' +
+      '<label style="font-size:12px;font-weight:700">接收同学：<select id="paGiftTo" style="width:100%;padding:7px 8px;border:1px solid #cfe0d5;border-radius:8px;background:#fff">' +
+      names.map(function (n) { return '<option value="' + esc(n) + '">' + esc(n) + '</option>'; }).join('') + '</select></label>' +
+      '<div style="font-size:12px;font-weight:700">选灵宠：</div>' +
+      '<div style="display:grid;gap:8px;max-height:46vh;overflow:auto">' +
+      pool.map(function (p) {
+        return '<button class="btn2 pa-gift" data-def="' + esc(p.id) + '" style="text-align:left">' + esc(p.name) +
+          ' <small>(' + esc(p.tier) + ')</small> · -' + p.price + ' 分</button>';
+      }).join('') + '</div></div>';
+    var wrap = paEcoShell('🎁 赠送灵宠', inner);
+    Array.prototype.forEach.call(wrap.querySelectorAll('.pa-gift'), function (b) {
+      b.onclick = function () {
+        var def = b.getAttribute('data-def');
+        var item = pool.filter(function (x) { return x.id === def; })[0];
+        var to = (wrap.querySelector('#paGiftTo') || {}).value || '';
+        if (!to) { toast('请选择接收同学'); return; }
+        paEcoClose();
+        submitProposal('giftbuy', item.price, { defId: def, petName: item.name, giftFrom: ST.name, giftTo: to });
+      };
+    });
+  }
   /* 40.1.104 购买灵力：0.5分/2次，家长提交 buyEnergy 提案（老师端即时批准，扣孩子积分+加灵力） */
   function paBuyEnergyMenu() {
     var packs = [
@@ -1279,7 +1309,8 @@
       b.onclick = function () {
         var pid = b.getAttribute('data-pid');
         paEcoClose();
-        submitProposal('recycle', -back, { petId: pid, item: '半价回收' });
+        var rp = pets.filter(function (x) { return x.id === pid; })[0];
+        submitProposal('recycle', -back, { petId: pid, petName: (rp && rp.name) || '灵宠', item: '半价回收' });
       };
     });
   }
@@ -2399,12 +2430,12 @@
         '<button class="btn2" id="btnPet"' + (perm0.draw ? '' : ' disabled') + '>🐾 抽灵宠（-' + petCost + '）</button>' +
         '</div>' +
         '<div class="acts" style="margin-top:8px;flex-wrap:wrap">' +
-        '<button class="btn2" id="btnBuyPet"' + (perm0.draw ? '' : ' disabled') + '>💰 直接购买灵宠</button>' +
-        '<button class="btn2" id="btnGiftPet"' + (perm0.draw ? '' : ' disabled') + '>🎁 赠送灵宠</button>' +
-        '<button class="btn2" id="btnRecyclePet"' + (perm0.draw ? '' : ' disabled') + '>♻️ 半价回收</button>' +
+        '<button class="btn2" id="btnBuyPet">💰 直接购买灵宠</button>' +
+        '<button class="btn2" id="btnGiftPet">🎁 赠送灵宠</button>' +
+        '<button class="btn2" id="btnRecyclePet">♻️ 半价回收</button>' +
         '</div>' +
         '<div class="acts" style="margin-top:8px;flex-wrap:wrap">' +
-        '<button class="btn2" id="btnBuyEnergy"' + (perm0.draw ? '' : ' disabled') + '>⚡ 购买灵力（0.5分/2次）</button>' +
+        '<button class="btn2" id="btnBuyEnergy">⚡ 购买灵力（0.5分/2次）</button>' +
         '</div>' +
         /* vT406 寻宝派宝入口：身份取 ST.name，选哪只宠由家长自己点。vT408 受四玩法开关控制。 */
         (paDeskMod('treasure') ? ('<div class="acts" style="margin-top:8px;flex-wrap:wrap;align-items:center">' +
@@ -2427,9 +2458,9 @@
         '抽灵宠：抽一只成长灵宠（奶团子态）；<b>名下还有未成年灵宠时不能抽</b>，养到成年才能抽下一只。<br>' +
         '喂养：点孩子的灵宠卡 →「🍚 喂食」，米饭 +5 / 胡萝卜 +10 / 肉干 +20 成长值（1 点 = 1 分），攒满自动进化；喂养/互动/放技能会涨<b>亲密度</b>（只涨经验、不扣分）。<br>' +
         '🧭 寻宝：灵宠要养到「<b>幼年</b>」及以上，且<b>亲密度达到 Lv2「熟悉」</b>（30 exp）才能派；不扣积分、不扣灵力。<br>' +
-        (perm0.draw ? '' : '⚠️ 老师关掉了家长端抽卡；') + (perm0.feed ? '' : '⚠️ 老师关掉了家长端喂养；') +
+        (perm0.draw ? '' : '⚠️ 老师关掉了家长端抽卡（不影响直接购买 / 赠送 / 半价回收 / 购买灵力）；') + (perm0.feed ? '' : '⚠️ 老师关掉了家长端喂养；') +
         (perm0.draw || perm0.feed ? '' : '<br>') + chTip +
-        '<br>抽卡 / 喂养 / 买灵力不再设老师批准与每日次数上限；积分不够会当场提示，不会提交无效提案。</div>' + pendText() + '</div>';
+        '<br>抽卡 / 喂养 / 购买 / 赠送 / 回收 / 买灵力不再设老师批准与每日次数上限；积分不够会当场提示，不会提交无效提案。</div>' + pendText() + '</div>';
       h += '</div>';
     }
     /* 成绩 */
@@ -2483,7 +2514,7 @@
     var be = document.getElementById('btnBuyEnergy'); if (be) be.onclick = function () { paBuyEnergyMenu(); };
     var bt = document.getElementById('btnTreasure'); if (bt) bt.onclick = function () { submitTreasure(); };
     var br = document.getElementById('btnRecyclePet'); if (br) br.onclick = function () { paRecycleMenu(); };
-    var bg = document.getElementById('btnGiftPet'); if (bg) bg.onclick = function () { toast('赠送灵宠请在老师工作台「灵宠唤醒 → 🎁 赠送灵宠」里操作（可选接收同学）'); };
+    var bg = document.getElementById('btnGiftPet'); if (bg) bg.onclick = function () { paGiftMenu(); };
     wirePetFun();   /* vT136 灵宠卡互动：捏捏 / 摸摸 / 玩耍 */
     try { window.__paImgWatch() } catch (e) {}   /* vT210 图片看门狗：5秒未加载出图→蛋占位 */
     try { paPetRetry(v); } catch (e) {}          /* vT210 灵宠为空→静默重拉快照（救数据延迟） */
@@ -2845,10 +2876,14 @@
     var actName = (action === 'growdraw') ? '抽一只成长灵宠'
       : (action === 'growfeed') ? ('给「' + (extra.petName || '灵宠') + '」喂一份' + (food ? food.n : '食物'))
       : (action === 'buy') ? ('购买「' + (extra.petName || '灵宠') + '」')
+      : (action === 'giftbuy') ? ('购买「' + (extra.petName || '灵宠') + '」送给 ' + (extra.giftTo || '同学'))
       : (action === 'buyEnergy') ? ('购买灵力 ' + (extra.gain || 2) + ' 次')
       : (action === 'recycle') ? ('半价回收' + (extra.petName || '灵宠'))
         : '抽一张灵杰卡';
-    if (!confirm('帮「' + ST.name + '」' + actName + '，消耗 ' + cost + ' 启灵积分？\n（提交后即时生效，无需老师批准）')) return;
+    var confirmTail = (Number(cost) < 0)
+      ? ('，退回 ' + Math.abs(Number(cost)) + ' 启灵积分？\n（提交后即时生效，无需老师批准）')
+      : ('，消耗 ' + cost + ' 启灵积分？\n（提交后即时生效，无需老师批准）');
+    if (!confirm('帮「' + ST.name + '」' + actName + confirmTail)) return;
     ST.busy = true;
     /* vT260 真即时揭晓：从本生加密块的预抽结果里取这一抽的卡片/灵宠。
        抽卡(action=feed) 用 preDraw.card；抽灵宠(growdraw) 用 preDraw.pet。
@@ -2859,6 +2894,7 @@
       id: 'pq_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
       studentId: ST.name, studentName: ST.name, action: action, item: '',
       petId: extra.petId || '', defId: extra.defId || '', food: extra.food || '',
+      giftFrom: extra.giftFrom || '', giftTo: extra.giftTo || '',
       packs: Number(extra.packs) || 0, energyGain: Number(extra.gain) || 0,   /* 40.1.104 买灵力 */
       pickDefId: pick ? (pick.defId || '') : '', pickBy: pick ? 'preDraw' : '',
       at: Date.now(), atText: ymd(), status: 'pending', by: 'parent-web',
