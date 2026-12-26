@@ -1663,6 +1663,7 @@ html[data-theme="xuanzhi"] .thPanel,html[data-theme="yunshui"] .thPanel{border-r
     <div class="navgrp" id="navPetGrp">启灵</div>
     <button data-s="pet" id="navPetBtn">✨ <span class="lbl">启灵世界</span></button>
     <button data-s="guard" id="navGuardBtn">🛡️ <span class="lbl">班级守护</span><span class="new">新</span></button>
+    <button data-s="hezhang">📸 <span class="lbl">合照工坊</span><span class="new">新</span></button>
 
     <div class="navgrp">教研</div>
 
@@ -2398,6 +2399,17 @@ html[data-theme="xuanzhi"] .thPanel,html[data-theme="yunshui"] .thPanel{border-r
     </div>
     <div class="chartbox"><div id="dtGrid" style="display:flex;gap:6px;flex-wrap:wrap"></div></div>
     <div class="chartbox sub" id="dtSaved" style="margin-top:10px"></div>
+  </section>
+
+  <!-- ============ vT425 合照工坊（📸 老师专属，暂不进家长端） ============ -->
+  <section class="section" id="s-hezhang">
+    <h2>📸 合照工坊 <span style="font-size:13px;font-weight:400;color:#8a5a00;background:#fff4d6;border-radius:8px;padding:2px 10px;vertical-align:middle">老师专属 · 暂不进家长端</span></h2>
+    <div class="sub">给学生和他的灵宠做一张合影纪念照，三步走：<b>① 点「上传照片」选学生的生活照</b>（自动压缩后存进你自己的同步仓库 <code>hezhang_raw/</code>）→ <b>② 在 WorkBuddy 对话里说「生成合照」</b>，AI 按队列逐个把灵宠合成进照片（成品存 <code>hezhang_done/</code>，本页可预览）→ <b>③ 点「🎁 赠送」</b>送给学生。队列状态存在仓库 <code>hezhang_state.json</code>，照片不经过任何第三方，只在你自己的私有仓库里。</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0">
+      <button class="btn2 sm primary" onclick="hzRefresh()">🔄 刷新队列状态</button>
+      <span id="hzStat" style="font-size:12.5px;color:#666"></span>
+    </div>
+    <div class="chartbox"><div id="hzGrid" style="display:flex;flex-direction:column;gap:8px"></div></div>
   </section>
 
   <!-- ============ 拍照登记（贴在作业本上的二维码贴纸） ============ -->
@@ -25102,9 +25114,9 @@ document.addEventListener('click',function(e){
   if(p.contains(e.target)||(b&&b.contains(e.target)))return;
   p.classList.remove('on');
 });
-var WB_VER_TAG = 'v424';
-var WB_MY_VER = '优化版 vT424 · 喂食档位+免费复活';
-var WB_BUILD_DATE = '12-26', WB_BUILD_NO = '2.6.406';
+var WB_VER_TAG = 'v425';
+var WB_MY_VER = '优化版 vT425 · 合照工坊';
+var WB_BUILD_DATE = '12-26', WB_BUILD_NO = '2.6.407';
 try{wbPaintVer()}catch(_){}   /* 2.6.60 解析到此处即刷新标题栏版本号 */
 function wbVerPutInline() { return WB_MY_VER; }   /* 发布标记：写回时挂在 doc 顶层 */
 function wbPaintVer(){
@@ -29418,6 +29430,171 @@ try {
 } catch (e) {}
 
 
+/* ================= vT425 合照工坊（📸 老师专属，暂不进家长端） =================
+   三步流程：① 老师上传学生照片（canvas 压缩 ≤720px JPEG，存 Gitee hezhang_raw/<petId>.jpg）
+            ② WorkBuddy AI 读队列（hezhang_state.json status=pending）→ 逐个生成 →
+               成品（≤800px JPEG）传 hezhang_done/<petId>.jpg 并把状态改 done
+            ③ 老师本页预览成品 → 点「赠送」→ status=gifted（本期只做标记，学生端展示后续再接）
+   存储：全部走老师自己的 Gitee 同步仓库（giteeCfg 复用主通道令牌），不经第三方。 */
+var HZ_RAW = 'hezhang_raw', HZ_DONE = 'hezhang_done', HZ_STATE = 'hezhang_state.json';
+var HZ_STATE_SHA = '';   /* 最近一次读到的 state 文件 sha（写回用） */
+function hzRepo() {
+  var c = giteeCfg();
+  if (!c.owner || !c.repo || !c.token) throw new Error('请先在「云同步」里配置好 Gitee 仓库（合照工坊复用同一仓库与令牌）');
+  return GITEE_API + '/repos/' + encodeURIComponent(c.owner) + '/' + encodeURIComponent(c.repo) + '/contents/';
+}
+function hzQ() { return '?access_token=' + encodeURIComponent(giteeCfg().token); }
+function hzMsg(t) { if (typeof toastMsg === 'function') toastMsg(t); else console.log(t); }
+function hzStateRead() {
+  return fetch(hzRepo() + HZ_STATE + hzQ()).then(function (r) { return r.json(); }).then(function (j) {
+    if (!j || !j.content || !j.sha) { HZ_STATE_SHA = ''; return {}; }   /* 文件不存在 / 空数组怪癖 */
+    HZ_STATE_SHA = j.sha;
+    try { return JSON.parse(b64dUtf(j.content)) || {} } catch (e) { return {} }
+  });
+}
+function hzStateWrite(st) {
+  var body = { access_token: giteeCfg().token, branch: 'master',
+    content: b64eUtf(JSON.stringify(st)), message: '合照工坊：状态更新' };
+  var url = hzRepo() + HZ_STATE;
+  var method = 'POST';
+  if (HZ_STATE_SHA) { method = 'PUT'; body.sha = HZ_STATE_SHA; }
+  return fetch(url, { method: method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+    .then(function (r) { return r.json(); })
+    .then(function (j) {
+      if (j && j.content && j.content.sha) { HZ_STATE_SHA = j.content.sha; return st; }
+      if (j && j.sha) { HZ_STATE_SHA = j.sha; return st; }
+      throw new Error((j && (j.message || j.error)) || '状态写入失败');
+    });
+}
+function hzFileSha(path) {
+  return fetch(hzRepo() + path + hzQ()).then(function (r) { return r.json(); }).then(function (j) {
+    return (j && j.sha) ? j.sha : '';
+  });
+}
+function hzFilePut(path, b64, msg) {
+  return hzFileSha(path).then(function (sha) {
+    var body = { access_token: giteeCfg().token, branch: 'master', content: b64, message: msg };
+    var url = hzRepo() + path, method = 'POST';
+    if (sha) { method = 'PUT'; body.sha = sha; }
+    return fetch(url, { method: method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+      .then(function (r) { return r.json(); })
+      .then(function (j) { if (!(j && (j.content || j.commit))) throw new Error((j && (j.message || j.error)) || '上传失败'); return j; });
+  });
+}
+/* ① 上传学生照片：canvas 压缩到长边 ≤720px 的 JPEG（约 60~150KB，Gitee contents 接口 1MB 之内） */
+function hzUpload(petId) {
+  var inp = document.getElementById('hzFile_' + petId);
+  if (!inp || !inp.files || !inp.files[0]) return;
+  var f = inp.files[0];
+  if (!/^image\//.test(f.type)) { hzMsg('⚠️ 请选图片文件'); return; }
+  var rd = new FileReader();
+  rd.onload = function () {
+    var img = new Image();
+    img.onload = function () {
+      try {
+        var k = Math.min(1, 720 / Math.max(img.width, img.height));
+        var cv = document.createElement('canvas');
+        cv.width = Math.max(1, Math.round(img.width * k)); cv.height = Math.max(1, Math.round(img.height * k));
+        cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+        var b64 = cv.toDataURL('image/jpeg', 0.82).split(',')[1];
+        hzMsg('⏳ 正在上传照片…');
+        var p = hzPetOf(petId) || {};
+        hzFilePut(HZ_RAW + '/' + petId + '.jpg', b64, '合照工坊：上传 ' + (p.studentName || '') + ' 的照片').then(function () {
+          return hzStateRead().then(function (st) {
+            st[petId] = st[petId] || {};
+            st[petId].status = 'pending';
+            st[petId].student = p.studentName || '';
+            st[petId].pet = p.name || '';
+            st[petId].defId = p.defId || '';
+            st[petId].photoTs = Date.now();
+            delete st[petId].doneTs; delete st[petId].giftTs;   /* 换照片重新排队 */
+            return hzStateWrite(st);
+          });
+        }).then(function () { hzMsg('✅ 照片已上传，到 WorkBuddy 对话里说「生成合照」吧'); hzRefresh(); })
+          .catch(function (e) { hzMsg('❌ 上传失败：' + (e && e.message || e)); });
+      } catch (e) { hzMsg('❌ 照片处理失败：' + (e && e.message || e)); }
+    };
+    img.src = rd.target.result;
+  };
+  rd.readAsDataURL(f);
+}
+/* ③ 赠送：只打标记（本期学生端展示后续再接） */
+function hzGift(petId) {
+  var p = hzPetOf(petId) || {};
+  if (!window.confirm('把「' + (p.studentName || '') + ' · ' + (p.name || '') + '」的合影赠送出去？（标记为已赠送，本期暂不推送到学生/家长端）')) return;
+  hzStateRead().then(function (st) {
+    st[petId] = st[petId] || {};
+    st[petId].status = 'gifted';
+    st[petId].giftTs = Date.now();
+    return hzStateWrite(st);
+  }).then(function () { hzMsg('🎁 已赠送'); hzRefresh(); })
+    .catch(function (e) { hzMsg('❌ 操作失败：' + (e && e.message || e)); });
+}
+/* 成品预览：从 Gitee 拉 hezhang_done/<petId>.jpg 转 dataURL 放大显示 */
+function hzView(petId) {
+  hzMsg('⏳ 正在加载成品…');
+  fetch(hzRepo() + HZ_DONE + '/' + petId + '.jpg' + hzQ()).then(function (r) { return r.json(); }).then(function (j) {
+    if (!j || !j.content) throw new Error('成品还没生成（队列状态可能没更新，点「刷新队列状态」试试）');
+    var u = 'data:image/jpeg;base64,' + (j.content || '').replace(/\s/g, '');
+    var old = document.getElementById('hzViewBox'); if (old) old.remove();
+    var box = document.createElement('div');
+    box.id = 'hzViewBox';
+    box.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:9999;display:flex;align-items:center;justify-content:center;padding:20px';
+    box.innerHTML = '<div style="background:#fff;border-radius:14px;padding:12px;max-width:min(92vw,760px);max-height:92vh;overflow:auto;text-align:center">' +
+      '<img src="' + u + '" style="max-width:100%;max-height:78vh;border-radius:8px">' +
+      '<div style="margin-top:10px"><button class="btn2 sm" onclick="document.getElementById(\'hzViewBox\').remove()">关闭</button></div></div>';
+    box.addEventListener('click', function (e) { if (e.target === box) box.remove(); });
+    document.body.appendChild(box);
+  }).catch(function (e) { hzMsg('❌ ' + (e && e.message || e)); });
+}
+function hzPetOf(petId) {
+  try {
+    var arr = (typeof window.ptGet === 'function') ? ((window.ptGet() || {}).pets || []) : [];
+    return arr.filter(function (p) { return p && !p.deleted && p.id === petId; })[0] || null;
+  } catch (e) { return null }
+}
+function hzBadge(stt) {
+  if (!stt) return '<span style="font-size:11px;color:#999;background:#f2f2f2;border-radius:6px;padding:2px 8px">未上传照片</span>';
+  if (stt.status === 'pending') return '<span style="font-size:11px;color:#8a5a00;background:#fff4d6;border-radius:6px;padding:2px 8px">⏳ 待生成（已上传 ' + new Date(stt.photoTs || Date.now()).toLocaleDateString() + '）</span>';
+  if (stt.status === 'done') return '<span style="font-size:11px;color:#166534;background:#dcfce7;border-radius:6px;padding:2px 8px">✅ 已生成（' + new Date(stt.doneTs || Date.now()).toLocaleDateString() + '）</span>';
+  if (stt.status === 'gifted') return '<span style="font-size:11px;color:#9d174d;background:#fce7f3;border-radius:6px;padding:2px 8px">🎁 已赠送</span>';
+  return '';
+}
+function hzRefresh() {
+  var grid = document.getElementById('hzGrid'); if (!grid) return;
+  var pets = ((typeof window.ptGet === 'function') ? ((window.ptGet() || {}).pets || []) : [])
+    .filter(function (p) { return p && !p.deleted; })
+    .sort(function (a, b) { return String(a.studentName || '').localeCompare(String(b.studentName || ''), 'zh'); });
+  if (!pets.length) { grid.innerHTML = '<div class="sub">还没有学生的灵宠（先在「启灵世界」发放灵宠）。</div>'; return; }
+  grid.innerHTML = '<div class="sub" id="hzLoading">⏳ 正在读取队列状态…</div>';
+  hzStateRead().then(function (st) {
+    var nPend = 0, nDone = 0, nGift = 0;
+    var rows = pets.map(function (p) {
+      var stt = st[p.id] || null;
+      if (stt && stt.status === 'pending') nPend++;
+      if (stt && stt.status === 'done') nDone++;
+      if (stt && stt.status === 'gifted') nGift++;
+      var fileBtn = '<label class="btn2 sm" style="cursor:pointer">📷 ' + (stt ? '换照片' : '上传照片') +
+        '<input type="file" accept="image/*" id="hzFile_' + esc(p.id) + '" style="display:none" onchange="hzUpload(\'' + esc(p.id) + '\')"></label>';
+      var actBtn = '';
+      if (stt && stt.status === 'done') actBtn = '<button class="btn2 sm" onclick="hzView(\'' + esc(p.id) + '\')">🖼 查看成品</button>' +
+        '<button class="btn2 sm primary" onclick="hzGift(\'' + esc(p.id) + '\')">🎁 赠送</button>';
+      if (stt && stt.status === 'gifted') actBtn = '<button class="btn2 sm" onclick="hzView(\'' + esc(p.id) + '\')">🖼 查看成品</button>';
+      return '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;border:1px solid var(--line);border-radius:10px;padding:8px 10px">' +
+        '<span style="font-weight:700;font-size:13.5px">' + esc(p.studentName || '?') + '</span>' +
+        '<span style="font-size:12.5px;color:#666">灵宠「' + esc(p.name || '') + '」· ' + esc(String(p.defId || '').replace(/^gp/i, '')) + ' 号</span>' +
+        hzBadge(stt) + fileBtn + actBtn + '</div>';
+    }).join('');
+    var stat = document.getElementById('hzStat');
+    if (stat) stat.textContent = '待生成 ' + nPend + ' · 已生成待赠送 ' + nDone + ' · 已赠送 ' + nGift;
+    grid.innerHTML = rows || '<div class="sub">队列为空。</div>';
+  }).catch(function (e) {
+    grid.innerHTML = '<div class="sub" style="color:#c0392b">❌ 读取失败：' + esc(String(e && e.message || e)) + '</div>';
+  });
+}
+try { window.hzRefresh = hzRefresh; window.hzUpload = hzUpload; window.hzGift = hzGift; window.hzView = hzView; } catch (e) {}
+
+
 /* ---------- 导航 ---------- */
 document.getElementById('nav').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
@@ -29434,6 +29611,7 @@ document.getElementById('nav').addEventListener('click',e=>{
   if(b.dataset.s==='seat'){try{actShow()}catch(e){console.error('[座位] 渲染失败',e)}}   /* vT123 只有小组活动座位表 */
   if(b.dataset.s==='desk'){try{window.deskModRender()}catch(e){}}
   if(b.dataset.s==='pet'){try{wbPetRender()}catch(e){}}
+  if(b.dataset.s==='hezhang'){try{hzRefresh()}catch(e){console.error('[合照工坊] 渲染失败',e)}}   /* vT425 合照工坊 */
   if(b.dataset.s==='guard'){try{gdRender()}catch(e){console.error('[守护] 渲染失败',e)}}   /* 班级守护 */
   if(b.dataset.s==='comment'){try{cmThemeRender()}catch(e){}try{cmRosterRender()}catch(e){}try{cmResultRender()}catch(e){}}   /* vT14 学生评语 */
   if(b.dataset.s==='works'){try{wkRender()}catch(e){console.error('[作品] 渲染失败',e)}}
