@@ -3357,6 +3357,17 @@ html[data-theme="xuanzhi"] .thPanel,html[data-theme="yunshui"] .thPanel{border-r
       #s-pet .pet-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin-top:10px}
       #s-pet .pet-card{background:#fff;border:1px solid var(--line,#e3e8ee);border-radius:14px;padding:10px;text-align:center;box-shadow:0 2px 8px rgba(0,0,0,.05);transition:transform .18s ease,box-shadow .18s ease}
       #s-pet .pet-card:hover{transform:translateY(-2px);box-shadow:0 6px 16px rgba(0,0,0,.09)}
+      /* 40.1.165 饥饿状态：虚弱 / 濒死灰淡 / 死亡黑白 / 封印冻结 */
+      #s-pet .pet-card{position:relative}
+      #s-pet .pet-card .ps-starve{position:absolute;left:4px;top:4px;z-index:6;font-size:10px;font-weight:700;border-radius:5px;padding:1px 5px;white-space:nowrap}
+      #s-pet .pet-card .ps-starve.weak{color:#fff;background:#c97826}
+      #s-pet .pet-card .ps-starve.dying{color:#fff;background:#7c8790}
+      #s-pet .pet-card .ps-starve.dead{color:#fff;background:#2b2f33}
+      #s-pet .pet-card .ps-starve.sealed{color:#1c5d86;background:#e0f2ff;border:1px solid #a9d6f2}
+      #s-pet .pet-card.psv-dying svg,#s-pet .pet-card.psv-dying img,#s-pet .pet-card.psv-dying video{filter:grayscale(72%) opacity(.78)}
+      #s-pet .pet-card.psv-dead svg,#s-pet .pet-card.psv-dead img,#s-pet .pet-card.psv-dead video{filter:grayscale(100%) contrast(.92)}
+      #s-pet .pet-card .ps-revive{background:#6b4bb5!important;color:#fff!important;border-color:#6b4bb5!important}
+      #psSealBtn.ps-on{background:#3b78a8!important;color:#fff!important;border-color:#3b78a8!important}
       #s-pet .pet-card svg{width:100%;height:120px;display:block}
       #s-pet .pet-nm{font-weight:600;margin-top:4px;font-size:13px}
       #s-pet .pet-own{font-size:11px;color:#76867e;margin:2px 0}
@@ -3850,6 +3861,7 @@ html[data-theme="xuanzhi"] .thPanel,html[data-theme="yunshui"] .thPanel{border-r
       <button class="btn2 sm" data-pt="energy" onclick="ptTab('energy')">⚡ 灵力账本</button>
       <button class="btn2 sm" data-pt="admin" onclick="ptTab('admin')">⚙️ 后台管理</button>
       <button class="btn2 sm" data-pt="io" onclick="ptTab('io')">📦 导入导出</button>
+      <button class="btn2 sm" id="psSealBtn" onclick="psSealToggle(!psSealLoad().on)" title="寒暑假一键封印：冻结全班饥饿计时，期间不会虚弱/濒死/死亡；解封时全班重新计时">❄️ 一键封印</button>
     </div>
     <div id="petPanel-grow" class="pet-panel"></div>
     <div id="petPanel-home" class="pet-panel" style="display:none"></div>
@@ -22992,7 +23004,9 @@ var CLOUD_LOCALS_KEYS = ['seat_base_v1','seat_base_week','seat_data_v1','seat_fi
   /* 40.1.140 灵宠皮肤所有权：locals.kv['wb_pet_skin_v1']（按 petId 存 owned/active/price/revoked；桌面领取/切换/收回共用） */
   'wb_pet_skin_v1',
   /* vT413 当值灵宠：locals.kv['wb_pet_duty_v1']（petId 指定优先，空则桌面按在册顺序每天轮换；结构预留当值灵仙） */
-  'wb_pet_duty_v1'];
+  'wb_pet_duty_v1',
+  /* 40.1.165 寒暑假一键封印：locals.kv['wb_pet_seal_v1']={on,at,offAt,by}，冻结全班饥饿计时 */
+  'wb_pet_seal_v1'];
 /* 读/写本机"电脑侧数据最后同步时间" */
 function cloudLocalsAt(v){
   try{
@@ -25088,9 +25102,9 @@ document.addEventListener('click',function(e){
   if(p.contains(e.target)||(b&&b.contains(e.target)))return;
   p.classList.remove('on');
 });
-var WB_VER_TAG = 'v418';
-var WB_MY_VER = '优化版 vT418 · 灵宠寻仙';
-var WB_BUILD_DATE = '12-22', WB_BUILD_NO = '2.6.400';
+var WB_VER_TAG = 'v419';
+var WB_MY_VER = '优化版 vT419 · 灵宠饥饿与封印';
+var WB_BUILD_DATE = '12-26', WB_BUILD_NO = '2.6.401';
 try{wbPaintVer()}catch(_){}   /* 2.6.60 解析到此处即刷新标题栏版本号 */
 function wbVerPutInline() { return WB_MY_VER; }   /* 发布标记：写回时挂在 doc 顶层 */
 function wbPaintVer(){
@@ -34701,6 +34715,86 @@ function cwInit(){
       }, 1200);
     } catch (e) {}
   }
+  /* 40.1.165 灵宠饥饿 / 封印 / 陪伴 / 复活灵石（与教室桌面 service/petstarve.js 同口径） */
+  var PS_SEAL_KEY = 'wb_pet_seal_v1', PS_REVIVE_COST = 5, PS_DAY = 86400000;
+  function psNum(v) { var n = Number(v); return isFinite(n) && n > 0 ? n : 0; }
+  function psSealLoad() {
+    try { var o = JSON.parse(localStorage.getItem(PS_SEAL_KEY) || '{}'); return (o && typeof o === 'object') ? o : {} } catch (e) { return {} }
+  }
+  function psStageOf(p) {
+    try { return PetCore.stageOf(p.level, p.graduated, ptStageCfg()); } catch (e) { return p.level >= 6 ? 'adult' : 'teen' }
+  }
+  function psIsLingjie(p) {
+    if (!p) return false;
+    var o = String(p.origin || '');
+    return o === 'codex' || !!(p.img && /^codeximg\//i.test(String(p.img))) || !!(p.defId && /^cx/i.test(String(p.defId)));
+  }
+  function psStateOf(p, now) {
+    var t = now || Date.now();
+    if (!p || p.deleted || p.graduated || psIsLingjie(p)) return 'immune';
+    if (psSealLoad().on) return 'sealed';
+    var st = psStageOf(p);
+    if (st === 'grad' || st === 'egg') return 'immune';
+    var base = st === 'adult'
+      ? (psNum(p.lastCareAt) || psNum(p.hatchedAt) || psNum(p.updatedAt))
+      : (psNum(p.lastFeedAt) || psNum(p.hatchedAt) || psNum(p.updatedAt));
+    if (!base) return 'normal';
+    var days = Math.max(0, (t - base) / PS_DAY);
+    if (days >= 30) return 'dead';
+    if (days >= 20) return 'dying';
+    if (days >= 10) return 'weak';
+    return 'normal';
+  }
+  function psSealToggle(on) {
+    var want = !!on, ts = Date.now();
+    var s = ptGet(), o = psSealLoad();
+    o.on = want; o.at = ts; o.offAt = want ? 0 : ts; o.by = 'teacher';
+    if (!want) {
+      /* 解封：全班计时基准重置为解封时刻，避免刚解封就集体掉进虚弱/濒死 */
+      (s.pets || []).forEach(function (p) {
+        if (p && !p.deleted) { p.lastFeedAt = ts; p.lastCareAt = ts; p.updatedAt = ts; }
+      });
+    }
+    try { localStorage.setItem(PS_SEAL_KEY, JSON.stringify(o)) } catch (e) {}
+    ptSave(s);
+    try { wbDirtyTag() } catch (e) {}
+    try { wbPushNow() } catch (e) {}
+    psSealSyncBtn();
+    toastMsg(want ? '❄️ 已封印，全班饥饿计时冻结，不会死亡' : '☀️ 已解除封印，全班计时重新开始');
+  }
+  function psCompanion(id) {
+    var s = ptGet(), ts = Date.now();
+    var p = (s.pets || []).filter(function (x) { return x && x.id === id && !x.deleted; })[0];
+    if (!p) return;
+    if (psStageOf(p) !== 'adult') { toastMsg('只有成年灵宠用陪伴重置计时（幼年请喂食）'); return; }
+    p.lastCareAt = ts; p.updatedAt = ts;
+    ptSave(s);
+    toastMsg('💚 陪伴成功，' + (p.name || '灵宠') + ' 的饥饿计时重新开始');
+  }
+  function psRevive(id) {
+    var s = ptGet(), ts = Date.now();
+    var p = (s.pets || []).filter(function (x) { return x && x.id === id && !x.deleted; })[0];
+    if (!p) return;
+    if (psStateOf(p, ts) !== 'dead') { toastMsg('这只灵宠还没有死亡，无需购买复活灵石'); return; }
+    var who = String(p.studentName || '').trim();
+    if (who) {
+      var af = ptAfford(who, PS_REVIVE_COST);
+      if (!af.ok) { toastMsg(af.msg); return; }
+    }
+    Promise.resolve(ptAddManual(who, '灵宠复活 · 复活灵石', -PS_REVIVE_COST)).then(function () {
+      p.lastFeedAt = ts; p.lastCareAt = ts; p.revivedAt = ts; p.updatedAt = ts;
+      ptSave(s);
+      toastMsg('💎 复活灵石生效，' + (p.name || '灵宠') + ' 已苏醒（扣 5 积分）');
+    }).catch(function () {});
+  }
+  function psSealSyncBtn() {
+    var b = document.getElementById('psSealBtn');
+    if (!b) return;
+    var on = !!psSealLoad().on;
+    b.textContent = on ? '☀️ 解除封印' : '❄️ 一键封印';
+    b.className = on ? 'btn2 sm ps-on' : 'btn2 sm';
+  }
+
   var PET_DB = null;
   PET_DB = ptGet();
 
@@ -35995,7 +36089,19 @@ function cwInit(){
         revokeBtn + ecoBtns +
         (ptAdminUnlocked() ? '<button class="btn2 sm" onclick="ptPetRemove(false,\'' + pet.id + '\')" title="删除这条已发放记录（回收站可恢复）">🗑 删除</button>' : '');
     }
-    return '<div class="pet-card ps-' + stage + (o.grouped ? ' ph-pet' : '') + '" data-id="' + ptEsc(pet.id) + '">' + svg +
+    /* 40.1.165 饥饿状态：10天虚弱 / 20天灰淡濒死 / 30天黑白死亡 / 封印冻结 */
+    var psv = psStateOf(pet, Date.now());
+    var psFlag = '';
+    if (psv === 'weak') psFlag = '<span class="ps-starve weak" title="已 10 天未喂食/陪伴，虚弱">🥀 虚弱</span>';
+    else if (psv === 'dying') psFlag = '<span class="ps-starve dying" title="已 20 天未喂食/陪伴，濒死">🥀 濒死</span>';
+    else if (psv === 'dead') psFlag = '<span class="ps-starve dead" title="已 30 天未喂食/陪伴，死亡（需 5 积分复活灵石）">💀 已死亡</span>';
+    else if (psv === 'sealed') psFlag = '<span class="ps-starve sealed" title="寒暑假封印中，计时冻结，不会死亡">❄️ 封印中</span>';
+    var psReviveBtn = psv === 'dead'
+      ? '<button class="btn2 sm ps-revive" onclick="psRevive(\'' + pet.id + '\')" title="购买复活灵石（5 积分）唤醒">💎 复活</button>' : '';
+    var psCompanionBtn = (!o.grouped && stage === 'adult' && !isCxPic && !isPhoto && psv !== 'dead')
+      ? '<button class="btn2 sm" onclick="psCompanion(\'' + pet.id + '\')" title="陪伴一次，重置饥饿计时">💚 陪伴</button>' : '';
+    acts += psReviveBtn + psCompanionBtn;
+    return '<div class="pet-card ps-' + stage + ' psv-' + psv + (o.grouped ? ' ph-pet' : '') + '" data-id="' + ptEsc(pet.id) + '">' + psFlag + svg +
       /* vT243 品级分两套：灵宠是 普通/稀有/传说；灵杰（图鉴卡）是 普通/隐藏/典藏。
          以前图鉴卡照搬 pet.rarity，于是「隐藏款」的绿髯青龙将顶着「普通」标签。 */
       '<div class="pet-nm">' + ptEsc(pet.name) + ' <span class="pet-rare r-' + ptRarClass(isCxPic ? (pet.tier || '普通') : pet.rarity) + '">' +
@@ -38245,7 +38351,7 @@ function cwInit(){
     var a = document.getElementById('petPQn'); if (a) a.textContent = n1 ? (' ' + n1) : '';
     var b = document.getElementById('petSUBn'); if (b) b.textContent = n2 ? (' ' + n2) : '';
   }
-  function ptRenderAll() { ptRenderIncubator(); ptRenderHome(); ptRenderCodex(); ptRenderParent(); ptRenderSub(); ptRenderGrad(); ptRenderEnergy(); ptRenderAdmin(); ptRenderIO(); }
+  function ptRenderAll() { ptRenderIncubator(); ptRenderHome(); ptRenderCodex(); ptRenderParent(); ptRenderSub(); ptRenderGrad(); ptRenderEnergy(); ptRenderAdmin(); ptRenderIO(); try { psSealSyncBtn(); } catch (e) {} }
 
   /* ---------------- 行为 ---------------- */
   function ptHatch(studentName, poolId) {
@@ -38459,6 +38565,13 @@ function cwInit(){
   window.ptPanelsAll = ptPanelsAll;
   window.ptPanelsSave = ptPanelsSave;
   window.ptTouch = ptTouch;
+  /* 40.1.165 饥饿/封印/陪伴/复活灵石 */
+  window.psSealLoad = psSealLoad;
+  window.psSealToggle = psSealToggle;
+  window.psSealSyncBtn = psSealSyncBtn;
+  window.psCompanion = psCompanion;
+  window.psRevive = psRevive;
+  window.psStateOf = psStateOf;
   window.ptRecycleHalf = function (id) { return ptPetRecycleHalf(id); };
   window.ptBuyPet = function () { return ptBuyOpen(); };
   window.ptGiftPet = function () { return ptGiftOpen(); };
