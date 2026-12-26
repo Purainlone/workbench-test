@@ -25102,9 +25102,9 @@ document.addEventListener('click',function(e){
   if(p.contains(e.target)||(b&&b.contains(e.target)))return;
   p.classList.remove('on');
 });
-var WB_VER_TAG = 'v423';
-var WB_MY_VER = '优化版 vT423 · 休眠文案定稿';
-var WB_BUILD_DATE = '12-26', WB_BUILD_NO = '2.6.405';
+var WB_VER_TAG = 'v424';
+var WB_MY_VER = '优化版 vT424 · 喂食档位+免费复活';
+var WB_BUILD_DATE = '12-26', WB_BUILD_NO = '2.6.406';
 try{wbPaintVer()}catch(_){}   /* 2.6.60 解析到此处即刷新标题栏版本号 */
 function wbVerPutInline() { return WB_MY_VER; }   /* 发布标记：写回时挂在 doc 顶层 */
 function wbPaintVer(){
@@ -34717,6 +34717,9 @@ function cwInit(){
   }
   /* 40.1.165 灵宠饥饿 / 封印 / 陪伴 / 复活灵石（与教室桌面 service/petstarve.js 同口径） */
   var PS_SEAL_KEY = 'wb_pet_seal_v1', PS_REVIVE_COST = 5, PS_DAY = 86400000;
+  /* 40.1.171 老师定稿喂食档位：5 分管 1 周、10 分管 2 周、20 分管 1 个月（与桌面 petstarve.FEED_TIERS 同口径） */
+  var PS_SATIATE_DAYS = { 5: 7, 10: 14, 20: 30 };
+  function psSatLabel(v) { var d = PS_SATIATE_DAYS[v] || 0; return d >= 30 ? '管 1 个月' : (d >= 14 ? '管 2 周' : (d >= 7 ? '管 1 周' : '')); }
   function psNum(v) {
     /* 40.1.170 / vT422：hatchedAt 真实数据是 'YYYY-MM-DD' 字符串，按本地零点解析，
        否则 Number()=NaN→0 会回退到频繁刷新的 updatedAt，饥饿制度看起来永远正常。 */
@@ -34743,6 +34746,15 @@ function cwInit(){
     if (psSealLoad().on) return 'sealed';
     var st = psStageOf(p);
     if (st === 'grad' || st === 'egg') return 'immune';
+    /* 40.1.171 积分档位喂食：feedUntil 内饱腹；超过后 0~10 天虚弱、10~20 濒危、20+ 休眠 */
+    var _fu = psNum(p.feedUntil);
+    if (_fu > 0) {
+      var _past = (t - _fu) / PS_DAY;
+      if (_past < 0) return 'normal';
+      if (_past >= 20) return 'dead';
+      if (_past >= 10) return 'dying';
+      return 'weak';
+    }
     var base = st === 'adult'
       ? (psNum(p.lastCareAt) || psNum(p.hatchedAt) || psNum(p.updatedAt))
       : (psNum(p.lastFeedAt) || psNum(p.hatchedAt) || psNum(p.updatedAt));
@@ -34802,6 +34814,7 @@ function cwInit(){
         if (p && !p.deleted) {
           if (psNum(p.lastFeedAt)) p.lastFeedAt = psNum(p.lastFeedAt) + shift;
           if (psNum(p.lastCareAt)) p.lastCareAt = psNum(p.lastCareAt) + shift;
+          if (psNum(p.feedUntil)) p.feedUntil = psNum(p.feedUntil) + shift;
           p.updatedAt = ts;
         }
       });
@@ -34819,6 +34832,8 @@ function cwInit(){
     if (!p) return;
     if (psStageOf(p) !== 'adult') { toastMsg('只有成年灵宠用陪伴重置计时（幼年请喂食）'); return; }
     p.lastCareAt = ts; p.updatedAt = ts;
+    /* 40.1.171 新档位喂过的灵宠（有 feedUntil）：陪伴改为把饱腹期延长一周 */
+    if (psNum(p.feedUntil) > 0) { p.feedUntil = Math.max(ts, psNum(p.feedUntil)) + 7 * PS_DAY; p.feedTierDays = 7; }
     ptSave(s);
     toastMsg('💚 陪伴成功，' + (p.name || '灵宠') + ' 的饥饿计时重新开始');
   }
@@ -34826,17 +34841,28 @@ function cwInit(){
     var s = ptGet(), ts = Date.now();
     var p = (s.pets || []).filter(function (x) { return x && x.id === id && !x.deleted; })[0];
     if (!p) return;
-    if (psStateOf(p, ts) !== 'dead') { toastMsg('这只灵宠并未休眠，无需购买复活灵石'); return; }
+    if (psStateOf(p, ts) !== 'dead') { toastMsg('这只灵宠并未休眠，无需复活灵石'); return; }
+    /* 40.1.171 老师定稿：每只灵宠首次复活免费；之后老师赠送（不扣分）或扣 5 积分购买，都附一周饱腹期 */
     var who = String(p.studentName || '').trim();
-    if (who) {
-      var af = ptAfford(who, PS_REVIVE_COST);
-      if (!af.ok) { toastMsg(af.msg); return; }
-    }
-    Promise.resolve(ptAddManual(who, '灵宠复活 · 复活灵石', -PS_REVIVE_COST)).then(function () {
+    var kind = (!p.freeReviveUsed) ? 'free'
+      : (window.confirm('「' + (p.name || '灵宠') + '」的免费复活机会已用过。\n\n确定＝老师赠送复活灵石免费唤醒（不扣积分）\n取消＝扣 ' + (who || '学生') + ' 5 积分购买') ? 'gift' : 'paid');
+    var cost = kind === 'paid' ? PS_REVIVE_COST : 0;
+    var go = function () {
       p.lastFeedAt = ts; p.lastCareAt = ts; p.revivedAt = ts; p.updatedAt = ts;
+      p.feedUntil = ts + 7 * PS_DAY; p.feedTierDays = 7;
+      if (kind === 'free') p.freeReviveUsed = true;
+      else if (kind === 'gift') { p.reviveSource = 'teacher_gift'; p.giftReviveAt = ts; }
       ptSave(s);
-      toastMsg('💎 复活灵石生效，' + (p.name || '灵宠') + ' 已苏醒（扣 5 积分）');
-    }).catch(function () {});
+      toastMsg(kind === 'free' ? ('🌟 ' + (p.name || '灵宠') + ' 已苏醒（每只灵宠首次复活免费，附一周饱腹期）')
+        : kind === 'gift' ? ('🎁 老师赠送复活灵石，' + (p.name || '灵宠') + ' 已苏醒（不扣积分）')
+        : ('💎 复活灵石生效，' + (p.name || '灵宠') + ' 已苏醒（扣 5 积分，附一周饱腹期）'));
+    };
+    if (cost > 0 && who) {
+      var af2 = ptAfford(who, cost);
+      if (!af2.ok) { toastMsg(af2.msg); return; }
+      return Promise.resolve(ptAddManual(who, '灵宠复活 · 复活灵石', -cost)).then(go).catch(function () {});
+    }
+    go();
   }
   function psSealSyncBtn() {
     var b = document.getElementById('psSealBtn');
@@ -36145,10 +36171,10 @@ function cwInit(){
     var psFlag = '';
     if (psv === 'weak') psFlag = '<span class="ps-starve weak" title="已 10 天未喂食/陪伴，虚弱">🥀 虚弱</span>';
     else if (psv === 'dying') psFlag = '<span class="ps-starve dying" title="已 20 天未喂食/陪伴，濒危（喂养或陪伴可恢复）">🥀 濒危</span>';
-    else if (psv === 'dead') psFlag = '<span class="ps-starve dead" title="已 30 天未喂食/陪伴，休眠（图鉴黑白，可 5 积分「复活灵石」唤醒）">💤 休眠</span>';
+    else if (psv === 'dead') psFlag = '<span class="ps-starve dead" title="饱腹期过后长期未喂食/陪伴，休眠（图鉴黑白，可复活：每只首次免费 / 老师赠送 / 5 积分）">💤 休眠</span>';
     else if (psv === 'sealed') psFlag = '<span class="ps-starve sealed" title="寒暑假封印中，计时冻结，不会沉睡">❄️ 封印中</span>';
     var psReviveBtn = psv === 'dead'
-      ? '<button class="btn2 sm ps-revive" onclick="psRevive(\'' + pet.id + '\')" title="购买复活灵石（5 积分）唤醒">💎 复活</button>' : '';
+      ? '<button class="btn2 sm ps-revive" onclick="psRevive(\'' + pet.id + '\')" title="唤醒灵宠：每只灵宠首次免费；之后老师赠送或扣 5 积分购买">💎 复活</button>' : '';
     var psCompanionBtn = (!o.grouped && stage === 'adult' && !isCxPic && !isPhoto && psv !== 'dead')
       ? '<button class="btn2 sm" onclick="psCompanion(\'' + pet.id + '\')" title="陪伴一次，重置饥饿计时">💚 陪伴</button>' : '';
     acts += psReviveBtn + psCompanionBtn;
@@ -39190,7 +39216,7 @@ function cwInit(){
       return '<button class="pt-foodbtn' + (can ? '' : ' off') + '"' + (can ? '' : ' disabled') +
         ' onclick="ptPetFeed(\'' + pet.id + '\',\'' + f.k + '\')" title="' + ptEsc(f.d) + '">' +
         '<span class="fe">' + f.e + '</span><span class="fn">' + ptEsc(f.n) + '</span>' +
-        '<span class="fv">+' + give + ' 成长值</span><span class="fp">-' + give + ' 分</span></button>';
+        '<span class="fv">+' + give + ' 成长值</span><span class="fp">-' + give + ' 分 · ' + psSatLabel(f.v) + '</span></button>';
     }).join('');
     var ov = document.getElementById('ptFoodOv');
     if (!ov) {
@@ -39203,8 +39229,8 @@ function cwInit(){
       '<div class="pt-foodhd"><b>🍚 喂养「' + ptEsc(pet.name) + '」</b>' +
         '<span>' + ptEsc(pet.studentName) + ' · 成长值 ' + gs.have + '/' + gs.need + '</span></div>' +
       '<div class="pt-foodlist">' + btns + '</div>' +
-      '<div class="pt-foodtip">一份食物 = 相应成长值（1 点 = 1 分）。攒满 ' + gs.need +
-        ' 点就会自动进化；' + ptEsc(pet.studentName) + ' 现在有 ' + pts + ' 分。</div>' +
+      '<div class="pt-foodtip">一份食物 = 相应成长值（1 点 = 1 分），档位越大饱腹期越长：米饭管 1 周、胡萝卜管 2 周、肉干管 1 个月。攒满 ' + gs.need +
+        ' 点自动进化；' + ptEsc(pet.studentName) + ' 现在有 ' + pts + ' 分。</div>' +
       '<button class="btn2" onclick="ptFoodClose()">取消</button></div>';
     ov.style.display = 'flex';
     return ov;
@@ -39239,6 +39265,9 @@ function cwInit(){
       pet.growExp = (Number(pet.growExp) || 0) + cost;
       pet.lastFeedCost = cost;   /* vT203 升级标注：每喂养 5 积分显示 1 天（桌面大屏按此显示） */
       pet.lastFeedAt = Date.now();
+      /* 40.1.171 喂食档位：米饭 5 分管 1 周、胡萝卜 10 分管 2 周、肉干 20 分管 1 个月（可叠加续时） */
+      pet.feedUntil = Math.max(Date.now(), psNum(pet.feedUntil)) + (PS_SATIATE_DAYS[food.v] || 0) * PS_DAY;
+      pet.feedTierDays = PS_SATIATE_DAYS[food.v] || 0;
       pet.hunger = Math.min(100, (Number(pet.hunger) || 80) + 6);
       pet.mood = Math.min(100, (Number(pet.mood) || 90) + 2);
       pet.feedN = (Number(pet.feedN) || 0) + 1;
@@ -39974,6 +40003,9 @@ function cwInit(){
         pet2.growExp = (Number(pet2.growExp) || 0) + plan.cost;
         pet2.lastFeedCost = plan.cost;   /* vT203 升级标注：每喂养 5 积分显示 1 天（桌面大屏按此显示） */
         pet2.lastFeedAt = Date.now();
+        /* 40.1.171 喂食档位（家长喂养同口径） */
+        pet2.feedUntil = Math.max(Date.now(), psNum(pet2.feedUntil)) + (PS_SATIATE_DAYS[plan.food.v] || 0) * PS_DAY;
+        pet2.feedTierDays = PS_SATIATE_DAYS[plan.food.v] || 0;
         pet2.hunger = Math.min(100, (Number(pet2.hunger) || 80) + 6);
         pet2.mood = Math.min(100, (Number(pet2.mood) || 90) + 2);
         pet2.feedN = (Number(pet2.feedN) || 0) + 1;
