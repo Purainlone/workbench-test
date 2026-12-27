@@ -25114,9 +25114,9 @@ document.addEventListener('click',function(e){
   if(p.contains(e.target)||(b&&b.contains(e.target)))return;
   p.classList.remove('on');
 });
-var WB_VER_TAG = 'v425';
-var WB_MY_VER = '优化版 vT425 · 合照工坊';
-var WB_BUILD_DATE = '12-26', WB_BUILD_NO = '2.6.407';
+var WB_VER_TAG = 'v426';
+var WB_MY_VER = '优化版 vT426 · 当值周末沿用周五';
+var WB_BUILD_DATE = '12-27', WB_BUILD_NO = '2.6.408';
 try{wbPaintVer()}catch(_){}   /* 2.6.60 解析到此处即刷新标题栏版本号 */
 function wbVerPutInline() { return WB_MY_VER; }   /* 发布标记：写回时挂在 doc 顶层 */
 function wbPaintVer(){
@@ -41649,7 +41649,7 @@ function cwInit(){
     var box = document.getElementById('petPanel-duty'); if (!box) return;
     var list = ptDutyEligible(), cur = ptDutyPick(), appointed = String(ptDutyLoad().petId || '').trim();
     var h = '<div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin:4px 0 12px">' +
-      '<div class="sub" style="margin:0">🌟 当值灵宠 · 每天一只，用于班级管理。老师指定长期有效；未指定时按在册顺序每天轮换，跨天自动生效。只有幼年及以上可以当值。</div></div>';
+      '<div class="sub" style="margin:0">🌟 当值灵宠 · 每天一只，用于班级管理。老师指定长期有效；未指定时按在册顺序每天轮换，周末沿用周五（周末不换，周一照常轮换）。只有幼年及以上可以当值。</div></div>';
     if (!list.length) { box.innerHTML = h + '<div style="padding:18px;color:#9aa3a0">还没有幼年及以上的灵宠，暂时无法设置当值。</div>'; return; }
     var stageNameOf = function (p) { try { return PetCore.stageName(PetCore.stageOf(p.level, p.graduated, ptStageCfg())) } catch (e) { return '幼年' } };
     h += '<div style="display:flex;gap:14px;flex-wrap:wrap;align-items:center;padding:12px 14px;border-radius:12px;background:#fffaf0;border:1px solid #f0dfb6">' +
