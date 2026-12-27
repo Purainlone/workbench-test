@@ -23018,7 +23018,10 @@ var CLOUD_LOCALS_KEYS = ['seat_base_v1','seat_base_week','seat_data_v1','seat_fi
   /* vT413 当值灵宠：locals.kv['wb_pet_duty_v1']（petId 指定优先，空则桌面按在册顺序每天轮换；结构预留当值灵仙） */
   'wb_pet_duty_v1',
   /* 40.1.165 寒暑假一键封印：locals.kv['wb_pet_seal_v1']={on,at,offAt,by}，冻结全班饥饿计时 */
-  'wb_pet_seal_v1'];
+  'wb_pet_seal_v1',
+  /* 40.1.178 指定灵仙：locals.kv['wb_xian_duty_v1']={version:1,no:'016',name:'狻猊',xianName:'香道金刚',setAt,by}
+     灵仙召唤上线前，老师网页端指定播报进退场灵仙；桌面按「NNN 名 灵仙（开场|收尾）.mp4」取素材，缺素材回落执卷仙官 */
+  'wb_xian_duty_v1'];
 /* 读/写本机"电脑侧数据最后同步时间" */
 function cloudLocalsAt(v){
   try{
@@ -25114,9 +25117,9 @@ document.addEventListener('click',function(e){
   if(p.contains(e.target)||(b&&b.contains(e.target)))return;
   p.classList.remove('on');
 });
-var WB_VER_TAG = 'v426';
-var WB_MY_VER = '优化版 vT426 · 当值周末沿用周五';
-var WB_BUILD_DATE = '12-27', WB_BUILD_NO = '2.6.408';
+var WB_VER_TAG = 'v427';
+var WB_MY_VER = '优化版 vT427 · 指定灵仙';
+var WB_BUILD_DATE = '12-27', WB_BUILD_NO = '2.6.409';
 try{wbPaintVer()}catch(_){}   /* 2.6.60 解析到此处即刷新标题栏版本号 */
 function wbVerPutInline() { return WB_MY_VER; }   /* 发布标记：写回时挂在 doc 顶层 */
 function wbPaintVer(){
@@ -41664,6 +41667,21 @@ function cwInit(){
     });
     h += '</select><button class="btn2 primary sm" onclick="ptDutySet()">🌟 设为当值</button>' +
       '<button class="btn2 sm" onclick="ptDutyAuto()">🔄 恢复自动轮值</button></div>';
+    /* vT427 指定灵仙：进退场形象由老师网页端指定，桌面素材随指定切换 */
+    var xd = ptXianDutyLoad();
+    var xdCur = xd ? ('「' + esc(xd.no + ' ' + xd.name) + '」' + (xd.xianName ? '（' + esc(xd.xianName) + '）' : ''))
+                   : '未指定（桌面默认执卷仙官 · 白泽）';
+    h += '<div style="margin-top:18px;padding:12px 14px;border-radius:12px;background:#f5f7ff;border:1px solid #c9d4f0">' +
+      '<div style="font-size:15px;font-weight:800;color:#1e3a8a">🏯 指定灵仙 · 播报进退场形象</div>' +
+      '<div class="sub" style="margin:4px 0 10px">灵仙召唤出来之前，由老师指定一位灵仙担任播报进退场形象，进出场时下方署名「仙官名（守护：当值灵宠主人）」。桌面约 2~5 秒后生效；该灵仙的进退场视频素材还没生成时，桌面自动回落执卷仙官（白泽）。</div>' +
+      '<div style="font-size:12px;color:#3b5b9e;margin-bottom:8px">当前指定：' + xdCur + '</div>' +
+      '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">' +
+      '<select id="ptXianDutySel" style="min-width:220px;padding:6px 8px;border:1px solid #d8ddd9;border-radius:8px">';
+    XIAN_RACE.forEach(function (x) {
+      h += '<option value="' + x[0] + '"' + (xd && xd.no === x[0] ? ' selected' : '') + '>' + x[0] + ' ' + esc(x[1]) + '</option>';
+    });
+    h += '</select><button class="btn2 primary sm" onclick="ptXianDutySet()">🏯 指定这位灵仙</button>' +
+      '<button class="btn2 sm" onclick="ptXianDutyReset()">↩️ 恢复执卷仙官</button></div></div>';
     box.innerHTML = h;
   }
   function ptDutySet() {
@@ -41675,6 +41693,50 @@ function cwInit(){
   }
   function ptDutyAuto() {
     if (ptDutySave({ petId: '' })) toastMsg('🔄 已恢复自动轮值，桌面每天按在册顺序换一只');
+  }
+  /* vT427 指定灵仙（老师口径：灵仙召唤出来之前，由老师在网页端指定进退场灵仙）。
+     locals.kv['wb_xian_duty_v1'] = {version:1,no:'016',name:'狻猊',xianName:'香道金刚',setAt,by}
+     no+name 供桌面拼素材文件名「016 狻猊 灵仙（开场|收尾）.mp4」；xianName=仙官名（播报署名用）。
+     未指定/素材缺失时桌面自动回落执卷仙官（001 白泽）。 */
+  var PT_XIAN_DUTY_KEY = 'wb_xian_duty_v1';
+  var XIAN_RACE = [['001','白泽'],['002','火猿'],['003','天马'],['004','天狗'],['005','蛇灵'],['006','飞虎'],['007','冰鹿'],['008','金狐'],
+['009','赤虎'],['010','赤鹿'],['011','青龙'],['012','灵猫'],['013','月兽'],['014','白驹'],['015','水鹿'],['016','狻猊'],
+['017','九尾狐'],['018','玄龟'],['019','赤鬃鹿'],['020','青鳞龙'],['021','抱火狐'],['022','珊瑚鹿'],['023','蓝翼龙'],['024','蛇翼灵'],
+['025','剑猿'],['026','雷麒麟'],['027','蛇翼灵二'],['028','青鸟'],['029','金翼狐'],['030','灰甲牛'],['031','玄牛'],['032','金貔貅'],
+['033','白纹虎'],['034','水鳞鹿'],['035','彩羽凤'],['036','墨绿蛇'],['037','玄龟二'],['038','蛇龙'],['039','火凤'],['040','铜貔貅'],
+['041','薄荷鹿'],['042','蓝鳞鹿'],['043','黑火凤'],['044','白尾狐'],['045','霜羽鹤'],['046','赤金鲤'],['047','墨獬豸'],['048','焰毕方'],
+['049','月金蟾'],['050','沧溟鲲'],['051','重明雀'],['052','碧螭吻'],['053','青甪端'],['054','琉光蝶'],['055','竹隐熊'],['056','玉辟邪'],
+['057','星纹豹'],['058','素雪貂'],['059','云瑞象'],['060','银霜狼'],['061','当康'],['062','耳鼠'],['063','驳马'],['064','鹿蜀'],
+['065','诸犍'],['066','霜毫兔'],['067','应龙'],['068','嘲风'],['069','蒲牢'],['070','椒图'],['071','鹓雏'],['072','白鵺'],
+['073','竦斯'],['074','神鸮'],['075','灵燕'],['076','文鳐'],['077','灵蟹'],['078','貔貅狮'],['079','白泽鹿'],['080','青鸾'],
+['081','金蟾'],['082','玄鹤'],['083','天狐'],['084','水麒麟'],['085','石犀'],['086','赤貉'],['087','云雀'],['088','玄蚕'],
+['089','雪貂'],['090','火猊'],['091','珊瑚鲸'],['092','风狸'],['093','墨麒麟'],['094','烛龙'],['095','应龙'],['096','獬豸'],
+['097','毕方'],['098','英招'],['099','鲲鹏'],['100','螭吻'],['101','陆吾'],['102','夫诸'],['103','乘黄'],['104','讙'],
+['105','蠃鱼'],['106','重明鸟'],['107','天马'],['108','狰'],['109','驺吾'],['110','蛊雕'],['111','夔'],['112','鸾鸟']];
+  function ptXianDutyLoad() {
+    try { var o = JSON.parse(localStorage.getItem(PT_XIAN_DUTY_KEY) || '{}'); return (o && o.no) ? o : null } catch (e) { return null }
+  }
+  function ptXianDutySave(o) {
+    if (o) { o.version = 1; o.setAt = Date.now(); o.by = 'teacher'; }
+    try { localStorage.setItem(PT_XIAN_DUTY_KEY, JSON.stringify(o || '{}')) } catch (e) { toastMsg('⚠️ 本机存储写入失败'); return false }
+    try { wbDirtyTag() } catch (e) {}
+    try { wbPushNow() } catch (e) {}
+    return true;
+  }
+  function ptXianDutySet() {
+    var sel = document.getElementById('ptXianDutySel');
+    var no = sel ? String(sel.value || '').trim() : '';
+    var hit = XIAN_RACE.filter(function (x) { return x[0] === no })[0];
+    if (!hit) { toastMsg('请先选择一位灵仙'); return }
+    var title = '';
+    try {
+      var g = XIAN_LIST.filter(function (x) { return x[0] === 'gp' + no })[0];
+      if (g) title = String(g[1] || '').replace(/（[^）]*）/g, '');
+    } catch (e) {}
+    if (ptXianDutySave({ no: no, name: hit[1], xianName: title })) toastMsg('🏯 已指定「' + no + ' ' + hit[1] + '」担任进退场灵仙，桌面约 2~5 秒后生效');
+  }
+  function ptXianDutyReset() {
+    if (ptXianDutySave(null)) toastMsg('↩️ 已恢复默认：执卷仙官（白泽）进退场');
   }
   function ptXianUnlock() {
     return ptVerifyOwnerPin('🔓 灵仙守护 · 老师查看', '输入班主任口令，可临时预览全部 112 位灵仙真身（收起或刷新页面即恢复神秘）。').then(function (ok) {
