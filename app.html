@@ -25117,9 +25117,9 @@ document.addEventListener('click',function(e){
   if(p.contains(e.target)||(b&&b.contains(e.target)))return;
   p.classList.remove('on');
 });
-var WB_VER_TAG = 'v427';
-var WB_MY_VER = '优化版 vT427 · 指定灵仙';
-var WB_BUILD_DATE = '12-27', WB_BUILD_NO = '2.6.409';
+var WB_VER_TAG = 'v428';
+var WB_MY_VER = '优化版 vT428 · 指定灵仙修复';
+var WB_BUILD_DATE = '12-27', WB_BUILD_NO = '2.6.410';
 try{wbPaintVer()}catch(_){}   /* 2.6.60 解析到此处即刷新标题栏版本号 */
 function wbVerPutInline() { return WB_MY_VER; }   /* 发布标记：写回时挂在 doc 顶层 */
 function wbPaintVer(){
@@ -41738,6 +41738,9 @@ function cwInit(){
   function ptXianDutyReset() {
     if (ptXianDutySave(null)) toastMsg('↩️ 已恢复默认：执卷仙官（白泽）进退场');
   }
+  /* vT428 修复：当值模块在 IIFE 内，onclick 需挂全局（ptDutySet/ptDutyAuto 其实此前也未挂载） */
+  window.ptDutySet = ptDutySet; window.ptDutyAuto = ptDutyAuto;
+  window.ptXianDutySet = ptXianDutySet; window.ptXianDutyReset = ptXianDutyReset;
   function ptXianUnlock() {
     return ptVerifyOwnerPin('🔓 灵仙守护 · 老师查看', '输入班主任口令，可临时预览全部 112 位灵仙真身（收起或刷新页面即恢复神秘）。').then(function (ok) {
       if (!ok) return;
