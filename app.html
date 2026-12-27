@@ -25117,9 +25117,9 @@ document.addEventListener('click',function(e){
   if(p.contains(e.target)||(b&&b.contains(e.target)))return;
   p.classList.remove('on');
 });
-var WB_VER_TAG = 'v429';
-var WB_MY_VER = '优化版 vT429 · 图鉴隐藏名单+播报署名间隔号';
-var WB_BUILD_DATE = '12-27', WB_BUILD_NO = '2.6.411';
+var WB_VER_TAG = 'v430';
+var WB_MY_VER = '优化版 vT430 · 守护口径修正';
+var WB_BUILD_DATE = '12-27', WB_BUILD_NO = '2.6.412';
 try{wbPaintVer()}catch(_){}   /* 2.6.60 解析到此处即刷新标题栏版本号 */
 function wbVerPutInline() { return WB_MY_VER; }   /* 发布标记：写回时挂在 doc 顶层 */
 function wbPaintVer(){
@@ -41673,7 +41673,7 @@ function cwInit(){
                    : '未指定（桌面默认执卷仙官 · 白泽）';
     h += '<div style="margin-top:18px;padding:12px 14px;border-radius:12px;background:#f5f7ff;border:1px solid #c9d4f0">' +
       '<div style="font-size:15px;font-weight:800;color:#1e3a8a">🏯 指定灵仙 · 播报进退场形象</div>' +
-      '<div class="sub" style="margin:4px 0 10px">灵仙召唤出来之前，由老师指定一位灵仙担任播报进退场形象，进出场时下方署名「仙官名（守护·当值灵宠主人）」，播报语音也用该灵仙的声线（男仙官男声、女仙官女声，按沉稳/少年/俏皮等形象分型）。桌面约 2~5 秒后生效；该灵仙的进退场视频素材还没生成时，桌面自动回落执卷仙官（白泽）。</div>' +
+      '<div class="sub" style="margin:4px 0 10px">灵仙召唤出来之前，由老师指定一位灵仙担任播报进退场形象，进出场时下方署名「仙官名（守护·对应灵宠主人）」——灵仙与学生所抽灵宠一一对应（如 71 号鹓雏灵仙的守护就是抽到 71 号的同学），指定执卷仙官（白泽）替班期间不署守护。播报语音也用该灵仙的声线（男仙官男声、女仙官女声，按沉稳/少年/俏皮等形象分型）。桌面约 2~5 秒后生效；该灵仙的进退场视频素材还没生成时，桌面自动回落执卷仙官（白泽）。</div>' +
       '<div style="font-size:12px;color:#3b5b9e;margin-bottom:8px">当前指定：' + xdCur + '</div>' +
       '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">' +
       '<select id="ptXianDutySel" style="min-width:220px;padding:6px 8px;border:1px solid #d8ddd9;border-radius:8px">';
