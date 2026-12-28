@@ -20783,6 +20783,11 @@ function stuBatchOpen(){
   val.id='stuBatchVal';val.type='number';val.step='any';val.placeholder='分值';val.style.width='88px';
   val.style.cssText='width:88px;border:1px solid var(--line);border-radius:8px;padding:7px 9px;font-family:inherit;font-size:13px';
   form.appendChild(val);
+  /* vT432 批量加减分也可选日期（补录往日） */
+  var bDate=document.createElement('input');
+  bDate.id='stuBatchDate';bDate.type='date';bDate.value=ymd(new Date());bDate.title='补录往日可改日期，默认今天';
+  bDate.style.cssText='border:1px solid var(--line);border-radius:8px;padding:7px 9px;font-family:inherit;font-size:13px';
+  form.appendChild(bDate);
   panel.appendChild(form);
   var ops=el('div','rw');
   function btn(txt,fn,cls){
@@ -20803,25 +20808,29 @@ function stuBatchApply(sign){
   var title=(document.getElementById('stuBatchTitle').value||'').trim();
   var raw=Number(document.getElementById('stuBatchVal').value);
   var val=Math.abs(raw)*sign;
+  var dEl=document.getElementById('stuBatchDate');
+  var date=(dEl&&dEl.value||'').trim()||ymd(new Date());
   var names=stuBatchNames();
   if(!names.length){toastMsg('请先在表格第一列勾选学生');return}
   if(!title){toastMsg('请填写奖惩事项');return}
   if(!isFinite(val)||!val){toastMsg('请填写有效分值');return}
   if(Math.abs(val)>100){toastMsg('单次分值不能超过 100');return}
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(date)){toastMsg('请选择有效日期');return}
   if(!dbReady){toastMsg('⚠️ 未连接数据表');return}
-  if(!confirm('确认给 '+names.length+' 人'+(val>0?'加':'扣')+' '+Math.abs(val)+' 分？\n事项：'+title+'\n'+names.join('、'))){return}
-  stuBatchWrite(names,title,val).then(function(ok){
+  if(!confirm('确认给 '+names.length+' 人'+(val>0?'加':'扣')+' '+Math.abs(val)+' 分？\n事项：'+title+'\n日期：'+date+'\n'+names.join('、'))){return}
+  stuBatchWrite(names,title,val,date).then(function(ok){
     if(ok){STU_MULTI_SEL={};renderStu();stuBatchRefresh()}
   });
 }
 /* 与单人 stuAddRw 同一张奖惩流水表 / 同一套 stMarkCreated + loadST + kickSyncAfterScore；
-   只是批量写完后只刷新一次，不逐个弹单人抽屉。 */
-function stuBatchWrite(names,title,val){
-  var gk='batch|'+names.slice().sort().join(',')+'|'+title+'|'+val;
+   只是批量写完后只刷新一次，不逐个弹单人抽屉。vT432 支持指定日期（默认今天）。 */
+function stuBatchWrite(names,title,val,dateOpt){
+  var date=(typeof dateOpt==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(dateOpt.trim()))?dateOpt.trim():ymd(new Date());
+  var gk='batch|'+names.slice().sort().join(',')+'|'+title+'|'+val+'|'+date;
   var now=Date.now();
   if(STU_RW_GUARD[gk]&&(now-STU_RW_GUARD[gk])<3000){toastMsg('⏳ 刚才已经批量加过了，这次重复点击已忽略');return Promise.resolve(false)}
   STU_RW_GUARD[gk]=now;
-  var date=ymd(new Date()),okNames=[],failNames=[];
+  var okNames=[],failNames=[];
   return names.reduce(function(chain,name){
     return chain.then(function(){
       return db.addRecord({databaseId:'2mthbbHsJeABzmnerNt6sK',properties:{
@@ -20870,12 +20879,21 @@ function openStuPanel(name){
   sub.style.cssText='font-size:11px;color:#76867e;line-height:1.7;margin:2px 0 8px;';
   panel.appendChild(sub);
 
-  /* 快捷奖惩 */
+  /* 快捷奖惩（vT432：可选日期，默认今天，补录往日先在这里改日期） */
   panel.appendChild(el('h3',null,'快捷奖惩'));
+  var rwDateRow=el('div','rw');
+  rwDateRow.style.cssText='align-items:center;margin:0 0 8px;font-size:12px;color:#6b7280';
+  rwDateRow.appendChild(el('span',null,'日期'));
+  var rwDateInp=document.createElement('input');
+  rwDateInp.type='date';rwDateInp.id='stuRwDate';rwDateInp.value=ymd(new Date());rwDateInp.title='补录往日加减分可改这里，默认今天';
+  rwDateInp.style.cssText='border:1px solid var(--line);border-radius:8px;padding:5px 8px;font-family:inherit;font-size:12.5px';
+  rwDateRow.appendChild(rwDateInp);
+  rwDateRow.appendChild(el('span',null,'（补录往日可改，默认今天）'));
+  panel.appendChild(rwDateRow);
   var rw=el('div','rw');
   rwItems().forEach(function(it,i){
     var b=el('button',it.v>=0?'add':'sub',it.t+(it.v>=0?' +'+it.v:' '+it.v));
-    b.onclick=function(){stuAddRw(name,it.t,it.v)};
+    b.onclick=function(){stuAddRw(name,it.t,it.v,rwDateInp.value)};
     rw.appendChild(b);
   });
   var custom=el('button',null,'＋ 自定义');
@@ -20885,7 +20903,7 @@ function openStuPanel(name){
     var v=parseFloat(prompt('分值（扣分为负数）','2'));
     if(isNaN(v))return;
     var a=rwItems();a.push({t:t,v:v});rwSave(a);
-    stuAddRw(name,t,v);
+    stuAddRw(name,t,v,rwDateInp.value);
   };
   rw.appendChild(custom);
   panel.appendChild(rw);
@@ -20994,6 +21012,35 @@ function openStuPanel(name){
     li.appendChild(el('span','t',f.t));
     li.appendChild(el('span','v '+(f.v>=0?'pos':'neg'),(f.v>0?'+':'')+f.v));
     if(f.src==='rw'){
+      /* vT432 改日期：本人的奖惩流水可直接改日期（补录/纠错），改完自动秒推云端 */
+      var dt=el('button','x','📅');
+      dt.title='改这条流水的日期';
+      dt.style.marginRight='6px';
+      dt.onclick=function(){
+        var oldD=String(f.d||'').slice(0,10);
+        var nd=prompt('修改这条流水的日期（YYYY-MM-DD）\n'+name+' · '+f.t+' '+(f.v>0?'+':'')+f.v, oldD);
+        if(nd===null)return;
+        nd=String(nd).trim();
+        if(!/^\d{4}-\d{2}-\d{2}$/.test(nd)){toastMsg('⚠️ 日期格式应为 YYYY-MM-DD');return}
+        if(nd===oldD){toastMsg('日期没变');return}
+        if(!dbReady){toastMsg('⚠️ 未连接数据表');return}
+        if(!f.id||!ST_ROWS.some(function(r){return recId(r)===f.id})){toastMsg('⚠️ 这条流水不在本机奖惩表，暂不能改日期');return}
+        var _r0=f.row||null;
+        if(_r0){
+          try{
+            var _ok=stTombKeyOf(fval(_r0,'姓名'),fval(_r0,'奖惩事项'),oldD,parseFloat(fval(_r0,'奖惩分值')));
+            if(_ok){
+              var _m=stCreatedMap();
+              if(_m[_ok]){delete _m[_ok];localStorage.setItem('wb_st_created_v1',JSON.stringify(_m))}
+            }
+            stMarkCreated(fval(_r0,'姓名'),fval(_r0,'奖惩事项'),nd,parseFloat(fval(_r0,'奖惩分值')));
+          }catch(_de){}
+        }
+        db.updateRecord({databaseId:'2mthbbHsJeABzmnerNt6sK',recordId:f.id,properties:{'日期':{date:nd}}}).then(function(){
+          loadST().then(function(){renderStu();openStuPanel(name);toastMsg('✅ 日期已改为 '+nd)});
+        }).catch(function(err){console.error('[奖惩] 改日期失败:',err);toastMsg('⚠️ 没改成功')});
+      };
+      li.appendChild(dt);
       var x=el('button','x','✕');x.title='删除这条奖惩';
       x.onclick=function(){
         if(!confirm('删掉这条奖惩记录？'))return;
@@ -21076,9 +21123,12 @@ var STU_RW_GUARD = {};
 /* vT288：返回值改为 Promise<boolean>（true=真的写进去了）。诵读加分要靠它判断成功与否，
    否则「没连数据表/被防重拦下」也会被当成加成功，按钮被标「已奖」而分数没动，学生再也加不上。
    其余老调用点都忽略返回值，不受影响。 */
-function stuAddRw(name,title,val){
+/* vT432：可选第 4 参 dateOpt（YYYY-MM-DD），用于补录往日加减分；默认今天。
+   防重键把日期一并纳入，避免同人同事项同分值但不同日期被 3 秒防重误拦。 */
+function stuAddRw(name,title,val,dateOpt){
   if(!dbReady){toastMsg('⚠️ 未连接数据表');return Promise.resolve(false)}
-  var _gk = String(name||'')+'|'+String(title||'')+'|'+String(Number(val)||0);
+  var date = (typeof dateOpt==='string' && /^\d{4}-\d{2}-\d{2}$/.test(dateOpt.trim())) ? dateOpt.trim() : ymd(new Date());
+  var _gk = String(name||'')+'|'+String(title||'')+'|'+String(Number(val)||0)+'|'+date;
   var _now = Date.now();
   if(STU_RW_GUARD[_gk] && (_now - STU_RW_GUARD[_gk]) < 3000){
     toastMsg('⏳ 刚才已经加过了，这次重复点击已忽略');
@@ -21093,16 +21143,16 @@ function stuAddRw(name,title,val){
   return db.addRecord({databaseId:'2mthbbHsJeABzmnerNt6sK',properties:{
     '学号':{text:stu.学号||''},'姓名':{text:name},'组别':{text:stu.组别||''},
     '职务':{text:stu.职务||''},'奖惩事项':{text:title},'奖惩分值':{number:val},
-    '日期':{date:ymd(new Date())},'备注':{text:(stu.学号||stu.组别||stu.职务?'':'roster-miss')}
+    '日期':{date:date},'备注':{text:(stu.学号||stu.组别||stu.职务?'':'roster-miss')}
   }}).then(function(r){
     if(!(r&&r.id))throw new Error('addRecord 未返回 id');
-    try{stMarkCreated(name,title,ymd(new Date()),val)}catch(_smE){}   /* vT233 创建登记+作废旧墓碑 */
+    try{stMarkCreated(name,title,date,val)}catch(_smE){}   /* vT233 创建登记+作废旧墓碑 */
     return loadST();
   }).then(function(){
     var m=document.querySelector('.stpanel');
     if(m)m.remove();
     renderStu();openStuPanel(name);
-    toastMsg((val>=0?'+':'')+val+'　'+name+' · '+title);
+    toastMsg((val>=0?'+':'')+val+'　'+name+' · '+title+'（'+date+'）');
     kickSyncAfterScore();   /* vT230 立刻推云端，小程序/桌面几秒内可见 */
     return true;
   }).catch(function(err){
@@ -25117,9 +25167,9 @@ document.addEventListener('click',function(e){
   if(p.contains(e.target)||(b&&b.contains(e.target)))return;
   p.classList.remove('on');
 });
-var WB_VER_TAG = 'v431';
-var WB_MY_VER = '优化版 vT431 · 灵仙进退场播报开关';
-var WB_BUILD_DATE = '12-27', WB_BUILD_NO = '2.6.413';
+var WB_VER_TAG = 'v432';
+var WB_MY_VER = '优化版 vT432 · 加减分可设置日期';
+var WB_BUILD_DATE = '12-28', WB_BUILD_NO = '2.6.414';
 try{wbPaintVer()}catch(_){}   /* 2.6.60 解析到此处即刷新标题栏版本号 */
 function wbVerPutInline() { return WB_MY_VER; }   /* 发布标记：写回时挂在 doc 顶层 */
 function wbPaintVer(){
